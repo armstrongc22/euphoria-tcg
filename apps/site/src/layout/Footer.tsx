@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { MANGA_PLATFORM_ENABLED } from "../platform/flags";
 
 /** Site footer: faction accent bar, section links, and a beta note. */
 export function Footer() {
@@ -20,6 +21,15 @@ export function Footer() {
           <Link to="/shop">Shop</Link>
           <Link to="/blog">Blog</Link>
           <Link to="/map">Map</Link>
+          {MANGA_PLATFORM_ENABLED ? (
+            <>
+              <Link to="/premium">Premium</Link>
+              <Link to="/roadmap">Roadmap</Link>
+              <Link to="/terms">Terms</Link>
+              <Link to="/privacy">Privacy</Link>
+              <Link to="/subscription-terms">Subscription terms</Link>
+            </>
+          ) : null}
         </nav>
         <span className="eu-footer__note">Beta · worlds in progress</span>
       </div>

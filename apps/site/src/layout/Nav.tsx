@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { NavLink, Link, useLocation } from "react-router-dom";
 import { BETA_URL } from "../beta";
+import { MANGA_PLATFORM_ENABLED } from "../platform/flags";
+import { NavAccount } from "../platform/NavAccount";
 
 /** The three destinations the hub is built around (ux-reboot Phase C). */
 const PRIMARY: ReadonlyArray<{ to: string; label: string }> = [
@@ -93,6 +95,9 @@ export function Nav() {
             {link.label}
           </NavLink>
         ))}
+        {MANGA_PLATFORM_ENABLED ? (
+          <NavAccount className="eu-nav__link hub-nav__link hub-nav__link--secondary" />
+        ) : null}
       </nav>
       <a href={BETA_URL} className="eu-btn eu-btn--sm eu-btn--red eu-nav__cta hub-nav__cta">
         Play Beta
@@ -139,6 +144,7 @@ export function Nav() {
                       {link.label}
                     </NavLink>
                   ))}
+                  {MANGA_PLATFORM_ENABLED ? <NavAccount className="hub-sheet__minor" /> : null}
                 </div>
                 <a href={BETA_URL} className="hub-btn hub-btn--primary hub-sheet__cta">
                   Play the Beta
