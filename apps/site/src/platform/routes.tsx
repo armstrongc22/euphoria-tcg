@@ -2,8 +2,8 @@
  * Route tree used ONLY when the manga platform flag is on (see flags.ts).
  *
  * Every platform page is lazy-loaded, so readers of existing pages download
- * nothing extra. This module deliberately imports no CSS and no page code
- * eagerly: with the flag off, the bundler drops it entirely.
+ * nothing extra. This module imports no CSS and creates no page component
+ * until buildPlatformRoutes() runs: with the flag off, the bundler drops it all.
  *
  * The reader lives outside <Layout/> (its own full-screen chrome); everything
  * else keeps the site's nav and footer.
@@ -20,27 +20,36 @@ function page<K extends string, P extends object>(
   return lazy(async () => ({ default: (await load())[name] }));
 }
 
-const Reader = page(() => import("./reader/Reader"), "Reader");
-const ChapterList = page(() => import("./catalogue/ChapterList"), "ChapterList");
-const ChapterDetail = page(() => import("./catalogue/ChapterDetail"), "ChapterDetail");
-const MangaHub = page(() => import("./pages/MangaHub"), "MangaHub");
-const Premium = page(() => import("./pages/Premium"), "Premium");
-const Roadmap = page(() => import("./pages/Roadmap"), "Roadmap");
-const Legal = page(() => import("./pages/Legal"), "Legal");
-const AccountLogin = page(() => import("./account/Login"), "AccountLogin");
-const AccountSignup = page(() => import("./account/Signup"), "AccountSignup");
-const AccountVerify = page(() => import("./account/Verify"), "AccountVerify");
-const AccountReset = page(() => import("./account/Reset"), "AccountReset");
-const AccountUpdatePassword = page(() => import("./account/UpdatePassword"), "AccountUpdatePassword");
-const AccountHome = page(() => import("./account/Account"), "AccountHome");
-const AdminLayout = page(() => import("./admin/AdminLayout"), "AdminLayout");
-const AdminOverview = page(() => import("./admin/Overview"), "AdminOverview");
-const AdminChapters = page(() => import("./admin/Chapters"), "AdminChapters");
-const AdminChapterEditor = page(() => import("./admin/ChapterEditor"), "AdminChapterEditor");
-const AdminStructure = page(() => import("./admin/Structure"), "AdminStructure");
-const AdminSettings = page(() => import("./admin/Settings"), "AdminSettings");
-const AdminSubscribers = page(() => import("./admin/Subscribers"), "AdminSubscribers");
-const AdminRoadmap = page(() => import("./admin/RoadmapAdmin"), "AdminRoadmap");
+/**
+ * Lazy page components, created ONLY when the flag-on route tree is built.
+ * Declared at module level they would be kept by the bundler (lazy() is not
+ * provably pure) and emitted as unused chunks in flag-off builds.
+ */
+function platformPages() {
+  return {
+    Reader: page(() => import("./reader/Reader"), "Reader"),
+    ChapterList: page(() => import("./catalogue/ChapterList"), "ChapterList"),
+    ChapterDetail: page(() => import("./catalogue/ChapterDetail"), "ChapterDetail"),
+    MangaHub: page(() => import("./pages/MangaHub"), "MangaHub"),
+    Premium: page(() => import("./pages/Premium"), "Premium"),
+    Roadmap: page(() => import("./pages/Roadmap"), "Roadmap"),
+    Legal: page(() => import("./pages/Legal"), "Legal"),
+    AccountLogin: page(() => import("./account/Login"), "AccountLogin"),
+    AccountSignup: page(() => import("./account/Signup"), "AccountSignup"),
+    AccountVerify: page(() => import("./account/Verify"), "AccountVerify"),
+    AccountReset: page(() => import("./account/Reset"), "AccountReset"),
+    AccountUpdatePassword: page(() => import("./account/UpdatePassword"), "AccountUpdatePassword"),
+    AccountHome: page(() => import("./account/Account"), "AccountHome"),
+    AdminLayout: page(() => import("./admin/AdminLayout"), "AdminLayout"),
+    AdminOverview: page(() => import("./admin/Overview"), "AdminOverview"),
+    AdminChapters: page(() => import("./admin/Chapters"), "AdminChapters"),
+    AdminChapterEditor: page(() => import("./admin/ChapterEditor"), "AdminChapterEditor"),
+    AdminStructure: page(() => import("./admin/Structure"), "AdminStructure"),
+    AdminSettings: page(() => import("./admin/Settings"), "AdminSettings"),
+    AdminSubscribers: page(() => import("./admin/Subscribers"), "AdminSubscribers"),
+    AdminRoadmap: page(() => import("./admin/RoadmapAdmin"), "AdminRoadmap"),
+  };
+}
 
 /** Minimal inline fallback (no CSS dependency, so nothing loads when the flag is off). */
 function Lazy({ children }: { children: ReactNode }) {
@@ -70,6 +79,29 @@ export function buildPlatformRoutes(shared: {
   existing: RouteObject[];
   notFound: ReactNode;
 }): RouteObject[] {
+  const {
+    Reader,
+    ChapterList,
+    ChapterDetail,
+    MangaHub,
+    Premium,
+    Roadmap,
+    Legal,
+    AccountLogin,
+    AccountSignup,
+    AccountVerify,
+    AccountReset,
+    AccountUpdatePassword,
+    AccountHome,
+    AdminLayout,
+    AdminOverview,
+    AdminChapters,
+    AdminChapterEditor,
+    AdminStructure,
+    AdminSettings,
+    AdminSubscribers,
+    AdminRoadmap,
+  } = platformPages();
   const l = (node: ReactNode) => <Lazy>{node}</Lazy>;
   return [
     {

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 declare global {
@@ -6,6 +6,15 @@ declare global {
     gtag?: (...args: unknown[]) => void;
   }
 }
+
+/**
+ * The hard page load is already counted by gtag('config'), so exactly ONE
+ * route per document load is skipped. Module-level rather than per-mount: a
+ * view that mounts its own tracker later (the full-screen manga reader sits
+ * outside <Layout/>) must still report its first route. With a single
+ * long-lived <Layout/> (the default site) this behaves exactly as before.
+ */
+let initialLoadSkipped = false;
 
 /**
  * Sends a GA4 page_view on every client-side route change.
@@ -19,11 +28,10 @@ declare global {
  */
 export function usePageViews(): void {
   const location = useLocation();
-  const isInitialLoad = useRef(true);
 
   useEffect(() => {
-    if (isInitialLoad.current) {
-      isInitialLoad.current = false;
+    if (!initialLoadSkipped) {
+      initialLoadSkipped = true;
       return;
     }
 

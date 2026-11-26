@@ -20,6 +20,8 @@ export interface AuthState {
   user: User | null;
   me: Me | null;
   meError: string | null;
+  /** ApiError code of the last failed refresh (e.g. "platform_unavailable"), else null. */
+  meErrorCode: string | null;
   meLoading: boolean;
   refreshMe: () => Promise<Me | null>;
   signOut: () => Promise<void>;
@@ -33,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [meError, setMeError] = useState<string | null>(null);
+  const [meErrorCode, setMeErrorCode] = useState<string | null>(null);
   const [meLoading, setMeLoading] = useState(false);
 
   useEffect(() => {
@@ -60,6 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshMe = useCallback(async (): Promise<Me | null> => {
     if (!userId) {
       setMe(null);
+      setMeError(null);
+      setMeErrorCode(null);
       return null;
     }
     setMeLoading(true);
@@ -67,10 +72,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const next = await api.me();
       setMe(next);
       setMeError(null);
+      setMeErrorCode(null);
       return next;
     } catch (e) {
-      setMe(null);
+      // Keep the last good state through transient failures (e.g. polling
+      // after checkout); only an authentication failure clears it.
+      if (e instanceof ApiError && e.status === 401) setMe(null);
       setMeError(e instanceof ApiError ? e.message : "Couldn't load your account.");
+      setMeErrorCode(e instanceof ApiError ? e.code : "error");
       return null;
     } finally {
       setMeLoading(false);
@@ -95,11 +104,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       me,
       meError,
+      meErrorCode,
       meLoading,
       refreshMe,
       signOut,
     }),
-    [ready, client, session, me, meError, meLoading, refreshMe, signOut],
+    [ready, client, session, me, meError, meErrorCode, meLoading, refreshMe, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
