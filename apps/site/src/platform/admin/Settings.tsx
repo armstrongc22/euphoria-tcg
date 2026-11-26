@@ -1,4 +1,560 @@
-/** Placeholder — replaced by the real page. */
+/**
+ * site_settings editor. Each key saves on its own (update { value } per key)
+ * and reports its own result. Values keep the seed's JSON shapes.
+ */
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { loadPublicSettings } from "../settings";
+import { formatDateTime, Loading, Notice } from "../ui";
+import { charLen, isHttpsUrl, isValidEmail, moveItem } from "./adminLogic";
+import { db, errorText, run } from "./adminDb";
+import { CharCount, LiveStatus, type StatusValue } from "./kit";
+
+interface SettingRow {
+  key: string;
+  value: unknown;
+  description: string | null;
+  is_public: boolean;
+  updated_at: string;
+}
+
+const SELECT = "key,value,description,is_public,updated_at";
+
+const KNOWN = [
+  "premium_enabled",
+  "mission_message",
+  "premium_name",
+  "premium_price_label",
+  "premium_benefits",
+  "kickstarter",
+  "amazon",
+  "support_email",
+  "roadmap_enabled",
+] as const;
+type KnownKey = (typeof KNOWN)[number];
+
+const TITLES: Record<KnownKey, string> = {
+  premium_enabled: "Subscription checkout",
+  mission_message: "Mission message",
+  premium_name: "Subscription name",
+  premium_price_label: "Price label",
+  premium_benefits: "Subscription benefits",
+  kickstarter: "Kickstarter",
+  amazon: "Amazon",
+  support_email: "Support email",
+  roadmap_enabled: "Public roadmap",
+};
+
 export function AdminSettings() {
-  return null;
+  const [rows, setRows] = useState<SettingRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setRows(await run<SettingRow[]>(db().from("site_settings").select(SELECT).order("key")));
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const onSaved = useCallback((row: SettingRow) => {
+    setRows((list) => {
+      const others = (list ?? []).filter((r) => r.key !== row.key);
+      return [...others, row].sort((a, b) => a.key.localeCompare(b.key));
+    });
+    // Refresh the public settings cache so the site reflects the change.
+    void loadPublicSettings(true);
+  }, []);
+
+  if (error) return <Notice kind="error">Couldn't load settings: {error}</Notice>;
+  if (!rows) return <Loading label="Loading settings…" />;
+
+  const byKey = new Map(rows.map((r) => [r.key, r]));
+  const unknown = rows.filter((r) => !(KNOWN as readonly string[]).includes(r.key));
+  const common = (key: KnownKey) => ({ settingKey: key, row: byKey.get(key) ?? null, onSaved });
+
+  return (
+    <div className="adm-settings">
+      <h2 className="adm-h2">Settings</h2>
+      <p className="pf-hint">Each setting saves on its own. Public settings appear on the site within a page load.</p>
+
+      <PremiumToggle {...common("premium_enabled")} />
+      <TextSetting
+        {...common("mission_message")}
+        multiline
+        max={1000}
+        hint="The artist-funding message shown publicly across the manga and subscription pages, exactly as written here."
+      />
+      <TextSetting {...common("premium_name")} max={80} />
+      <TextSetting
+        {...common("premium_price_label")}
+        max={60}
+        hint="Display text only. The amount actually charged is the Stripe Price configured on the server; keep this label in sync with it."
+      />
+      <BenefitsSetting {...common("premium_benefits")} />
+      <KickstarterSetting {...common("kickstarter")} />
+      <AmazonSetting {...common("amazon")} />
+      <SupportEmailSetting {...common("support_email")} />
+      <BoolSetting {...common("roadmap_enabled")} label="Show the public production roadmap page" />
+
+      {unknown.length > 0 ? (
+        <section className="adm-section">
+          <h3 className="adm-h3">Other settings</h3>
+          <p className="pf-hint">These keys have no editor here; change them in the SQL editor if needed.</p>
+          {unknown.map((r) => (
+            <div key={r.key} className="pf-panel adm-setting">
+              <h4 className="adm-h4">
+                <code>{r.key}</code>
+              </h4>
+              {r.description ? <p className="pf-hint">{r.description}</p> : null}
+              <pre className="adm-json">{JSON.stringify(r.value, null, 2)}</pre>
+            </div>
+          ))}
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+// ── Shared plumbing ──────────────────────────────────────────────────────────
+
+interface SettingProps {
+  settingKey: KnownKey;
+  row: SettingRow | null;
+  onSaved: (row: SettingRow) => void;
+}
+
+function useSaver({ settingKey, row, onSaved }: SettingProps) {
+  const [status, setStatus] = useState<StatusValue>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async (value: unknown, okText = "Saved."): Promise<boolean> => {
+    setBusy(true);
+    setStatus({ kind: "busy", text: "Saving…" });
+    try {
+      const c = db();
+      const saved = await run<SettingRow>(
+        row
+          ? c.from("site_settings").update({ value }).eq("key", settingKey).select(SELECT).single()
+          : c.from("site_settings").insert({ key: settingKey, value, is_public: true }).select(SELECT).single(),
+      );
+      onSaved(saved);
+      setStatus({ kind: "ok", text: okText });
+      return true;
+    } catch (e) {
+      setStatus({ kind: "error", text: `Not saved: ${errorText(e)}` });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { status, setStatus, busy, save };
+}
+
+function SettingCard({
+  settingKey,
+  row,
+  children,
+}: {
+  settingKey: KnownKey;
+  row: SettingRow | null;
+  children: ReactNode;
+}) {
+  return (
+    <section className="pf-panel adm-setting" aria-labelledby={`set-${settingKey}`}>
+      <div className="adm-setting__head">
+        <h3 id={`set-${settingKey}`} className="adm-h3">
+          {TITLES[settingKey]}
+        </h3>
+        <code className="adm-setting__key">{settingKey}</code>
+      </div>
+      {row?.description ? <p className="pf-hint">{row.description}</p> : null}
+      {!row ? <p className="pf-hint">This setting doesn't exist yet; saving creates it.</p> : null}
+      {children}
+      {row ? <p className="pf-hint adm-setting__meta">Last updated {formatDateTime(row.updated_at)}</p> : null}
+    </section>
+  );
+}
+
+const asString = (v: unknown): string => (typeof v === "string" ? v : "");
+const asObject = (v: unknown): Record<string, unknown> =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+// ── Editors ──────────────────────────────────────────────────────────────────
+
+function PremiumToggle(props: SettingProps) {
+  const current = props.row?.value === true;
+  const { status, busy, save } = useSaver(props);
+  const [confirming, setConfirming] = useState<boolean | null>(null);
+
+  return (
+    <SettingCard settingKey={props.settingKey} row={props.row}>
+      <p>
+        Checkout is currently <strong>{current ? "ON" : "OFF"}</strong>.
+      </p>
+      {confirming === null ? (
+        <button
+          type="button"
+          className={`eu-btn eu-btn--sm ${current ? "eu-btn--plain" : "eu-btn--purple"}`}
+          disabled={busy}
+          onClick={() => setConfirming(!current)}
+        >
+          {current ? "Turn checkout off…" : "Turn checkout on…"}
+        </button>
+      ) : (
+        <div className="adm-confirm" role="group" aria-label="Confirm checkout change">
+          {confirming ? (
+            <>
+              <p>
+                <strong>Turning this on makes subscriptions purchasable.</strong> Readers will see the subscribe button
+                and can start paying.
+              </p>
+              <p>
+                Checkout also needs Stripe configured on the server (Worker secrets and the Stripe Price). If it isn't,
+                readers will be told checkout is unavailable. Check the mode pill above: in test mode no real payments
+                are taken.
+              </p>
+            </>
+          ) : (
+            <p>
+              Turn checkout off? New subscriptions can't be started. Existing subscriptions are not cancelled; manage
+              those in Stripe.
+            </p>
+          )}
+          <div className="pf-actions">
+            <button
+              type="button"
+              className={`eu-btn eu-btn--sm ${confirming ? "eu-btn--red" : "eu-btn--blue"}`}
+              disabled={busy}
+              onClick={() =>
+                void save(confirming, confirming ? "Checkout is ON." : "Checkout is OFF.").then((ok) => {
+                  if (ok) setConfirming(null);
+                })
+              }
+            >
+              {confirming ? "Yes, turn checkout on" : "Yes, turn checkout off"}
+            </button>
+            <button type="button" className="eu-btn eu-btn--plain eu-btn--sm" disabled={busy} onClick={() => setConfirming(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      <LiveStatus status={status} />
+    </SettingCard>
+  );
+}
+
+function BoolSetting(props: SettingProps & { label: string }) {
+  const current = props.row?.value === true;
+  const { status, busy, save } = useSaver(props);
+  const id = useId();
+  return (
+    <SettingCard settingKey={props.settingKey} row={props.row}>
+      <label className="pf-check" htmlFor={id}>
+        <input id={id} type="checkbox" checked={current} disabled={busy} onChange={(e) => void save(e.target.checked)} />
+        <span>{props.label}</span>
+      </label>
+      <LiveStatus status={status} />
+    </SettingCard>
+  );
+}
+
+function TextSetting(props: SettingProps & { max: number; multiline?: boolean; hint?: string }) {
+  const initial = asString(props.row?.value);
+  const [draft, setDraft] = useState(initial);
+  const { status, setStatus, busy, save } = useSaver(props);
+  const id = useId();
+  useEffect(() => setDraft(initial), [initial]);
+  const dirty = draft !== initial;
+
+  const submit = () => {
+    const v = draft.trim();
+    if (charLen(v) < 1) return setStatus({ kind: "error", text: "This can't be empty." });
+    if (charLen(v) > props.max) return setStatus({ kind: "error", text: `At most ${props.max} characters.` });
+    void save(v);
+  };
+
+  return (
+    <SettingCard settingKey={props.settingKey} row={props.row}>
+      <form
+        className="pf-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div className="pf-field">
+          <label className="pf-label" htmlFor={id}>
+            {TITLES[props.settingKey]}
+          </label>
+          {props.multiline ? (
+            <textarea id={id} className="pf-textarea" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          ) : (
+            <input id={id} className="pf-input" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          )}
+          <span className="adm-field-foot">
+            <span className="pf-hint">{props.hint}</span>
+            <CharCount value={draft} max={props.max} />
+          </span>
+        </div>
+        {props.settingKey === "mission_message" && draft.trim() ? (
+          <div>
+            <span className="pf-hint">Preview</span>
+            <p className="pf-mission">{draft.trim()}</p>
+          </div>
+        ) : null}
+        <div className="pf-actions">
+          <button type="submit" className="eu-btn eu-btn--blue eu-btn--sm" disabled={busy || !dirty}>
+            Save
+          </button>
+          {dirty ? (
+            <button type="button" className="eu-btn eu-btn--plain eu-btn--sm" onClick={() => setDraft(initial)}>
+              Revert
+            </button>
+          ) : null}
+          <LiveStatus status={status} />
+        </div>
+      </form>
+    </SettingCard>
+  );
+}
+
+function BenefitsSetting(props: SettingProps) {
+  const raw: unknown = props.row?.value;
+  const initial = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+  const initialKey = JSON.stringify(initial);
+  const [items, setItems] = useState<string[]>(initial);
+  const { status, setStatus, busy, save } = useSaver(props);
+  useEffect(() => setItems(JSON.parse(initialKey) as string[]), [initialKey]);
+  const dirty = JSON.stringify(items) !== initialKey;
+
+  const submit = () => {
+    const clean = items.map((s) => s.trim()).filter((s) => s !== "");
+    if (clean.length === 0) return setStatus({ kind: "error", text: "Add at least one benefit." });
+    if (clean.length > 12) return setStatus({ kind: "error", text: "At most 12 benefits." });
+    if (clean.some((s) => charLen(s) > 200)) return setStatus({ kind: "error", text: "Each benefit can be at most 200 characters." });
+    void save(clean);
+  };
+
+  return (
+    <SettingCard settingKey={props.settingKey} row={props.row}>
+      <ol className="adm-list-editor">
+        {items.map((item, i) => (
+          <li key={i}>
+            <input
+              className="pf-input"
+              value={item}
+              aria-label={`Benefit ${i + 1}`}
+              onChange={(e) => setItems((l) => l.map((x, j) => (j === i ? e.target.value : x)))}
+            />
+            <button
+              type="button"
+              className="eu-btn eu-btn--plain eu-btn--sm"
+              disabled={i === 0}
+              aria-label={`Move benefit ${i + 1} up`}
+              onClick={() => setItems((l) => moveItem(l, i, i - 1))}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="eu-btn eu-btn--plain eu-btn--sm"
+              disabled={i === items.length - 1}
+              aria-label={`Move benefit ${i + 1} down`}
+              onClick={() => setItems((l) => moveItem(l, i, i + 1))}
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              className="eu-btn eu-btn--ghost eu-btn--sm adm-danger"
+              aria-label={`Remove benefit ${i + 1}`}
+              onClick={() => setItems((l) => l.filter((_, j) => j !== i))}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="pf-actions">
+        <button
+          type="button"
+          className="eu-btn eu-btn--plain eu-btn--sm"
+          disabled={items.length >= 12}
+          onClick={() => setItems((l) => [...l, ""])}
+        >
+          Add benefit
+        </button>
+        <button type="button" className="eu-btn eu-btn--blue eu-btn--sm" disabled={busy || !dirty} onClick={submit}>
+          Save
+        </button>
+        {dirty ? (
+          <button type="button" className="eu-btn eu-btn--plain eu-btn--sm" onClick={() => setItems(JSON.parse(initialKey) as string[])}>
+            Revert
+          </button>
+        ) : null}
+        <LiveStatus status={status} />
+      </div>
+    </SettingCard>
+  );
+}
+
+const KS_STATUS = [
+  { value: "prelaunch", label: "Pre-launch" },
+  { value: "live", label: "Live" },
+  { value: "ended", label: "Ended" },
+] as const;
+
+function KickstarterSetting(props: SettingProps) {
+  const obj = asObject(props.row?.value);
+  const initUrl = asString(obj["url"]);
+  const initStatus = asString(obj["status"]) || "prelaunch";
+  const [url, setUrl] = useState(initUrl);
+  const [ks, setKs] = useState(initStatus);
+  const { status, setStatus, busy, save } = useSaver(props);
+  const urlId = useId();
+  const statusId = useId();
+  useEffect(() => {
+    setUrl(initUrl);
+    setKs(initStatus);
+  }, [initUrl, initStatus]);
+
+  const submit = () => {
+    const u = url.trim();
+    if (u !== "" && !isHttpsUrl(u)) return setStatus({ kind: "error", text: "Use a full https:// link, or leave it empty." });
+    void save({ url: u === "" ? null : u, status: ks });
+  };
+
+  return (
+    <SettingCard settingKey={props.settingKey} row={props.row}>
+      <form
+        className="pf-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div className="adm-row-2">
+          <div className="pf-field">
+            <label className="pf-label" htmlFor={urlId}>
+              Campaign URL
+            </label>
+            <input id={urlId} className="pf-input" type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <span className="pf-hint">Empty: the Kickstarter button points to the Founder List.</span>
+          </div>
+          <div className="pf-field">
+            <label className="pf-label" htmlFor={statusId}>
+              Status
+            </label>
+            <select id={statusId} className="pf-select" value={ks} onChange={(e) => setKs(e.target.value)}>
+              {KS_STATUS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="pf-actions">
+          <button type="submit" className="eu-btn eu-btn--blue eu-btn--sm" disabled={busy || (url === initUrl && ks === initStatus)}>
+            Save
+          </button>
+          <LiveStatus status={status} />
+        </div>
+      </form>
+    </SettingCard>
+  );
+}
+
+function AmazonSetting(props: SettingProps) {
+  const initUrl = asString(asObject(props.row?.value)["store_url"]);
+  const [url, setUrl] = useState(initUrl);
+  const { status, setStatus, busy, save } = useSaver(props);
+  const id = useId();
+  useEffect(() => setUrl(initUrl), [initUrl]);
+
+  const submit = () => {
+    const u = url.trim();
+    if (u !== "" && !isHttpsUrl(u)) return setStatus({ kind: "error", text: "Use a full https:// link, or leave it empty." });
+    void save({ store_url: u === "" ? null : u });
+  };
+
+  return (
+    <SettingCard settingKey={props.settingKey} row={props.row}>
+      <form
+        className="pf-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div className="pf-field">
+          <label className="pf-label" htmlFor={id}>
+            Store URL
+          </label>
+          <input id={id} className="pf-input" type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+        </div>
+        <div className="pf-actions">
+          <button type="submit" className="eu-btn eu-btn--blue eu-btn--sm" disabled={busy || url === initUrl}>
+            Save
+          </button>
+          <LiveStatus status={status} />
+        </div>
+      </form>
+    </SettingCard>
+  );
+}
+
+function SupportEmailSetting(props: SettingProps) {
+  const init = asString(props.row?.value);
+  const [email, setEmail] = useState(init);
+  const { status, setStatus, busy, save } = useSaver(props);
+  const id = useId();
+  useEffect(() => setEmail(init), [init]);
+
+  const submit = () => {
+    const v = email.trim();
+    if (v !== "" && !isValidEmail(v)) return setStatus({ kind: "error", text: "Enter a valid email address, or leave it empty." });
+    // A top-level JSON null can't be written through the REST API (it becomes
+    // SQL NULL, which the NOT NULL column rejects). An empty string is treated
+    // exactly like null by useSupportEmail(): fall back to VITE_SUPPORT_EMAIL.
+    void save(v, v === "" ? "Cleared. The site uses the build-time address, if any." : "Saved.");
+  };
+
+  return (
+    <SettingCard settingKey={props.settingKey} row={props.row}>
+      <form
+        className="pf-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div className="pf-field">
+          <label className="pf-label" htmlFor={id}>
+            Email address
+          </label>
+          <input
+            id={id}
+            className="pf-input"
+            type="email"
+            autoComplete="off"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <span className="pf-hint">Leave empty to use the address configured at build time.</span>
+        </div>
+        <div className="pf-actions">
+          <button type="submit" className="eu-btn eu-btn--blue eu-btn--sm" disabled={busy || email === init}>
+            Save
+          </button>
+          <LiveStatus status={status} />
+        </div>
+      </form>
+    </SettingCard>
+  );
 }
