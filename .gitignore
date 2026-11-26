@@ -24,3 +24,9 @@ supabase/.branches/
 
 # Wrangler local dev state
 .wrangler/
+
+# Wrangler local secrets (Supabase service key, Stripe test keys, signing keys).
+# Only the .example template is committed.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

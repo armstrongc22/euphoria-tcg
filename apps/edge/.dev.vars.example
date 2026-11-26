@@ -1,0 +1,27 @@
+# Local secrets for `npm run edge:dev`. Copy to apps/edge/.dev.vars (git-ignored)
+# and fill in. NEVER put production or live-mode values here.
+#
+# ── Supabase: the FREE STAGING project (never the production project) ─────────
+# Dashboard → Project Settings → API.
+SUPABASE_URL=https://YOUR-STAGING-PROJECT.supabase.co
+SUPABASE_ANON_KEY=
+# Server-only. Lives in this file and in Worker secrets, nowhere else.
+SUPABASE_SERVICE_ROLE_KEY=
+# Only needed if the staging project still uses legacy HS256 JWT signing.
+# Projects on asymmetric signing keys are verified via JWKS; leave blank.
+SUPABASE_JWT_SECRET=
+
+# ── Stripe: SANDBOX / TEST MODE ONLY (sk_test_… / rk_test_…) ──────────────────
+# The Worker refuses a live key while STRIPE_MODE=test.
+STRIPE_SECRET_KEY=
+STRIPE_PRICE_ID=
+# From `stripe listen --forward-to http://127.0.0.1:8787/api/stripe/webhook`
+STRIPE_WEBHOOK_SECRET=
+
+# ── Media URL signing (any long random string; generate a fresh one) ──────────
+# node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+MEDIA_SIGNING_KEY=
+
+# ── Contact addresses (configurable; shown in emails and legal pages) ─────────
+SUPPORT_EMAIL=
+EMAIL_REPLY_TO=

@@ -62,11 +62,22 @@ function rootPublicAssets(dir: string): Plugin {
   };
 }
 
+// Manga platform API (apps/edge). In production the same origin's Worker
+// answers /api/* and /media/*; locally `npm run edge:dev` runs it on :8787 and
+// the dev/preview servers forward to it. Affects local servers only — never the
+// built bundle.
+const edgeTarget = process.env["EDGE_DEV_URL"] ?? "http://127.0.0.1:8787";
+const edgeProxy = {
+  "/api": { target: edgeTarget },
+  "/media": { target: edgeTarget },
+};
+
 export default defineConfig({
   base,
   root: here,
   plugins: [react(), rootPublicAssets(path.join(repoRoot, "public"))],
   publicDir: path.join(repoRoot, "assets", "cards"),
-  server: { fs: { allow: [repoRoot] } },
+  server: { fs: { allow: [repoRoot] }, proxy: edgeProxy },
+  preview: { proxy: edgeProxy },
   build: { outDir: path.join(here, "dist"), emptyOutDir: true },
 });

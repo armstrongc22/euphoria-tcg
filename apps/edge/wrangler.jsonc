@@ -1,0 +1,80 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // ─────────────────────────────────────────────────────────────────────────
+  // EUPHORIA manga platform Worker — LOCAL DEVELOPMENT and STAGING only.
+  //
+  // Production is the repo-root wrangler.jsonc, which stays an assets-only
+  // Worker until the January activation you approve (JANUARY_LAUNCH_CHECKLIST.md
+  // §8 has the exact production block). This file defines NO routes and NO
+  // custom domains, so nothing deployed from it can ever attach to
+  // euphoriauniverse.com.
+  //
+  //   npm run edge:dev       → local Worker on http://127.0.0.1:8787
+  //                            (R2 + cron simulated on this machine; free)
+  //   wrangler deploy --env staging -c apps/edge/wrangler.jsonc
+  //                          → NOT YET: needs R2 enabled on the account, which
+  //                            is a metered service. Requires your approval.
+  //
+  // Secrets never go in this file: local values live in apps/edge/.dev.vars
+  // (git-ignored; template: apps/edge/.dev.vars.example).
+  // ─────────────────────────────────────────────────────────────────────────
+  "name": "euphoria-manga-edge-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+
+  // Local development: `wrangler dev` simulates this bucket on disk
+  // (.wrangler/state). No Cloudflare account or R2 subscription is involved.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "euphoria-manga-dev" }],
+
+  // Nightly maintenance (billing reconciliation + token cleanup). Locally,
+  // trigger it with: curl "http://127.0.0.1:8787/__scheduled?cron=17+7+*+*+*"
+  // after starting dev with --test-scheduled.
+  "triggers": { "crons": ["17 7 * * *"] },
+
+  "vars": {
+    "ENVIRONMENT": "development",
+    "PUBLIC_SITE_URL": "http://localhost:5173",
+    "STRIPE_MODE": "test",
+    "STRIPE_TAX_MODE": "none",
+    "PAST_DUE_GRACE_DAYS": "7",
+    "MEDIA_URL_TTL_SECONDS": "900",
+    // Development captures mail locally (Worker log + GET /api/dev/outbox).
+    "EMAIL_PROVIDER": "log",
+    "EMAIL_FROM": "EUPHORIA (development) <noreply@localhost>"
+  },
+
+  "observability": { "enabled": true },
+
+  "env": {
+    // Hosted staging on a workers.dev URL. Uses the free staging Supabase
+    // project and the Stripe sandbox. Deploying it requires enabling R2 on the
+    // Cloudflare account (metered) → deferred until you approve it.
+    "staging": {
+      "name": "euphoria-manga-staging",
+      "workers_dev": true,
+      "routes": [],
+      "assets": {
+        "directory": "../site/dist",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*", "/media/*"]
+      },
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "euphoria-manga-staging" }],
+      "triggers": { "crons": ["17 7 * * *"] },
+      "vars": {
+        "ENVIRONMENT": "staging",
+        // Set to the staging workers.dev URL once it exists.
+        "PUBLIC_SITE_URL": "",
+        "STRIPE_MODE": "test",
+        "STRIPE_TAX_MODE": "none",
+        "PAST_DUE_GRACE_DAYS": "7",
+        "MEDIA_URL_TTL_SECONDS": "900",
+        // Staging must not send real mail until a sending domain is verified.
+        "EMAIL_PROVIDER": "log",
+        "EMAIL_FROM": "EUPHORIA (staging) <noreply@localhost>"
+      }
+    }
+  }
+}

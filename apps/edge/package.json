@@ -1,0 +1,17 @@
+{
+  "name": "@euphoria/edge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker for EUPHORIA Premium: entitlement-checked manga delivery, Stripe billing, admin uploads. Serves only /api/* and /media/*; every other path stays a free static asset.",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1"
+  },
+  "dependencies": {
+    "jose": "^6.2.18",
+    "stripe": "^23.2.0"
+  }
+}

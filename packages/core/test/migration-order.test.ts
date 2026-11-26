@@ -29,6 +29,12 @@ const MIGRATIONS_DIR = path.resolve(
 const FEEDBACK_VERSION = "20260720121000";
 /** The re-dated PvP grant migration. */
 const PVP_GRANTS_VERSION = "20260801153000";
+/**
+ * Versions already applied to production. `supabase db push` refuses any NEW
+ * migration that sorts before the newest of these, so every other file must
+ * sort after it. When a new migration is applied to production, append it here.
+ */
+const APPLIED_TO_PRODUCTION = ["20260702120000", FEEDBACK_VERSION, PVP_GRANTS_VERSION];
 
 const FILES = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
 const versionOf = (file: string): string => file.split("_")[0]!;
@@ -63,7 +69,16 @@ describe("migration filenames and ordering", () => {
     // And in the order the CLI actually applies them (lexicographic by filename).
     const order = FILES.map(versionOf);
     expect(order.indexOf(PVP_GRANTS_VERSION)).toBeGreaterThan(order.indexOf(FEEDBACK_VERSION));
-    expect(order.indexOf(PVP_GRANTS_VERSION)).toBe(order.length - 1);
+  });
+
+  it("every not-yet-applied migration sorts AFTER the newest production version", () => {
+    const order = FILES.map(versionOf);
+    for (const v of APPLIED_TO_PRODUCTION) expect(order, v).toContain(v);
+    const newestApplied = [...APPLIED_TO_PRODUCTION].sort().at(-1)!;
+    const pending = order.filter((v) => !APPLIED_TO_PRODUCTION.includes(v));
+    for (const v of pending) expect(v > newestApplied, `${v} must sort after ${newestApplied}`).toBe(true);
+    // Applied versions keep their relative order on disk.
+    expect(order.slice(0, APPLIED_TO_PRODUCTION.length)).toEqual([...APPLIED_TO_PRODUCTION].sort());
   });
 });
 

@@ -1,0 +1,277 @@
+// @vitest-environment node
+import Stripe from "stripe";
+import { beforeEach, describe, expect, it } from "vitest";
+import { StripeBillingProvider, buildCheckoutParams } from "../src/billing/provider";
+import { invoiceToRow, processWebhook, subscriptionToRow } from "../src/billing/sync";
+import { loadConfig } from "../src/config";
+import { runScheduled } from "../src/cron";
+import { USER, fakeEmails, fakeSubscription, harness, tok, type Harness } from "./fakes";
+
+const verify = (h: Harness, user = USER) =>
+  h.repo.accounts.set(user, { user_id: user, email_verified_at: "2026-11-30T00:00:00Z", verified_email: `${user.slice(0, 4)}@example.com` });
+
+describe("configuration keeps test and live apart", () => {
+  it("rejects a test key in live mode and vice versa", () => {
+    expect(loadConfig({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe).toBeNull();
+    expect(loadConfig({ STRIPE_MODE: "test", STRIPE_SECRET_KEY: "sk_live_1", STRIPE_PRICE_ID: "price_1" }).stripe).toBeNull();
+    expect(loadConfig({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_1", STRIPE_PRICE_ID: "price_1" }).stripe?.livemode).toBe(true);
+    expect(loadConfig({ STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe?.livemode).toBe(false);
+  });
+
+  it("is unconfigured (not half-working) when pieces are missing", async () => {
+    const h = harness({ STRIPE_SECRET_KEY: "" });
+    verify(h);
+    const res = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+    expect(res.status).toBe(503);
+  });
+});
+
+describe("checkout parameters per tax mode", () => {
+  const req = { customerId: "cus_1", userId: USER, successUrl: "s", cancelUrl: "c" };
+  const base = loadConfig({ STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe!;
+
+  it("always links the session and subscription to our user", () => {
+    const p = buildCheckoutParams(base, req);
+    expect(p).toMatchObject({
+      mode: "subscription", customer: "cus_1", client_reference_id: USER,
+      subscription_data: { metadata: { user_id: USER } }, line_items: [{ price: "price_1", quantity: 1 }],
+    });
+    expect(p.automatic_tax).toBeUndefined();
+  });
+
+  it("managed payments sets the flag and omits parameters Stripe forbids with it", () => {
+    const p = buildCheckoutParams({ ...base, taxMode: "managed_payments" }, req);
+    expect(p.managed_payments).toEqual({ enabled: true });
+    for (const k of ["automatic_tax", "customer_update", "tax_id_collection", "payment_method_types", "invoice_creation"]) {
+      expect(p).not.toHaveProperty(k);
+    }
+  });
+
+  it("stripe_tax enables automatic tax with address collection", () => {
+    const p = buildCheckoutParams({ ...base, taxMode: "stripe_tax" }, req);
+    expect(p.automatic_tax).toEqual({ enabled: true });
+    expect(p.billing_address_collection).toBe("required");
+  });
+});
+
+describe("POST /api/billing/checkout preconditions", () => {
+  let h: Harness;
+  beforeEach(() => { h = harness(); });
+
+  it("requires sign-in", async () => {
+    expect((await h.call("POST", "/api/billing/checkout")).status).toBe(401);
+  });
+
+  it("is refused while premium is switched off (server-side, not just hidden)", async () => {
+    verify(h);
+    h.repo.settings.set("premium_enabled", false);
+    const res = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: "premium_disabled" });
+  });
+
+  it("requires a verified email that matches the current account email", async () => {
+    let res = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+    expect(await res.json()).toMatchObject({ error: "email_not_verified" });
+    h.repo.accounts.set(USER, { user_id: USER, email_verified_at: "2026-11-30T00:00:00Z", verified_email: "old@example.com" });
+    res = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+    expect(await res.json()).toMatchObject({ error: "email_not_verified" });
+  });
+
+  it("blocks a second subscription while one is active or past due", async () => {
+    verify(h);
+    h.repo.subscriptions.set("sub_1", subscriptionToRow(fakeSubscription({ status: "past_due" }), USER, new Date().toISOString()));
+    const res = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+    expect(res.status).toBe(409);
+  });
+
+  it("creates one customer, reuses it, and returns Stripe's hosted URL", async () => {
+    verify(h);
+    const a = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+    expect(await a.json()).toEqual({ url: "https://checkout.stripe.test/cs_1" });
+    await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+    expect(h.billing.customersCreated).toBe(1);
+    expect(h.billing.sessions[0]).toMatchObject({
+      customerId: "cus_1", userId: USER,
+      successUrl: "https://euphoria.test/account?checkout=success&session_id={CHECKOUT_SESSION_ID}",
+    });
+    expect(h.repo.analytics.some((e) => e.event === "checkout_start")).toBe(true);
+  });
+
+  it("accounts without an email cannot start checkout", async () => {
+    fakeEmails.set(USER, null);
+    try {
+      const res = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+      expect(await res.json()).toMatchObject({ error: "email_required" });
+    } finally {
+      fakeEmails.delete(USER);
+    }
+  });
+});
+
+describe("billing portal + sync", () => {
+  it("portal needs an existing billing account", async () => {
+    const h = harness();
+    expect((await h.call("POST", "/api/billing/portal", { token: tok(USER) })).status).toBe(404);
+    h.repo.customers.push({ user_id: USER, livemode: false, customer: "cus_9" });
+    expect(await (await h.call("POST", "/api/billing/portal", { token: tok(USER) })).json())
+      .toEqual({ url: "https://billing.stripe.test/cus_9" });
+  });
+
+  it("sync pulls the customer's subscriptions from Stripe", async () => {
+    const h = harness();
+    h.repo.customers.push({ user_id: USER, livemode: false, customer: "cus_1" });
+    h.billing.subs.set("sub_1", fakeSubscription());
+    const res = await h.call("POST", "/api/billing/sync", { token: tok(USER) });
+    expect(await res.json()).toMatchObject({ synced: true });
+    expect(h.repo.subscriptions.get("sub_1")?.status).toBe("active");
+  });
+});
+
+describe("Stripe object mapping (API 2026-11-18.endive shapes)", () => {
+  it("reads billing periods and price from the subscription item", () => {
+    const row = subscriptionToRow(fakeSubscription(), USER, "2026-12-01T00:00:00.000Z");
+    expect(row).toMatchObject({
+      stripe_subscription_id: "sub_1", user_id: USER, stripe_customer_id: "cus_1", status: "active",
+      price_id: "price_1", product_id: "prod_1", unit_amount: 499, currency: "usd",
+      billing_interval: "month", interval_count: 1,
+    });
+    expect(row.current_period_end).not.toBeNull();
+  });
+
+  it("finds an invoice's subscription under parent.subscription_details and sums taxes", () => {
+    const inv = {
+      id: "in_1", customer: "cus_1", livemode: false, status: "paid", billing_reason: "subscription_cycle",
+      currency: "usd", amount_due: 499, amount_paid: 499, total: 499, total_taxes: [{ amount: 30 }, { amount: 5 }],
+      period_start: 1, period_end: 2, status_transitions: { paid_at: 1_765_000_000 }, hosted_invoice_url: null, created: 1,
+      parent: { type: "subscription_details", subscription_details: { subscription: "sub_1" } },
+    } as unknown as Stripe.Invoice;
+    expect(invoiceToRow(inv, USER)).toMatchObject({ stripe_subscription_id: "sub_1", tax: 35, amount_paid: 499 });
+  });
+});
+
+describe("webhook pipeline", () => {
+  let h: Harness;
+  const deps = () => ({ repo: h.repo, billing: h.billing, now: h.deps.now });
+  const event = (type: string, object: Record<string, unknown>, over: Partial<Stripe.Event> = {}) =>
+    ({ id: `evt_${type}`, type, livemode: false, created: 1, data: { object }, ...over }) as unknown as Stripe.Event;
+
+  beforeEach(() => { h = harness(); });
+
+  it("rejects missing or invalid signatures before doing anything", async () => {
+    h.billing.nextEvent = event("customer.subscription.updated", { id: "sub_1" });
+    expect((await processWebhook(deps(), "{}", null)).status).toBe(400);
+    expect((await processWebhook(deps(), "{}", "forged")).status).toBe(400);
+    expect(h.repo.events.size).toBe(0);
+  });
+
+  it("ignores events from the other Stripe mode", async () => {
+    h.billing.nextEvent = event("customer.subscription.updated", { id: "sub_1" }, { livemode: true });
+    const out = await processWebhook(deps(), "{}", "valid");
+    expect(out).toEqual({ status: 200, body: { received: true, ignored: "mode_mismatch" } });
+    expect(h.repo.subscriptions.size).toBe(0);
+  });
+
+  it("checkout completion links the customer and grants the subscription; duplicates are no-ops", async () => {
+    h.billing.subs.set("sub_1", fakeSubscription());
+    h.billing.nextEvent = event("checkout.session.completed", {
+      id: "cs_1", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: USER, metadata: {},
+    });
+    expect((await processWebhook(deps(), "{}", "valid")).status).toBe(200);
+    expect(h.repo.customers).toContainEqual({ user_id: USER, livemode: false, customer: "cus_1" });
+    expect(h.repo.subscriptions.get("sub_1")?.user_id).toBe(USER);
+    expect(h.repo.analytics.some((e) => e.event === "subscribe_success")).toBe(true);
+
+    h.repo.subscriptions.clear();
+    const again = await processWebhook(deps(), "{}", "valid");
+    expect(again.body).toMatchObject({ duplicate: true });
+    expect(h.repo.subscriptions.size).toBe(0); // not re-applied
+  });
+
+  it("refuses a checkout that names a different user than the customer's owner", async () => {
+    h.repo.customers.push({ user_id: "99999999-9999-4999-8999-999999999999", livemode: false, customer: "cus_1" });
+    h.billing.subs.set("sub_1", fakeSubscription());
+    h.billing.nextEvent = event("checkout.session.completed", {
+      id: "cs_1", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: USER,
+    });
+    const out = await processWebhook(deps(), "{}", "valid");
+    expect(out.status).toBe(500);
+    expect(h.repo.events.get("evt_checkout.session.completed")?.error).toMatch(/belongs to another user/);
+  });
+
+  it("always applies Stripe's CURRENT state, so out-of-order events converge", async () => {
+    h.repo.customers.push({ user_id: USER, livemode: false, customer: "cus_1" });
+    // Stripe now says canceled; a stale "updated: active" event arrives late.
+    h.billing.subs.set("sub_1", fakeSubscription({ status: "canceled", canceled_at: 1_764_000_000 }));
+    h.billing.nextEvent = event("customer.subscription.updated", { id: "sub_1", status: "active" }, { id: "evt_late" });
+    await processWebhook(deps(), "{}", "valid");
+    expect(h.repo.subscriptions.get("sub_1")?.status).toBe("canceled");
+  });
+
+  it("a failure is recorded and retried successfully on redelivery", async () => {
+    h.billing.nextEvent = event("customer.subscription.created", { id: "sub_404" }, { id: "evt_retry" });
+    expect((await processWebhook(deps(), "{}", "valid")).status).toBe(500);
+    h.billing.subs.set("sub_404", fakeSubscription({ id: "sub_404", metadata: { user_id: USER } }));
+    expect((await processWebhook(deps(), "{}", "valid")).status).toBe(200);
+    expect(h.repo.subscriptions.get("sub_404")?.user_id).toBe(USER);
+    expect(h.repo.events.get("evt_retry")).toMatchObject({ processed: true, attempts: 2, error: null });
+  });
+
+  it("records invoices, refunds and disputes against the right user", async () => {
+    h.repo.customers.push({ user_id: USER, livemode: false, customer: "cus_1" });
+    h.billing.subs.set("sub_1", fakeSubscription());
+    h.billing.invoices.set("in_1", {
+      id: "in_1", customer: "cus_1", livemode: false, status: "paid", currency: "usd", amount_due: 499,
+      amount_paid: 499, total: 499, total_taxes: [], created: 1, status_transitions: { paid_at: 2 },
+      parent: { type: "subscription_details", subscription_details: { subscription: "sub_1" } },
+    } as unknown as Stripe.Invoice);
+    h.billing.charges.set("ch_1", { id: "ch_1", customer: "cus_1" } as unknown as Stripe.Charge);
+
+    h.billing.nextEvent = event("invoice.paid", { id: "in_1" });
+    await processWebhook(deps(), "{}", "valid");
+    expect(h.repo.invoices.get("in_1")).toMatchObject({ user_id: USER, amount_paid: 499 });
+    expect(h.repo.subscriptions.has("sub_1")).toBe(true);
+
+    h.billing.nextEvent = event("refund.created", { id: "re_1", amount: 499, currency: "usd", status: "succeeded", reason: null, created: 3, charge: "ch_1" });
+    await processWebhook(deps(), "{}", "valid");
+    expect(h.repo.refunds.get("re_1")).toMatchObject({ user_id: USER, amount: 499 });
+
+    h.billing.nextEvent = event("charge.dispute.created", { id: "dp_1", amount: 499, currency: "usd", status: "needs_response", reason: "fraudulent", created: 4, charge: "ch_1" });
+    await processWebhook(deps(), "{}", "valid");
+    expect(h.repo.disputes.get("dp_1")).toMatchObject({ user_id: USER, reason: "fraudulent" });
+  });
+
+  it("HTTP route wires the raw body and signature header", async () => {
+    h.billing.nextEvent = event("ping.unknown", { id: "x" });
+    const res = await h.call("POST", "/api/stripe/webhook", { raw: "{}", headers: { "stripe-signature": "valid" } });
+    expect(res.status).toBe(200);
+  });
+});
+
+describe("real Stripe signature verification (no network)", () => {
+  it("accepts Stripe-signed payloads and rejects tampering and stale timestamps", async () => {
+    const cfg = loadConfig({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_1", STRIPE_WEBHOOK_SECRET: "whsec_unit" }).stripe!;
+    const provider = new StripeBillingProvider(cfg);
+    const stripe = new Stripe("sk_test_x");
+    const payload = JSON.stringify({ id: "evt_sig", object: "event", type: "customer.subscription.updated", livemode: false, created: 1, data: { object: { id: "sub_1" } } });
+    const header = await stripe.webhooks.generateTestHeaderStringAsync({ payload, secret: "whsec_unit" });
+    expect((await provider.constructEvent(payload, header)).id).toBe("evt_sig");
+    await expect(provider.constructEvent(payload.replace("sub_1", "sub_2"), header)).rejects.toThrow();
+    const old = await stripe.webhooks.generateTestHeaderStringAsync({ payload, secret: "whsec_unit", timestamp: Math.floor(Date.now() / 1000) - 3600 });
+    await expect(provider.constructEvent(payload, old)).rejects.toThrow();
+    const wrongSecret = await stripe.webhooks.generateTestHeaderStringAsync({ payload, secret: "whsec_other" });
+    await expect(provider.constructEvent(payload, wrongSecret)).rejects.toThrow();
+  });
+});
+
+describe("nightly reconciliation", () => {
+  it("re-syncs stale subscriptions from Stripe", async () => {
+    const h = harness();
+    h.repo.customers.push({ user_id: USER, livemode: false, customer: "cus_1" });
+    h.repo.subscriptions.set("sub_1", { ...subscriptionToRow(fakeSubscription(), USER, "2026-11-01T00:00:00Z") });
+    h.billing.subs.set("sub_1", fakeSubscription({ status: "past_due" }));
+    const report = await runScheduled(h.deps);
+    expect(report).toMatchObject({ reconciled: 1, failed: 0, tokensPurged: true });
+    expect(h.repo.subscriptions.get("sub_1")?.status).toBe("past_due");
+  });
+});

@@ -1,0 +1,192 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it } from "vitest";
+import type { ManifestSource } from "../src/db";
+import { clearPublicVerdictCache } from "../src/routes/manga";
+import { ADMIN, OTHER, USER, harness, tok, type Harness } from "./fakes";
+
+const COVER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+function chapter(slug: string, over: Partial<ManifestSource["chapter"]> = {}, pages = 5): ManifestSource {
+  return {
+    chapter: {
+      id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      series_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      volume_id: null, arc_id: null, number: "3", slug, title: "The Trek", summary: null, synopsis: null,
+      cover_asset_id: COVER, status: "published", publish_at: "2026-11-01T00:00:00Z",
+      access_level: "premium", free_from: null, preview_pages: 2, mature: false, content_warning: null,
+      reading_direction: null, view_mode: null, amazon_url: null, featured: false, announce: true, page_count: pages,
+      ...over,
+    },
+    series: { slug: "euphoria", title: "EUPHORIA", default_reading_direction: "rtl", default_view_mode: "paged" },
+    pages: Array.from({ length: pages }, (_, i) => ({
+      id: `p${i}`, position: i + 1, is_spread: i === 3, alt_text: null,
+      asset_id: `a${i}`, r2_key: `page/0000000${i}-0000-4000-8000-000000000000.webp`,
+      content_type: "image/webp", width: 1600, height: 2400,
+    })),
+    prev: { slug: "two", title: "Two", number: "2" },
+    next: null,
+  };
+}
+
+interface Manifest {
+  pages: Array<{ position: number; url: string | null; locked: boolean; isSpread: boolean }>;
+  access: { entitled: boolean; reason: string; previewPages: number; lockedPages: number; premiumEnabled: boolean };
+  chapter: { readingDirection: string; viewMode: string; number: number; coverUrl: string };
+  prev: { number: number } | null;
+}
+
+async function manifest(h: Harness, slug: string, token?: string, preview = false) {
+  const res = await h.call("GET", `/api/chapters/${slug}/manifest${preview ? "?preview=1" : ""}`, { token });
+  return { status: res.status, body: (await res.json()) as Manifest, headers: res.headers };
+}
+
+describe("chapter manifest — server-side premium enforcement", () => {
+  let h: Harness;
+  beforeEach(() => {
+    h = harness();
+    h.repo.manifests.set("premium", chapter("premium"));
+    h.repo.manifests.set("free", chapter("free", { access_level: "free" }));
+    h.repo.manifests.set("draft", chapter("draft", { status: "draft", publish_at: null }));
+    h.repo.manifests.set("scheduled", chapter("scheduled", { publish_at: "2027-01-01T00:00:00Z" }));
+    h.repo.manifests.set("archived", chapter("archived", { status: "archived" }));
+    h.repo.manifests.set("window", chapter("window", { free_from: "2026-11-15T00:00:00Z" }));
+  });
+
+  it("free chapters unlock every page for anonymous readers", async () => {
+    const { status, body } = await manifest(h, "free");
+    expect(status).toBe(200);
+    expect(body.pages.every((p) => p.url && !p.locked)).toBe(true);
+    expect(body.access.reason).toBe("free");
+  });
+
+  it("premium chapters give anonymous readers only the preview pages — locked pages carry no URL", async () => {
+    const { body, headers } = await manifest(h, "premium");
+    expect(body.pages.map((p) => p.locked)).toEqual([false, false, true, true, true]);
+    expect(body.pages.filter((p) => p.locked).every((p) => p.url === null)).toBe(true);
+    expect(body.access).toMatchObject({ entitled: false, reason: "signed_out", previewPages: 2, lockedPages: 3 });
+    expect(headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("signed-in non-subscribers are told why; subscribers get every page", async () => {
+    let r = await manifest(h, "premium", tok(USER));
+    expect(r.body.access.reason).toBe("not_subscribed");
+    expect(r.body.pages.filter((p) => p.locked)).toHaveLength(3);
+
+    h.repo.entitled.add(USER);
+    r = await manifest(h, "premium", tok(USER));
+    expect(r.body.access).toMatchObject({ entitled: true, reason: "subscriber", lockedPages: 0 });
+    expect(r.body.pages.every((p) => p.url !== null)).toBe(true);
+    expect(h.repo.entitlementCalls.at(-1)).toEqual({ userId: USER, livemode: false, grace: 7 });
+  });
+
+  it("an invalid token is treated as signed out, not as an error or a subscriber", async () => {
+    h.repo.entitled.add(USER);
+    const r = await manifest(h, "premium", "garbage-token");
+    expect(r.status).toBe(200);
+    expect(r.body.access.reason).toBe("signed_out");
+  });
+
+  it("premium chapters past free_from are free for everyone", async () => {
+    const r = await manifest(h, "window");
+    expect(r.body.access.reason).toBe("free_window");
+    expect(r.body.pages.every((p) => !p.locked)).toBe(true);
+  });
+
+  it("unreleased chapters are 404 for everyone except an admin preview", async () => {
+    for (const slug of ["draft", "scheduled", "archived"]) {
+      expect((await manifest(h, slug)).status).toBe(404);
+      expect((await manifest(h, slug, tok(USER, "aal2"), true)).status).toBe(404);
+      expect((await manifest(h, slug, tok(ADMIN, "aal1"), true)).status).toBe(404); // no MFA → not admin
+      const r = await manifest(h, slug, tok(ADMIN, "aal2"), true);
+      expect(r.status).toBe(200);
+      expect(r.body.access.reason).toBe("admin_preview");
+      expect(r.body.pages.every((p) => !p.locked)).toBe(true);
+    }
+  });
+
+  it("a scheduled chapter appears exactly at its publish time without any job", async () => {
+    h.clock.now = Date.parse("2026-12-31T23:59:59Z");
+    expect((await manifest(h, "scheduled")).status).toBe(404);
+    h.clock.now = Date.parse("2027-01-01T00:00:00Z");
+    expect((await manifest(h, "scheduled")).status).toBe(200);
+  });
+
+  it("applies series defaults and exposes spreads", async () => {
+    const r = await manifest(h, "free");
+    expect(r.body.chapter).toMatchObject({ readingDirection: "rtl", viewMode: "paged", number: 3, coverUrl: `/media/p/${COVER}` });
+    expect(r.body.pages[3]!.isSpread).toBe(true);
+    expect(r.body.prev?.number).toBe(2);
+  });
+
+  it("rejects malformed slugs and unknown chapters", async () => {
+    expect((await h.call("GET", "/api/chapters/..%2Fetc/manifest")).status).toBe(404);
+    expect((await manifest(h, "missing")).status).toBe(404);
+  });
+
+  it("uses the live entitlement in a live deployment", async () => {
+    const live = harness({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_abc" });
+    live.repo.manifests.set("premium", chapter("premium"));
+    await manifest(live, "premium", tok(OTHER));
+    expect(live.repo.entitlementCalls.at(-1)?.livemode).toBe(true);
+  });
+});
+
+describe("media delivery", () => {
+  let h: Harness;
+  const KEY = "page/00000000-0000-4000-8000-000000000000.webp";
+  beforeEach(() => {
+    clearPublicVerdictCache();
+    h = harness();
+    h.repo.manifests.set("free", chapter("free", { access_level: "free" }));
+    h.store.objects.set(KEY, { body: new TextEncoder().encode("RIFF....WEBPdata").buffer as ArrayBuffer, contentType: "image/webp" });
+  });
+
+  it("serves a page only with a valid, unexpired signature", async () => {
+    const { body } = await manifest(h, "free");
+    const url = body.pages[0]!.url!;
+    const ok = await h.call("GET", url);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toBe("image/webp");
+    expect(ok.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+    expect(ok.headers.get("cache-control")).toContain("private");
+
+    expect((await h.call("GET", `/media/s/${KEY}`)).status).toBe(403);
+    expect((await h.call("GET", url.replace(/s=[^&]+/, "s=AAAA"))).status).toBe(403);
+    const otherKey = url.replace("00000000-0000-4000", "00000001-0000-4000");
+    expect((await h.call("GET", otherKey)).status).toBe(403); // signature bound to the key
+
+    h.clock.now += 2 * 60 * 60 * 1000; // past expiry
+    expect((await h.call("GET", url)).status).toBe(403);
+  });
+
+  it("signed URLs are stable within an expiry bucket (browser cache friendly)", async () => {
+    // Start mid-bucket: exactly on a boundary, +1s legitimately rolls to the next bucket.
+    h.clock.now = Date.parse("2026-12-01T12:00:30Z");
+    const a = (await manifest(h, "free")).body.pages[0]!.url;
+    h.clock.now += 60_000;
+    const b = (await manifest(h, "free")).body.pages[0]!.url;
+    expect(a).toBe(b);
+    h.clock.now += 5 * 60_000; // next bucket → new expiry, new signature
+    const c = (await manifest(h, "free")).body.pages[0]!.url;
+    expect(c).not.toBe(a);
+  });
+
+  it("honours If-None-Match with 304", async () => {
+    const url = (await manifest(h, "free")).body.pages[0]!.url!;
+    const res = await h.call("GET", url, { headers: { "if-none-match": `"${KEY}"` } });
+    expect(res.status).toBe(304);
+  });
+
+  it("public media serves only assets the database marks public", async () => {
+    const coverKey = "cover/11111111-0000-4000-8000-000000000000.webp";
+    const coverId = "11111111-0000-4000-8000-000000000000";
+    h.store.objects.set(coverKey, { body: new ArrayBuffer(4), contentType: "image/webp" });
+    expect((await h.call("GET", `/media/p/${coverId}`)).status).toBe(404);
+    clearPublicVerdictCache();
+    h.repo.publicAssets.set(coverId, { r2_key: coverKey, content_type: "image/webp" });
+    const res = await h.call("GET", `/media/p/${coverId}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("public");
+    expect((await h.call("GET", "/media/p/not-a-uuid")).status).toBe(404);
+  });
+});
