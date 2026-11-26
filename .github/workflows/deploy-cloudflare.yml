@@ -67,6 +67,12 @@ jobs:
           # catalog token (ptkn_…) — safe to embed in the client bundle.
           VITE_FOURTHWALL_STOREFRONT_TOKEN: ${{ secrets.FOURTHWALL_STOREFRONT_TOKEN }}
           VITE_FOURTHWALL_SHOP_DOMAIN: ${{ secrets.FOURTHWALL_SHOP_DOMAIN }}
+          # Manga subscription platform UI. Leave the repository variable UNSET
+          # (empty) until the approved launch: the site then builds exactly as
+          # before. Set to "1" only per JANUARY_LAUNCH_CHECKLIST.md §11 Phase B.
+          VITE_MANGA_PLATFORM: ${{ vars.VITE_MANGA_PLATFORM }}
+          # Public support address shown on account/legal pages (optional).
+          VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
 
       - name: Deploy to Cloudflare
         run: npx wrangler deploy
