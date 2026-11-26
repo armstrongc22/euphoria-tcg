@@ -1,0 +1,272 @@
+/* Manga catalogue: chapter list (/manga/chapters) and chapter page
+   (/manga/chapter/:slug). Prefix: cat-. Tokens from styles.css (--c-*). */
+
+.cat-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── List ──────────────────────────────────────────────────────────────── */
+.cat-volume {
+  margin-top: 2rem;
+}
+.cat-volume__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  margin: 0 0 0.85rem;
+  font-size: 1.35rem;
+}
+.cat-volume__name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--c-ink-dim);
+}
+.cat-arc + .cat-arc {
+  margin-top: 1.5rem;
+}
+.cat-arc__title {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c-purple);
+}
+.cat-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 0.85rem;
+}
+.cat-card {
+  display: flex;
+  gap: 0.9rem;
+  height: 100%;
+  padding: 0.75rem;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.cat-card:hover {
+  border-color: var(--c-purple);
+  transform: translateY(-2px);
+}
+.cat-card__cover {
+  flex: 0 0 5.5rem;
+  width: 5.5rem;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--c-bg-2);
+}
+.cat-cover--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--c-ink);
+  background:
+    linear-gradient(160deg, rgba(155, 92, 255, 0.35), rgba(255, 46, 77, 0.2)),
+    var(--c-bg-2);
+}
+.cat-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.cat-card__label {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-ink-dim);
+}
+.cat-card__title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.cat-card__summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--c-ink-dim);
+}
+.cat-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+  margin-top: auto;
+  font-size: 0.8rem;
+  color: var(--c-ink-dim);
+}
+.cat-state {
+  font-weight: 700;
+}
+.cat-state--unread {
+  color: var(--c-blue);
+}
+.cat-state--continue {
+  color: var(--c-gold);
+}
+.cat-state--completed {
+  color: var(--c-green);
+}
+
+.cat-empty {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.cat-empty h2,
+.cat-empty p {
+  margin: 0;
+}
+.cat-empty h2 {
+  font-size: 1.25rem;
+}
+
+.cat-upcoming__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.cat-upcoming__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--c-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.cat-upcoming__label {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-ink-dim);
+}
+.cat-upcoming__title {
+  flex: 1 1 12rem;
+  font-weight: 700;
+}
+.cat-upcoming__date {
+  font-size: 0.85rem;
+  color: var(--c-ink-dim);
+}
+
+/* ── Chapter page ──────────────────────────────────────────────────────── */
+.cat-crumbs {
+  margin: 0 0 1.25rem;
+}
+.cat-back {
+  font-size: 0.9rem;
+  color: var(--c-ink-dim);
+}
+.cat-back:hover {
+  color: var(--c-ink);
+}
+.cat-detail__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+.cat-detail__cover {
+  width: 100%;
+  max-width: 14rem;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  background: var(--c-bg-2);
+}
+.cat-detail__cover.cat-cover--fallback {
+  font-size: 1.2rem;
+}
+.cat-detail__info {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  min-width: 0;
+}
+.cat-detail .cat-detail__info > * {
+  margin: 0;
+}
+.cat-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+.cat-facts div {
+  display: grid;
+  gap: 0.1rem;
+}
+.cat-facts dt {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-ink-dim);
+}
+.cat-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+.cat-synopsis p {
+  max-width: 44rem;
+  white-space: pre-line;
+  line-height: 1.7;
+}
+.cat-missing .pf-notice {
+  margin-top: 1rem;
+}
+.cat-missing .pf-notice a {
+  color: var(--c-blue);
+  text-decoration: underline;
+}
+.cat-missing__actions {
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 760px) {
+  .cat-detail__grid {
+    grid-template-columns: minmax(14rem, 18rem) 1fr;
+    align-items: start;
+  }
+  .cat-detail__cover {
+    max-width: 18rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-card {
+    transition: none;
+  }
+  .cat-card:hover {
+    transform: none;
+  }
+}

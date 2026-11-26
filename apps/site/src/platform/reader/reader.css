@@ -1,0 +1,459 @@
+/* Manga reader (/manga/read/:slug). Full-screen, outside the site chrome.
+   Prefix: rdr-. Tokens from styles.css (--c-*). The zoom factor is --rdr-z. */
+
+.rdr {
+  --rdr-z: 1;
+  --rdr-vh: 100vh;
+  --rdr-bar-bg: rgba(7, 8, 13, 0.94);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: #000;
+  color: var(--c-ink);
+}
+@supports (height: 100dvh) {
+  .rdr,
+  .rdr-screen {
+    --rdr-vh: 100dvh;
+  }
+}
+.rdr--preview {
+  box-shadow: inset 0 0 0 2px var(--c-gold);
+}
+
+.rdr-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Stage ─────────────────────────────────────────────────────────────── */
+.rdr-stage {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.rdr-img {
+  display: block;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Paged: one slot, centred; auto margins collapse when zoomed content overflows,
+   so every edge stays reachable by scrolling. */
+.rdr--paged .rdr-stage {
+  display: flex;
+}
+.rdr-slot {
+  margin: auto;
+  flex: 0 0 auto;
+}
+.rdr-slot--width,
+.rdr-slot--spread,
+.rdr-slot--panel {
+  width: 100%;
+}
+.rdr-img--height {
+  width: auto;
+  height: calc(var(--rdr-vh) * var(--rdr-z));
+  max-width: calc(100vw * var(--rdr-z));
+  object-fit: contain;
+}
+.rdr-img--width {
+  width: calc(100% * var(--rdr-z));
+  max-width: none;
+  height: auto;
+}
+.rdr-img--spread {
+  width: calc(100% * var(--rdr-z));
+  max-width: none;
+  height: auto;
+  max-height: calc(var(--rdr-vh) * var(--rdr-z));
+  object-fit: contain;
+}
+.rdr-slot--panel {
+  padding: 4.75rem 16px 7.5rem;
+}
+
+/* Vertical: a continuous column. */
+.rdr--vertical .rdr-stage {
+  padding: 3.6rem 0 6rem;
+}
+.rdr-column {
+  width: calc(min(100%, 52rem) * var(--rdr-z));
+  margin: 0 auto;
+}
+.rdr-vpage + .rdr-vpage {
+  margin-top: 0.4rem;
+}
+.rdr-vpage--nodims {
+  min-height: 40vh;
+}
+.rdr-img--column {
+  width: 100%;
+  height: auto;
+}
+.rdr-vpanel {
+  /* Tall enough to cross the "current slot" band, so the paywall/end registers. */
+  min-height: calc(var(--rdr-vh) * 0.7);
+  display: flex;
+  align-items: center;
+  padding: 2rem 16px;
+}
+
+.rdr-img-status {
+  min-height: 40vh;
+  min-width: min(20rem, 100vw);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 2rem 16px;
+  text-align: center;
+  color: var(--c-ink-dim);
+}
+.rdr-img-status p {
+  margin: 0;
+}
+
+/* ── Toolbars ──────────────────────────────────────────────────────────── */
+.rdr-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.rdr-top > * {
+  pointer-events: auto;
+}
+.rdr-banner {
+  margin: 0;
+  padding: 0.35rem 16px;
+  background: var(--c-gold);
+  color: #140f04;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+}
+.rdr-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 16px;
+  background: var(--rdr-bar-bg);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.rdr-bar--top {
+  border-bottom: 1px solid var(--c-line);
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+.rdr-bar--bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  flex-direction: column;
+  align-items: stretch;
+  border-top: 1px solid var(--c-line);
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+.rdr-bar[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+.rdr-bar--top[data-hidden] {
+  transform: translateY(-100%);
+}
+.rdr-bar--bottom[data-hidden] {
+  transform: translateY(100%);
+}
+
+.rdr-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.rdr-title__num {
+  flex-shrink: 0;
+  color: var(--c-ink-dim);
+}
+.rdr-title__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rdr-indicator {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--c-ink-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rdr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rdr-btn:hover:not(:disabled) {
+  border-color: var(--c-purple);
+}
+.rdr-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.rdr-btn[aria-pressed="true"] {
+  background: var(--c-purple);
+  border-color: var(--c-purple);
+  color: #fff;
+}
+.rdr-btn--nav {
+  min-width: 4.75rem;
+  font-size: 0.95rem;
+}
+.rdr-btn--nav span[aria-hidden] {
+  font-size: 1.3rem;
+}
+.rdr-back span[aria-hidden] {
+  font-size: 1.3rem;
+}
+
+.rdr-bar__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.rdr-bar__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+.rdr-bar__error {
+  margin: 0 0 0.4rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--c-red);
+}
+.rdr-zoom-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.rdr-zoom-level {
+  min-width: 3rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--c-ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Options / bookmarks popover (non-modal; Escape or its toggle closes it). */
+.rdr-popover {
+  width: 100%;
+  max-width: 32rem;
+  max-height: calc(var(--rdr-vh) * 0.6);
+  overflow: auto;
+  margin: 0 auto 0.5rem;
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.6rem;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+}
+.rdr-popover__title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.rdr-popover__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.rdr-popover__label {
+  min-width: 5.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-ink-dim);
+}
+.rdr-popover__hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--c-ink-dim);
+}
+.rdr-bm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* ── Paywall / chapter end ─────────────────────────────────────────────── */
+.rdr-panel {
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+  display: grid;
+  gap: 0.85rem;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-top: 3px solid var(--c-purple);
+  border-radius: 14px;
+  line-height: 1.55;
+}
+.rdr .rdr-panel > * {
+  margin: 0;
+}
+.rdr-panel__title {
+  font-size: clamp(1.3rem, 4vw, 1.7rem);
+  line-height: 1.15;
+}
+.rdr-paywall__price {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--c-gold);
+}
+.rdr-paywall__benefits {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.rdr-panel__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+.rdr-panel__links a {
+  color: var(--c-blue);
+  text-decoration: underline;
+}
+.rdr-end {
+  border-top-color: var(--c-red);
+}
+.rdr-end__support-title {
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-ink-dim);
+}
+.rdr-end__support {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ── Full-screen status screens (loading, errors, mature gate) ─────────── */
+.rdr-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  overflow: auto;
+  padding: 1.5rem 16px;
+  background: var(--c-bg);
+  color: var(--c-ink);
+}
+.rdr-screen__card {
+  width: 100%;
+  max-width: 32rem;
+  margin: auto;
+  display: grid;
+  gap: 0.9rem;
+}
+.rdr-screen .rdr-screen__card > * {
+  margin: 0;
+}
+.rdr-screen__title {
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  line-height: 1.15;
+}
+.rdr-screen__title:focus {
+  outline: none;
+}
+.rdr-screen--gate .rdr-screen__card {
+  padding: 1.5rem 1.25rem;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-top: 3px solid var(--c-red);
+  border-radius: 14px;
+}
+.rdr-gate__warning {
+  line-height: 1.6;
+}
+
+/* ── Small screens ─────────────────────────────────────────────────────── */
+@media (max-width: 520px) {
+  .rdr-zoom-inline,
+  .rdr-hide-xs,
+  .rdr-title__num {
+    display: none;
+  }
+  .rdr-btn--nav {
+    min-width: 2.75rem;
+  }
+  .rdr-bar__tools .rdr-btn {
+    padding: 0.35rem 0.5rem;
+  }
+  .rdr-popover__label {
+    min-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rdr-bar {
+    transition: none;
+  }
+  .rdr-bar--top[data-hidden],
+  .rdr-bar--bottom[data-hidden] {
+    transform: none;
+  }
+}
