@@ -1,17 +1,35 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import { Link } from "react-router-dom";
 import {
   ARRIVAL_SECONDS,
   FOUNTAIN_ORBS,
   INTRO_TIMEOUT_MS,
+  NO_SELECTION,
+  ORB_POOL_Y,
   SESSION_KEY,
+  activeOrb,
   chooseOpening,
+  isTapPointer,
+  selectOrb,
+  tapAction,
   clipMime,
   clipUrl,
   pickFormat,
   pickSize,
   posterUrl,
   type Opening,
+  type OrbKey,
   type VideoFormat,
   type VideoSize,
 } from "./fountain";
@@ -78,6 +96,15 @@ function readSetup(): Setup {
   };
 }
 
+/** Keyboard focus (not the focus a mouse click or tap leaves behind). */
+function hasVisibleFocus(el: Element): boolean {
+  try {
+    return el.matches(":focus-visible");
+  } catch {
+    return true; // No :focus-visible support: treat any focus as the keyboard's.
+  }
+}
+
 /**
  * Download a clip whole and hand back a blob: URL. The static host answers
  * Range requests with the full file (200), and Safari will not play — nor
@@ -98,6 +125,13 @@ async function loadClip(url: string, mime: string, signal: AbortSignal): Promise
  * open on the loop. Reduced motion / Save-Data open on the still. The EUPHORIA
  * title is carved into the frame's branding space and the four orbs become links once
  * the camera has settled on them.
+ *
+ * The orbs are the navigation, and one of them at a time can be active (see
+ * selectOrb in fountain.ts). The active orb's destination is revealed in the
+ * carved header, its light falls on the water and mist, and its ring shows.
+ * Mouse: hover reveals, click goes. Touch and pen: a first tap reveals, a
+ * second tap on the same orb goes, a tap elsewhere clears. Keyboard: focus
+ * reveals, Enter or Space goes.
  */
 export function FountainStage() {
   const [setup] = useState(readSetup);
@@ -110,6 +144,11 @@ export function FountainStage() {
   const [ambient, setAmbient] = useState<"playing" | "paused">(
     setup.opening === "still" ? "paused" : "playing",
   );
+  const [selection, dispatchOrb] = useReducer(selectOrb, NO_SELECTION);
+  const active = activeOrb(selection);
+  // The pointer type of the press that will produce the next click (a click
+  // from Enter or a script has none).
+  const pressRef = useRef<string | null>(null);
   const introRef = useRef<HTMLVideoElement>(null);
   const loopRef = useRef<HTMLVideoElement>(null);
   const phaseRef = useRef(phase);
@@ -204,6 +243,58 @@ export function FountainStage() {
     }
   }, [phase, loopSrc, ambient]);
 
+  // A tap anywhere but an orb clears a tapped selection.
+  useEffect(() => {
+    if (selection.tap === null) return;
+    const onDown = (e: globalThis.PointerEvent): void => {
+      if (e.pointerType === "mouse") return;
+      if (e.target instanceof Element && e.target.closest(".bwf-orb")) return;
+      dispatchOrb({ type: "clear" });
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [selection.tap]);
+
+  const orbHandlers = (key: OrbKey) => ({
+    onPointerEnter: (e: PointerEvent<HTMLAnchorElement>) => {
+      if (e.pointerType === "mouse") dispatchOrb({ type: "hover", key });
+    },
+    onPointerLeave: (e: PointerEvent<HTMLAnchorElement>) => {
+      if (e.pointerType === "mouse") dispatchOrb({ type: "unhover", key });
+    },
+    onPointerDown: (e: PointerEvent<HTMLAnchorElement>) => {
+      pressRef.current = e.pointerType;
+    },
+    onPointerCancel: () => {
+      pressRef.current = null;
+    },
+    onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+      const press = pressRef.current;
+      pressRef.current = null;
+      // The first tap only reveals. (Link skips navigation when the click's
+      // default is prevented.)
+      if (isTapPointer(press) && tapAction(selection, key) === "reveal") {
+        e.preventDefault();
+        dispatchOrb({ type: "tap", key });
+      }
+    },
+    onFocus: (e: FocusEvent<HTMLAnchorElement>) => {
+      if (hasVisibleFocus(e.currentTarget)) dispatchOrb({ type: "focus", key });
+    },
+    onBlur: () => dispatchOrb({ type: "blur", key }),
+    onKeyDown: (e: KeyboardEvent<HTMLAnchorElement>) => {
+      pressRef.current = null;
+      if (e.key === " ") e.preventDefault(); // not a page scroll
+    },
+    onKeyUp: (e: KeyboardEvent<HTMLAnchorElement>) => {
+      // Space activates the orb, as it would a button.
+      if (e.key === " ") {
+        e.preventDefault();
+        e.currentTarget.click();
+      }
+    },
+  });
+
   const toggleAmbient = (): void => {
     if (ambient === "paused") {
       setWantLoop(true);
@@ -264,7 +355,31 @@ export function FountainStage() {
           />
         ) : null}
 
-        <FountainTitle />
+        {/* The active orb's light on the scene: a halo round the orb, a soft
+            tint on the mist and water it overlooks, and a trace on its own
+            reflection. Blended into the footage (fountain.css). */}
+        <div className="bwf-light" aria-hidden="true">
+          {FOUNTAIN_ORBS.map((orb) => {
+            const style = {
+              "--x": orb.x,
+              "--y": orb.y,
+              "--r": orb.r,
+              "--pool-y": ORB_POOL_Y,
+              "--orb": orb.color,
+            } as CSSProperties;
+            const shown = active === orb.key;
+            return ["halo", "spill", "pool"].map((part) => (
+              <span
+                key={`${orb.key}-${part}`}
+                className={`bwf-light__${part}`}
+                data-shown={shown}
+                style={style}
+              />
+            ));
+          })}
+        </div>
+
+        <FountainTitle active={active} />
 
         <nav className="bwf-orbs" aria-label="Fountain">
           {FOUNTAIN_ORBS.map((orb) => (
@@ -272,6 +387,8 @@ export function FountainStage() {
               key={orb.key}
               to={orb.to}
               className={`bwf-orb bwf-orb--${orb.key}`}
+              data-active={active === orb.key}
+              {...orbHandlers(orb.key)}
               style={
                 {
                   "--x": orb.x,
@@ -287,6 +404,13 @@ export function FountainStage() {
           ))}
         </nav>
       </div>
+
+      {/* Touch: say what the first tap did, and what the second will do. */}
+      <p className="bwf-announce" aria-live="polite">
+        {selection.tap !== null && active === selection.tap
+          ? `${FOUNTAIN_ORBS.find((o) => o.key === selection.tap)?.label}. Tap again to open.`
+          : ""}
+      </p>
 
       <div className="bwf-controls">
         {!resting ? (

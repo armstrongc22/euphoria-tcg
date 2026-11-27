@@ -127,18 +127,107 @@
   transition: opacity 0.3s ease;
   pointer-events: none;
 }
-.bwf-orb:hover .bwf-orb__ring,
-.bwf-orb:focus-visible .bwf-orb__ring {
+/* The active orb (FountainStage: hovered, tapped once, or keyboard-focused).
+   Driven by state rather than :hover, so a tap never leaves a sticky hover
+   behind on touch screens. */
+.bwf-orb[data-active="true"] .bwf-orb__ring {
   opacity: 1;
   transform: scale(1);
 }
-.bwf-orb:hover .bwf-orb__label,
-.bwf-orb:focus-visible .bwf-orb__label {
+.bwf-orb[data-active="true"] .bwf-orb__label {
   opacity: 1;
 }
 .bwf-orb:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--orb) 70%, white);
   outline-offset: 2px;
+}
+
+/* ---- the active orb's light on the scene ----------------------------------
+   Three soft, blended layers per orb, shown only while it is active. They sit
+   on the footage inside .bwf-frame's blend group (.bwf-light is display:
+   contents, and each layer carries its own opacity, so nothing isolates them
+   from the video):
+     halo   screen: a little of the orb's colour in the air around it
+     spill  soft-light: tints what is already lit (mist, spray, wet stone)
+            from the orb down to the water; the darkness stays dark
+     pool   overlay: deepens the orb's own reflection on the water */
+.bwf-light {
+  display: contents;
+}
+.bwf-light__halo,
+.bwf-light__spill,
+.bwf-light__pool {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.45s ease-in;
+}
+.bwf-light__halo {
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  width: calc(var(--r) * 820cqw);
+  aspect-ratio: 1;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--orb) 34%, transparent),
+    color-mix(in srgb, var(--orb) 10%, transparent) 46%,
+    transparent
+  );
+  mix-blend-mode: screen;
+}
+.bwf-light__spill {
+  left: calc(var(--x) * 100%);
+  /* From a little above the orb to the bottom of the frame. */
+  top: calc((var(--y) + 1) * 50%);
+  width: calc(var(--r) * 1250cqw);
+  height: calc((1.08 - var(--y)) * 100%);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--orb) 70%, transparent),
+    color-mix(in srgb, var(--orb) 30%, transparent) 55%,
+    transparent
+  );
+  mix-blend-mode: soft-light;
+}
+.bwf-light__pool {
+  left: calc(var(--x) * 100%);
+  top: calc(var(--pool-y) * 100%);
+  width: calc(var(--r) * 300cqw);
+  height: 17%;
+  background: radial-gradient(
+    closest-side,
+    var(--orb),
+    color-mix(in srgb, var(--orb) 40%, transparent) 50%,
+    transparent
+  );
+  mix-blend-mode: overlay;
+}
+.bwf-light__halo[data-shown="true"],
+.bwf-light__spill[data-shown="true"],
+.bwf-light__pool[data-shown="true"] {
+  opacity: 1;
+  transition: opacity 0.7s ease-out 0.05s;
+}
+.bwf-light__halo[data-shown="true"] {
+  opacity: 0.6;
+}
+.bwf-light__spill[data-shown="true"] {
+  opacity: 0.75;
+}
+.bwf-light__pool[data-shown="true"] {
+  opacity: 0.7;
+}
+
+/* What a first tap did, for screen readers. */
+.bwf-announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The title and the links arrive with the camera (34 s into the awakening):
@@ -225,5 +314,15 @@
   .bwf-orb__ring,
   .bwf-orb__label {
     transition: none;
+  }
+  .bwf-orb__ring {
+    transform: none;
+  }
+  /* The light still changes with the active orb, as a short plain fade. */
+  .bwf-light__halo,
+  .bwf-light__spill,
+  .bwf-light__pool {
+    transition-duration: 0.15s !important;
+    transition-delay: 0s !important;
   }
 }

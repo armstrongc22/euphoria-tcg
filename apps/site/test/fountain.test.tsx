@@ -19,9 +19,15 @@ import {
   FOUNTAIN_ORBS,
   chooseOpening,
   clipUrl,
+  NO_SELECTION,
+  activeOrb,
+  isTapPointer,
   pickFormat,
   pickSize,
   posterUrl,
+  selectOrb,
+  tapAction,
+  type OrbEvent,
 } from "../src/fountain/fountain";
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
@@ -120,7 +126,7 @@ describe("FountainStage — rest state", () => {
     expect(html).toContain('data-phase="rest"');
     expect(html).toContain('data-arrived="true"');
     expect(html).toContain("fountain/poster-1920.jpg");
-    expect(html).toContain('<h1 class="bwf-title">');
+    expect(html).toContain('<h1 class="bwf-title" data-word="euphoria">');
     expect(html).toContain('alt="Euphoria"');
     for (const [href, label] of [
       ["/manga", "Manga"],
@@ -140,37 +146,45 @@ describe("FountainStage — rest state", () => {
   });
 });
 
-describe("fountain — the carved title", () => {
-  const html = renderToStaticMarkup(<FountainTitle />);
+describe("fountain — the carved header", () => {
+  const html = renderToStaticMarkup(<FountainTitle active={null} />);
+  const words = ["euphoria", "manga", "shop", "blog", "tcg"] as const;
 
-  it("is one heading image read as the word; the light layers are hidden", () => {
-    // (React also emits a preload <link> for the heading image ahead of it.)
-    expect(html).toContain('<h1 class="bwf-title">');
-    expect((html.match(/<img /g) ?? []).length).toBe(3);
+  it("is one heading named Euphoria, with each orb's word ready beneath it", () => {
+    // (React also emits preload <link>s for the heading images ahead of it.)
+    expect(html).toContain('<h1 class="bwf-title" data-word="euphoria">');
     expect((html.match(/alt="Euphoria"/g) ?? []).length).toBe(1);
-    expect((html.match(/alt="" aria-hidden="true"/g) ?? []).length).toBe(2);
-    expect(html).toContain("fountain/title/glow-1200.jpg 1200w");
-    expect(html).toContain("fountain/title/glow-2400.jpg 2400w");
+    // The destination words are decoration; the orb links name the places.
+    expect((html.match(/<span class="bwf-title__word bwf-title__word--(manga|shop|blog|tcg)" data-shown="false" aria-hidden="true"/g) ?? []).length).toBe(4);
+    expect(html).toContain('class="bwf-title__word bwf-title__word--euphoria" data-shown="true"');
+    for (const w of words) expect(html).toContain(`fountain/title/${w}-glow-2400.jpg 2400w`);
+    expect((html.match(/class="bwf-title__edge"/g) ?? []).length).toBe(4);
   });
 
-  it("ships every layer as a small JPEG, and only the chosen title", () => {
-    for (const [layer, width] of [
-      ["glow", 2400],
-      ["glow", 1200],
-      ["rake-l", 1200],
-      ["rake-r", 1200],
-    ] as const) {
-      const url = titleImage("/", layer, width);
-      const file = fs.readFileSync(path.join(repoRoot, "public", url));
-      expect(file.subarray(0, 3).toString("hex"), url).toBe("ffd8ff");
-      expect(file.length, url).toBeLessThan(600 * 1024);
+  it("shows the active orb's word in EUPHORIA's place, in that orb's colour", () => {
+    const shop = renderToStaticMarkup(<FountainTitle active="shop" />);
+    expect(shop).toContain('data-word="shop"');
+    expect(shop).toContain('class="bwf-title__word bwf-title__word--euphoria" data-shown="false"');
+    expect(shop).toContain('bwf-title__word--shop" data-shown="true" aria-hidden="true" style="--orb:#ffc340"');
+    expect(shop).toContain("fountain/title/shop-edge-1200.png");
+  });
+
+  it("ships every layer, small", () => {
+    const files: string[] = [];
+    for (const w of words) {
+      const layers = w === "euphoria" ? (["glow", "rake-l", "rake-r"] as const) : (["glow", "edge"] as const);
+      for (const layer of layers) {
+        for (const width of layer === "glow" ? ([1200, 2400] as const) : ([1200] as const)) {
+          const url = titleImage("/", w, layer, width);
+          files.push(path.basename(url));
+          const file = fs.readFileSync(path.join(repoRoot, "public", url));
+          const magic = layer === "edge" ? "89504e47" : "ffd8ff";
+          expect(file.subarray(0, magic.length / 2).toString("hex"), url).toBe(magic);
+          expect(file.length, url).toBeLessThan(200 * 1024);
+        }
+      }
     }
-    expect(fs.readdirSync(path.join(repoRoot, "public", "fountain", "title")).sort()).toEqual([
-      "glow-1200.jpg",
-      "glow-2400.jpg",
-      "rake-l-1200.jpg",
-      "rake-r-1200.jpg",
-    ]);
+    expect(fs.readdirSync(path.join(repoRoot, "public", "fountain", "title")).sort()).toEqual(files.sort());
   });
 
   it("needs no web fonts and no comparison picker any more", () => {
@@ -178,11 +192,44 @@ describe("fountain — the carved title", () => {
     expect(css).not.toContain("@font-face");
     expect(css).not.toContain("bwf-typeset");
     expect(fs.existsSync(path.join(repoRoot, "apps", "site", "src", "fonts"))).toBe(false);
-    const stage = renderToStaticMarkup(
-      <MemoryRouter>
-        <FountainStage />
-      </MemoryRouter>,
-    );
-    expect(stage).not.toContain("bwf-typeset");
+  });
+});
+
+describe("fountain — one active orb", () => {
+  const run = (...events: OrbEvent[]) => events.reduce(selectOrb, NO_SELECTION);
+
+  it("starts with none: the header reads EUPHORIA", () => {
+    expect(activeOrb(NO_SELECTION)).toBeNull();
+  });
+
+  it("follows the mouse, and falls back to keyboard focus when it leaves", () => {
+    expect(activeOrb(run({ type: "hover", key: "manga" }))).toBe("manga");
+    expect(activeOrb(run({ type: "hover", key: "manga" }, { type: "unhover", key: "manga" }))).toBeNull();
+    const focused = run({ type: "focus", key: "shop" }, { type: "hover", key: "tcg" });
+    expect(activeOrb(focused)).toBe("tcg");
+    expect(activeOrb(selectOrb(focused, { type: "unhover", key: "tcg" }))).toBe("shop");
+    expect(activeOrb(selectOrb(focused, { type: "blur", key: "shop" }))).toBe("tcg");
+    // A stale leave from another orb changes nothing.
+    expect(activeOrb(selectOrb(focused, { type: "unhover", key: "blog" }))).toBe("tcg");
+  });
+
+  it("touch: the first tap reveals, a second on the same orb goes, no time window", () => {
+    expect(tapAction(NO_SELECTION, "blog")).toBe("reveal");
+    const tapped = run({ type: "tap", key: "blog" });
+    expect(activeOrb(tapped)).toBe("blog");
+    expect(tapAction(tapped, "blog")).toBe("navigate");
+    // A different orb moves the selection instead of navigating.
+    expect(tapAction(tapped, "manga")).toBe("reveal");
+    expect(activeOrb(selectOrb(tapped, { type: "tap", key: "manga" }))).toBe("manga");
+    // A tap on anything else clears it.
+    expect(activeOrb(selectOrb(tapped, { type: "clear" }))).toBeNull();
+  });
+
+  it("gives the two-tap behaviour to touch and pen, not the mouse or keyboard", () => {
+    expect(isTapPointer("touch")).toBe(true);
+    expect(isTapPointer("pen")).toBe(true);
+    expect(isTapPointer("mouse")).toBe(false);
+    expect(isTapPointer(null)).toBe(false);
+    expect(isTapPointer("")).toBe(false);
   });
 });

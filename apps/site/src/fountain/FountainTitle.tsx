@@ -1,41 +1,69 @@
-import { TITLE_RENDER, TITLE_SIZES, TITLE_TEXT, titleImage } from "./titles";
+import type { CSSProperties } from "react";
+import { FOUNTAIN_ORBS, type OrbKey } from "./fountain";
+import { TITLE_RENDER, TITLE_SIZES, TITLE_TEXT, titleImage, type TitleWord } from "./titles";
 
 const BASE = import.meta.env.BASE_URL;
 
-/**
- * EUPHORIA, cut into the darkness above the fountain and glowing from within
- * (see titles.ts). The glow is the heading's image; the two rake layers over
- * it are the fountain's light drifting across the stone, faded in and out by
- * fountain-title.css. They load lazily and are dropped under reduced motion.
- */
-export function FountainTitle() {
-  const glow = titleImage(BASE, "glow", 1200);
-  const glowFull = titleImage(BASE, "glow", 2400);
+function glowImage(word: TitleWord, alt: string, lazy: boolean) {
+  const glow = titleImage(BASE, word, "glow", 1200);
+  const glowFull = titleImage(BASE, word, "glow", 2400);
   return (
-    <h1 className="bwf-title">
-      <img
-        className="bwf-title__glow"
-        src={glow}
-        srcSet={`${glow} 1200w, ${glowFull} 2400w`}
-        sizes={TITLE_SIZES}
-        width={TITLE_RENDER.width}
-        height={TITLE_RENDER.height}
-        alt={TITLE_TEXT}
-        decoding="async"
-      />
-      {(["rake-l", "rake-r"] as const).map((layer) => (
-        <img
-          key={layer}
-          className={`bwf-title__rake bwf-title__rake--${layer.slice(-1)}`}
-          src={titleImage(BASE, layer, 1200)}
-          width={TITLE_RENDER.width / 2}
-          height={TITLE_RENDER.height / 2}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-        />
-      ))}
+    <img
+      className="bwf-title__glow"
+      src={glow}
+      srcSet={`${glow} 1200w, ${glowFull} 2400w`}
+      sizes={TITLE_SIZES}
+      width={TITLE_RENDER.width}
+      height={TITLE_RENDER.height}
+      alt={alt}
+      decoding="async"
+      {...(lazy ? { loading: "lazy" as const, fetchPriority: "low" as const } : {})}
+    />
+  );
+}
+
+/**
+ * The carved header (see titles.ts). EUPHORIA by default; while an orb is
+ * active, that orb's destination, revealed in its place, the orb's colour
+ * catching the walls of the cut. The words crossfade (fountain-title.css).
+ *
+ * The heading's accessible name stays "Euphoria": the destination words are
+ * decoration, and each orb link already names where it goes.
+ */
+export function FountainTitle({ active }: { active: OrbKey | null }) {
+  return (
+    <h1 className="bwf-title" data-word={active ?? "euphoria"}>
+      <span className="bwf-title__word bwf-title__word--euphoria" data-shown={active === null}>
+        {glowImage("euphoria", TITLE_TEXT, false)}
+        {(["rake-l", "rake-r"] as const).map((layer) => (
+          <img
+            key={layer}
+            className={`bwf-title__rake bwf-title__rake--${layer.slice(-1)}`}
+            src={titleImage(BASE, "euphoria", layer, 1200)}
+            width={TITLE_RENDER.width / 2}
+            height={TITLE_RENDER.height / 2}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+          />
+        ))}
+      </span>
+      {FOUNTAIN_ORBS.map((orb) => {
+        const edge = `url("${titleImage(BASE, orb.key, "edge", 1200)}")`;
+        return (
+          <span
+            key={orb.key}
+            className={`bwf-title__word bwf-title__word--${orb.key}`}
+            data-shown={active === orb.key}
+            aria-hidden="true"
+            style={{ "--orb": orb.color } as CSSProperties}
+          >
+            {glowImage(orb.key, "", true)}
+            <span className="bwf-title__edge" style={{ WebkitMaskImage: edge, maskImage: edge }} />
+          </span>
+        );
+      })}
     </h1>
   );
 }

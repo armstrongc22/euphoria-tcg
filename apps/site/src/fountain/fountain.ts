@@ -107,3 +107,69 @@ export function chooseOpening(input: OpeningInput): Opening {
   if (input.effectiveType === "slow-2g" || input.effectiveType === "2g") return "still";
   return input.seen ? "loop" : "awakening";
 }
+
+/* ---- the orbs as navigation: one active orb ------------------------------------
+ * The fountain is the navigation. One orb at a time can be "active": its name
+ * is revealed in the carved header, its light falls on the water and mist,
+ * and (on touch screens) a second tap goes there. Three things can make an
+ * orb active, and they combine in this order of precedence:
+ *   hover  the mouse is over it (cleared when the mouse leaves);
+ *   tap    a touch or pen tapped it once (kept until another interaction);
+ *   focus  keyboard focus is on it (so moving the mouse away falls back to it).
+ */
+export interface OrbSelection {
+  hover: OrbKey | null;
+  tap: OrbKey | null;
+  focus: OrbKey | null;
+}
+
+export const NO_SELECTION: OrbSelection = { hover: null, tap: null, focus: null };
+
+export type OrbEvent =
+  | { type: "hover"; key: OrbKey }
+  | { type: "unhover"; key: OrbKey }
+  | { type: "tap"; key: OrbKey }
+  | { type: "focus"; key: OrbKey }
+  | { type: "blur"; key: OrbKey }
+  /** A tap on anything that is not an orb. */
+  | { type: "clear" };
+
+export function selectOrb(s: OrbSelection, e: OrbEvent): OrbSelection {
+  switch (e.type) {
+    case "hover":
+      return s.hover === e.key ? s : { ...s, hover: e.key };
+    case "unhover":
+      return s.hover === e.key ? { ...s, hover: null } : s;
+    case "tap":
+      return s.tap === e.key ? s : { ...s, tap: e.key };
+    case "focus":
+      return s.focus === e.key ? s : { ...s, focus: e.key };
+    case "blur":
+      return s.focus === e.key ? { ...s, focus: null } : s;
+    case "clear":
+      return s.tap === null && s.hover === null ? s : { ...s, tap: null, hover: null };
+  }
+}
+
+export function activeOrb(s: OrbSelection): OrbKey | null {
+  return s.hover ?? s.tap ?? s.focus;
+}
+
+/**
+ * A touch or pen tap on an orb: the first reveals it, a second on the same
+ * orb goes there. There is no time window; a tap on another orb moves the
+ * selection instead of navigating.
+ */
+export function tapAction(s: OrbSelection, key: OrbKey): "reveal" | "navigate" {
+  return activeOrb(s) === key ? "navigate" : "reveal";
+}
+
+/** Pointer types that get the two-tap behaviour (no hover to preview with). */
+export function isTapPointer(pointerType: string | null | undefined): boolean {
+  return pointerType === "touch" || pointerType === "pen";
+}
+
+/** Where each orb's light lands on the water: its reflection column, measured
+ *  on the rest frame (BWF_AmbientLoop_12s_AfterAwakening frame 0). The column
+ *  runs from about 0.87 of the frame's height to its bottom, under the orb. */
+export const ORB_POOL_Y = 0.935;
