@@ -185,18 +185,6 @@
   border-color: rgba(242, 244, 248, 0.5);
 }
 
-/* ---- the copy under the stage ------------------------------------------- */
-.bwf-copy {
-  display: grid;
-  justify-items: center;
-  padding: clamp(2.25rem, 6vh, 3.5rem) 1.25rem clamp(2.5rem, 7vh, 4rem);
-  background: linear-gradient(#000, var(--eu-stage) 85%);
-  border-bottom: 1px solid var(--eu-hairline);
-}
-.bwf-copy .hub-hero__eyebrow {
-  margin-bottom: 0.9rem;
-}
-
 /* ---- portrait: widen the frame ---------------------------------------------- */
 @media (max-aspect-ratio: 1/1) {
   .bwf-stage {

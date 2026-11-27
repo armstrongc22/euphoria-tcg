@@ -1,14 +1,18 @@
 import { useCallback, useState } from "react";
 import {
   DEFAULT_TITLE,
+  TITLE_RENDER,
+  TITLE_SIZES,
   TITLE_STORAGE_KEY,
   TITLE_TEXT,
   TITLE_TREATMENTS,
   pickTitle,
   showTitlePicker,
-  titleText,
+  titleImage,
   type TitleKey,
 } from "./titles";
+
+const BASE = import.meta.env.BASE_URL;
 
 interface TitleState {
   title: TitleKey;
@@ -46,62 +50,44 @@ export function useTitleTreatment(): TitleState & { choose: (key: TitleKey) => v
 }
 
 /**
- * EUPHORIA, carved into the darkness above the fountain. Three stacked copies
- * of the word make the inscription: the lit lower lip of the cut (behind), the
- * carved floor with its shadowed upper wall and lit lower wall (the SVG filter
- * below), and a faint reflection that drifts across the edges now and then
- * (in front). Assistive technology reads the plain word once.
+ * EUPHORIA, cut into the darkness above the fountain and glowing from within
+ * (see titles.ts). The glow is the heading's image; the two rake layers over
+ * it are the fountain's light drifting across the stone, faded in and out by
+ * fountain-title.css. They load lazily and are dropped under reduced motion.
  */
 export function FountainTitle({ treatment }: { treatment: TitleKey }) {
-  const text = titleText(treatment);
+  const glow = titleImage(BASE, treatment, "glow", 1200);
+  const glowFull = titleImage(BASE, treatment, "glow", 2400);
   return (
     <h1 className={`bwf-title bwf-title--${treatment}`}>
-      <span className="bwf-title__name">{TITLE_TEXT}</span>
-      <span className="bwf-title__lip" aria-hidden="true">
-        {text}
-      </span>
-      <span className="bwf-title__face" aria-hidden="true">
-        {text}
-      </span>
-      <span className="bwf-title__glint" aria-hidden="true">
-        {text}
-      </span>
-      <svg className="bwf-title__defs" width="0" height="0" aria-hidden="true" focusable="false">
-        <filter
-          id="bwf-carve"
-          x="-5%"
-          y="-25%"
-          width="110%"
-          height="150%"
-          colorInterpolationFilters="sRGB"
-        >
-          {/* The stone around the letters (the glyphs' inverse). */}
-          <feComponentTransfer in="SourceAlpha" result="stone">
-            <feFuncA type="table" tableValues="1 0" />
-          </feComponentTransfer>
-          {/* The upper wall of the cut, in shadow. */}
-          <feOffset in="stone" dy="2" result="stoneDown" />
-          <feGaussianBlur in="stoneDown" stdDeviation="0.9" result="stoneDownSoft" />
-          <feComposite in="stoneDownSoft" in2="SourceAlpha" operator="in" result="upperWall" />
-          <feFlood floodColor="#04050a" floodOpacity="0.82" />
-          <feComposite in2="upperWall" operator="in" result="shade" />
-          {/* The lower wall, catching the fountain's light: a fine pearl edge. */}
-          <feOffset in="stone" dy="-1" result="stoneUp" />
-          <feComposite in="stoneUp" in2="SourceAlpha" operator="in" result="lowerWall" />
-          <feFlood floodColor="#efe8da" floodOpacity="0.5" />
-          <feComposite in2="lowerWall" operator="in" result="light" />
-          <feMerge>
-            <feMergeNode in="SourceGraphic" />
-            <feMergeNode in="shade" />
-            <feMergeNode in="light" />
-          </feMerge>
-        </filter>
-      </svg>
+      <img
+        className="bwf-title__glow"
+        src={glow}
+        srcSet={`${glow} 1200w, ${glowFull} 2400w`}
+        sizes={TITLE_SIZES}
+        width={TITLE_RENDER.width}
+        height={TITLE_RENDER.height}
+        alt={TITLE_TEXT}
+        decoding="async"
+      />
+      {(["rake-l", "rake-r"] as const).map((layer) => (
+        <img
+          key={layer}
+          className={`bwf-title__rake bwf-title__rake--${layer.slice(-1)}`}
+          src={titleImage(BASE, treatment, layer, 1200)}
+          width={TITLE_RENDER.width / 2}
+          height={TITLE_RENDER.height / 2}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+        />
+      ))}
     </h1>
   );
 }
 
-/** Comparison only: switch the title between the four treatments. */
+/** Comparison only: switch the title between the treatments. */
 export function TitlePicker({
   value,
   onChange,
@@ -110,7 +96,7 @@ export function TitlePicker({
   onChange: (key: TitleKey) => void;
 }) {
   return (
-    <div className="bwf-typeset" role="group" aria-label="Title typography (comparison)">
+    <div className="bwf-typeset" role="group" aria-label="Title typeface (comparison)">
       <span className="bwf-typeset__label" aria-hidden="true">
         Title
       </span>
@@ -118,7 +104,7 @@ export function TitlePicker({
         <button
           key={t.key}
           type="button"
-          className={`bwf-typeset__option bwf-typeset__option--${t.key}`}
+          className="bwf-typeset__option"
           aria-pressed={value === t.key}
           title={t.label}
           onClick={() => onChange(t.key)}

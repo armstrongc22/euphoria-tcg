@@ -1,7 +1,7 @@
 /**
  * The Black Water Fountain homepage stage: the pure decisions (codec, size,
- * opening) and the rendered rest state (logo in the branding space, one link
- * per orb at its projected position). Rendered with react-dom/server inside a
+ * opening) and the rendered rest state (the carved title in the sky band, one
+ * link per orb at its projected position). Rendered with react-dom/server inside a
  * MemoryRouter, like the hub tests; without a window the stage renders its
  * still rest state.
  */
@@ -17,7 +17,7 @@ import {
   isTitleKey,
   pickTitle,
   showTitlePicker,
-  titleText,
+  titleImage,
 } from "../src/fountain/titles";
 import { FountainTitle } from "../src/fountain/FountainTitle";
 import {
@@ -127,9 +127,8 @@ describe("FountainStage — rest state", () => {
     expect(html).toContain('data-phase="rest"');
     expect(html).toContain('data-arrived="true"');
     expect(html).toContain("fountain/poster-1920.jpg");
-    expect(html).toContain("bwf-title bwf-title--cinzel");
-    expect(html).toContain('<span class="bwf-title__name">Euphoria</span>');
-    expect(html).toContain('id="bwf-carve"');
+    expect(html).toContain(`<h1 class="bwf-title bwf-title--${DEFAULT_TITLE}">`);
+    expect(html).toContain('alt="Euphoria"');
     for (const [href, label] of [
       ["/manga", "Manga"],
       ["/shop", "Shop"],
@@ -148,27 +147,19 @@ describe("FountainStage — rest state", () => {
   });
 });
 
-describe("fountain — title treatments", () => {
-  it("offers the four typefaces under comparison", () => {
+describe("fountain — the carved title", () => {
+  it("offers the four carved typefaces under comparison", () => {
     expect(TITLE_TREATMENTS.map((t) => t.label)).toEqual([
+      "Marcellus SC",
       "Cinzel Decorative",
       "Cormorant Garamond",
       "Almendra SC",
-      "Marcellus SC",
     ]);
     expect(isTitleKey(DEFAULT_TITLE)).toBe(true);
   });
 
-  it("spells EUPHORIA in every treatment, whatever the case", () => {
-    for (const t of TITLE_TREATMENTS) {
-      expect(titleText(t.key).toLowerCase()).toBe("euphoria");
-    }
-    // Cinzel Decorative: only the U and the A take their ornamental forms.
-    expect(titleText("cinzel")).toBe("eUphoriA");
-  });
-
   it("selects by ?title=, then the remembered choice, then the default", () => {
-    expect(pickTitle("?title=marcellus", "almendra")).toBe("marcellus");
+    expect(pickTitle("?title=cinzel", "almendra")).toBe("cinzel");
     expect(pickTitle("?title=nope", "almendra")).toBe("almendra");
     expect(pickTitle("", "nope")).toBe(DEFAULT_TITLE);
     expect(pickTitle("", null)).toBe(DEFAULT_TITLE);
@@ -181,30 +172,38 @@ describe("fountain — title treatments", () => {
     expect(showTitlePicker("", false)).toBe(false);
   });
 
-  it("reads the plain word once; the carved copies are hidden", () => {
+  it("is one heading image read as the word; the light layers are hidden", () => {
     for (const t of TITLE_TREATMENTS) {
       const html = renderToStaticMarkup(<FountainTitle treatment={t.key} />);
-      expect(html).toContain(`bwf-title--${t.key}`);
-      expect(html).toContain('<span class="bwf-title__name">Euphoria</span>');
-      expect((html.match(/aria-hidden="true"/g) ?? []).length).toBe(4); // 3 copies + svg
-      const copy = new RegExp(`aria-hidden="true">${titleText(t.key)}<`, "g");
-      expect((html.match(copy) ?? []).length).toBe(3);
+      // (React also emits a preload <link> for the heading image ahead of it.)
+      expect(html).toContain(`<h1 class="bwf-title bwf-title--${t.key}">`);
+      expect((html.match(/<img /g) ?? []).length).toBe(3);
+      expect((html.match(/alt="Euphoria"/g) ?? []).length).toBe(1);
+      expect((html.match(/alt="" aria-hidden="true"/g) ?? []).length).toBe(2);
+      expect(html).toContain(`${t.key}-glow-1200.jpg 1200w`);
+      expect(html).toContain(`${t.key}-glow-2400.jpg 2400w`);
     }
   });
 
-  it("self-hosts each face with its licence", () => {
-    const fonts = path.join(repoRoot, "apps", "site", "src", "fonts");
-    for (const [file, licence] of [
-      ["cinzel-decorative-400-latin.woff2", "OFL-cinzeldecorative.txt"],
-      ["cormorant-garamond-500-latin.woff2", "OFL-cormorantgaramond.txt"],
-      ["almendra-sc-400-latin.woff2", "OFL-almendrasc.txt"],
-      ["marcellus-sc-400-latin.woff2", "OFL-marcellussc.txt"],
-    ] as const) {
-      const woff2 = fs.readFileSync(path.join(fonts, file));
-      expect(woff2.subarray(0, 4).toString("latin1"), file).toBe("wOF2");
-      expect(fs.readFileSync(path.join(fonts, licence), "utf8")).toContain("SIL OPEN FONT LICENSE");
+  it("ships every layer of every treatment as a small JPEG", () => {
+    for (const t of TITLE_TREATMENTS) {
+      for (const [layer, width] of [
+        ["glow", 2400],
+        ["glow", 1200],
+        ["rake-l", 1200],
+        ["rake-r", 1200],
+      ] as const) {
+        const url = titleImage("/", t.key, layer, width);
+        const file = fs.readFileSync(path.join(repoRoot, "public", url));
+        expect(file.subarray(0, 3).toString("hex"), url).toBe("ffd8ff");
+        expect(file.length, url).toBeLessThan(600 * 1024);
+      }
     }
+  });
+
+  it("needs no web fonts any more", () => {
     const css = fs.readFileSync(path.join(repoRoot, "apps", "site", "src", "fountain-title.css"), "utf8");
-    expect(css).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    expect(css).not.toContain("@font-face");
+    expect(fs.existsSync(path.join(repoRoot, "apps", "site", "src", "fonts"))).toBe(false);
   });
 });

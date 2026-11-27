@@ -1,234 +1,61 @@
 /* ============================================================================
-   The hero title: EUPHORIA, carved into the darkness above the Black Water
-   Fountain (apps/site/src/fountain/FountainTitle.tsx).
+   The hero title: EUPHORIA cut into the darkness above the Black Water
+   Fountain by rudimentary hands, glowing from within in silver to pearl
+   (apps/site/src/fountain/FountainTitle.tsx, titles.ts).
 
-   An inscription cut into celestial obsidian. The cut surfaces are matte, so
-   they read lighter than the polished black around them: a desaturated silver
-   floor, shadowed under the upper wall and catching pearl light on the lower
-   one. A fine lit lip runs under each stroke. Now and then a faint reflection
-   from the water drifts across the edges. No bloom, outlines or bevels.
-
-   Four treatments are under comparison (src/fountain/titles.ts). The fonts are
-   self-hosted, Latin subset only, under the SIL Open Font License 1.1
-   (src/fonts/OFL-*.txt). A browser downloads only the face it renders.
+   The darkness is stone. The renders (Blender, Cycles) are black everywhere
+   their light does not reach, so they are screened onto the footage's sky.
+   Now and then a low light drifts across the stone around the cut, from the
+   left and later from the right. That is the only motion; it pauses with the
+   fountain and is off under reduced motion.
    ========================================================================== */
 
-@font-face {
-  font-family: "Cinzel Decorative";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url("./fonts/cinzel-decorative-400-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
-    U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Cormorant Garamond";
-  font-style: normal;
-  font-weight: 500;
-  font-display: block;
-  src: url("./fonts/cormorant-garamond-500-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
-    U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Almendra SC";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url("./fonts/almendra-sc-400-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
-    U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Marcellus SC";
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url("./fonts/marcellus-sc-400-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
-    U+FEFF, U+FFFD;
-}
-
-/* ---- the inscription ------------------------------------------------------ */
 .bwf-title {
-  /* Per treatment (below). The size is in frame widths (.bwf-frame is an
-     inline-size container), so the title scales with the footage. */
-  --bwf-title-font: Georgia, serif;
-  --bwf-title-weight: 400;
-  --bwf-title-size: 4.4cqw;
-  --bwf-track: 0.18em;
-  --bwf-glint-width: 0.012em;
-
-  /* The carved floor: matte, desaturated silver warming to pearl low down.
-     Kept narrow in range so it reads as cut stone, not chrome; the depth
-     comes from the #bwf-carve filter's walls. */
-  --bwf-carve: linear-gradient(
-    180deg,
-    #7d828b 18%,
-    #a3a7ae 46%,
-    #c4c2bc 74%,
-    #aeb0b4 100%
-  );
-  /* The lit lower lip of the cut, and the faint cast of the water below. */
-  --bwf-lip: rgba(208, 217, 230, 0.26);
-  --bwf-water: rgba(110, 165, 178, 0.07);
-
   position: absolute;
   z-index: 3;
   left: 50%;
-  /* Centred in the frame's empty sky band (its top 24%). */
+  /* The render's centre is the letters' cap band; it sits in the frame's
+     empty sky band (its top 24%). */
   top: 11.5%;
+  width: 45%;
   margin: 0;
+  line-height: 0;
   transform: translate(-50%, -50%);
-  font-family: var(--bwf-title-font);
-  font-size: var(--bwf-title-size);
-  font-weight: var(--bwf-title-weight);
-  font-style: normal;
-  font-synthesis: none;
-  font-kerning: normal;
-  letter-spacing: var(--bwf-track);
-  line-height: 1.15;
-  white-space: nowrap;
-  text-align: center;
-}
-/* The word as read aloud; the carved copies are hidden from assistive tech. */
-.bwf-title__name {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.bwf-title__defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-.bwf-title > span:not(.bwf-title__name) {
-  display: block;
-  /* Tracking pads the last letter's right side; balance it on the left so
-     the word stays optically centred over the monolith. */
-  padding-left: var(--bwf-track);
-}
-.bwf-title__lip,
-.bwf-title__glint {
-  position: absolute;
-  inset: 0;
+  mix-blend-mode: screen;
   pointer-events: none;
 }
-
-/* Behind the face: only the slivers that peek out below each stroke show. */
-.bwf-title__lip {
-  color: transparent;
-  text-shadow:
-    0 max(1px, 0.022em) 0 var(--bwf-lip),
-    0 0 0.6em var(--bwf-water);
+.bwf-title img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
-
-.bwf-title__face {
-  position: relative;
-  z-index: 1;
-  color: #a2a6ae; /* without background-clip: text */
-  filter: url(#bwf-carve);
-}
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .bwf-title__face {
-    background: var(--bwf-carve);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
-}
-
-/* In front: a hairline of pearl light along every edge, revealed only where
-   a soft diagonal band passes. The band drifts left to right over about
-   eight seconds, rests eleven, and starts two seconds after the title
-   appears. It pauses with the fountain. */
-.bwf-title__glint {
-  z-index: 2;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: max(0.6px, var(--bwf-glint-width)) rgba(238, 240, 236, 0.9);
+.bwf-title__rake {
+  position: absolute;
+  inset: 0;
+  height: 100%;
   opacity: 0;
-  -webkit-mask-image: linear-gradient(105deg, transparent 40%, #000 50%, transparent 60%);
-  mask-image: linear-gradient(105deg, transparent 40%, #000 50%, transparent 60%);
-  -webkit-mask-size: 320% 100%;
-  mask-size: 320% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: 100% 0;
-  mask-position: 100% 0;
+  mix-blend-mode: screen;
 }
-.bwf-stage[data-arrived="true"] .bwf-title__glint {
-  animation: bwf-title-glint 19s cubic-bezier(0.45, 0, 0.35, 1) 2s infinite;
+.bwf-stage[data-arrived="true"] .bwf-title__rake--l {
+  animation: bwf-title-rake 24s ease-in-out 4s infinite;
 }
-.bwf-stage[data-ambient="paused"] .bwf-title__glint {
+.bwf-stage[data-arrived="true"] .bwf-title__rake--r {
+  animation: bwf-title-rake 24s ease-in-out 16s infinite;
+}
+.bwf-stage[data-ambient="paused"] .bwf-title__rake {
   animation-play-state: paused;
 }
-@keyframes bwf-title-glint {
+@keyframes bwf-title-rake {
   0% {
-    -webkit-mask-position: 100% 0;
-    mask-position: 100% 0;
     opacity: 0;
   }
-  7% {
-    opacity: 0.7;
+  22% {
+    opacity: 0.4;
   }
-  36% {
-    opacity: 0.7;
-  }
-  42%,
+  45%,
   100% {
-    -webkit-mask-position: 0% 0;
-    mask-position: 0% 0;
     opacity: 0;
   }
-}
-
-/* ---- the four treatments --------------------------------------------------- */
-.bwf-title--cinzel,
-.bwf-typeset__option--cinzel {
-  --bwf-title-font: "Cinzel Decorative", "Cinzel", Georgia, serif;
-}
-.bwf-title--cinzel {
-  --bwf-title-size: 5cqw;
-  --bwf-track: 0.1em;
-}
-
-.bwf-title--cormorant,
-.bwf-typeset__option--cormorant {
-  --bwf-title-font: "Cormorant Garamond", Garamond, Georgia, serif;
-  --bwf-title-weight: 500;
-}
-.bwf-title--cormorant {
-  --bwf-title-size: 4.3cqw;
-  --bwf-track: 0.3em;
-  --bwf-glint-width: 0.009em;
-}
-
-.bwf-title--almendra,
-.bwf-typeset__option--almendra {
-  --bwf-title-font: "Almendra SC", Georgia, serif;
-}
-.bwf-title--almendra {
-  --bwf-title-size: 6cqw;
-  --bwf-track: 0.12em;
-}
-
-.bwf-title--marcellus,
-.bwf-typeset__option--marcellus {
-  --bwf-title-font: "Marcellus SC", Georgia, serif;
-}
-.bwf-title--marcellus {
-  --bwf-title-size: 5.1cqw;
-  --bwf-track: 0.22em;
 }
 
 /* ---- comparison picker (dev server, or ?titles) ---------------------------- */
@@ -256,9 +83,8 @@
   color: rgba(242, 244, 248, 0.45);
 }
 .bwf-typeset__option {
-  font-family: var(--bwf-title-font, inherit);
-  font-weight: var(--bwf-title-weight, 400);
-  font-size: 0.85rem;
+  font: inherit;
+  font-size: 0.78rem;
   letter-spacing: 0.06em;
   color: rgba(242, 244, 248, 0.6);
   background: transparent;
@@ -282,10 +108,10 @@
 
 /* ---- portrait --------------------------------------------------------------- */
 @media (max-aspect-ratio: 1/1) {
-  /* The frame is 150% of the screen there: scale the title back up to a
-     comparable share of what is visible. */
+  /* The frame is 150% of the screen there: about 88% of the screen. */
   .bwf-title {
-    font-size: calc(var(--bwf-title-size) * 1.42);
+    width: 58.5%;
+    top: 12%;
   }
   .bwf-typeset {
     position: static;
@@ -298,14 +124,13 @@
     display: none;
   }
   .bwf-typeset__option {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     padding: 0.25rem 0.5rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bwf-stage[data-arrived="true"] .bwf-title__glint {
-    animation: none;
-    opacity: 0;
+  .bwf-title__rake {
+    display: none;
   }
 }

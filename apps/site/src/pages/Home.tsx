@@ -85,31 +85,10 @@ export function Home() {
   return (
     <div className="hub">
       {/* ---- Hero: the Black Water Fountain ------------------------------
-          The cinematic stage (awakening, then the ambient loop) carries the
-          logo in its branding space and the four orbs as links; the copy and
-          the two primary CTAs follow beneath it. */}
+          The cinematic stage is the whole header: the carved EUPHORIA title
+          in its sky, and the four orbs as the way in. */}
       <section className="hub-hero hub-hero--fountain" aria-label="The Black Water Fountain">
         <FountainStage />
-        <div className="bwf-copy">
-          <p className="hub-hero__eyebrow">The Euphoria Universe</p>
-          <p className="hub-hero__title hub-hero__tagline">
-            A world at war.{" "}
-            <span className="hub-hero__title-accent">A game in your hands.</span>
-          </p>
-          <p className="hub-hero__lede">
-            A trading card game, a manga, and an explorable world — one
-            high-energy universe. The beta is live. The map is open. The story is
-            coming.
-          </p>
-          <div className="hub-hero__ctas">
-            <a href={BETA_URL} className="hub-btn hub-btn--primary">
-              Play the Beta
-            </a>
-            <Link to="/map" className="hub-btn hub-btn--ghost">
-              Explore the World
-            </Link>
-          </div>
-        </div>
       </section>
 
       {/* ---- Beta promo: playable now ------------------------------------ */}
