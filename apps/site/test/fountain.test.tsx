@@ -12,6 +12,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { FountainStage } from "../src/fountain/FountainStage";
 import {
+  DEFAULT_TITLE,
+  TITLE_TREATMENTS,
+  isTitleKey,
+  pickTitle,
+  showTitlePicker,
+  titleText,
+} from "../src/fountain/titles";
+import { FountainTitle } from "../src/fountain/FountainTitle";
+import {
   ARRIVAL_SECONDS,
   AWAKENING_SECONDS,
   FOUNTAIN_ORBS,
@@ -114,12 +123,13 @@ describe("FountainStage — rest state", () => {
     </MemoryRouter>,
   );
 
-  it("renders the still, the logo and four orb links, already arrived", () => {
+  it("renders the still, the title and four orb links, already arrived", () => {
     expect(html).toContain('data-phase="rest"');
     expect(html).toContain('data-arrived="true"');
     expect(html).toContain("fountain/poster-1920.jpg");
-    expect(html).toContain("images/brand/euphoria.webp");
-    expect(html).toContain('alt="Euphoria"');
+    expect(html).toContain("bwf-title bwf-title--cinzel");
+    expect(html).toContain('<span class="bwf-title__name">Euphoria</span>');
+    expect(html).toContain('id="bwf-carve"');
     for (const [href, label] of [
       ["/manga", "Manga"],
       ["/shop", "Shop"],
@@ -135,5 +145,66 @@ describe("FountainStage — rest state", () => {
   it("does not start any video without a browser", () => {
     expect(html).not.toContain("<video");
     expect(html).not.toContain("Skip intro");
+  });
+});
+
+describe("fountain — title treatments", () => {
+  it("offers the four typefaces under comparison", () => {
+    expect(TITLE_TREATMENTS.map((t) => t.label)).toEqual([
+      "Cinzel Decorative",
+      "Cormorant Garamond",
+      "Almendra SC",
+      "Marcellus SC",
+    ]);
+    expect(isTitleKey(DEFAULT_TITLE)).toBe(true);
+  });
+
+  it("spells EUPHORIA in every treatment, whatever the case", () => {
+    for (const t of TITLE_TREATMENTS) {
+      expect(titleText(t.key).toLowerCase()).toBe("euphoria");
+    }
+    // Cinzel Decorative: only the U and the A take their ornamental forms.
+    expect(titleText("cinzel")).toBe("eUphoriA");
+  });
+
+  it("selects by ?title=, then the remembered choice, then the default", () => {
+    expect(pickTitle("?title=marcellus", "almendra")).toBe("marcellus");
+    expect(pickTitle("?title=nope", "almendra")).toBe("almendra");
+    expect(pickTitle("", "nope")).toBe(DEFAULT_TITLE);
+    expect(pickTitle("", null)).toBe(DEFAULT_TITLE);
+  });
+
+  it("shows the picker on the dev server or with ?titles only", () => {
+    expect(showTitlePicker("", true)).toBe(true);
+    expect(showTitlePicker("?titles", false)).toBe(true);
+    expect(showTitlePicker("?title=cinzel", false)).toBe(false);
+    expect(showTitlePicker("", false)).toBe(false);
+  });
+
+  it("reads the plain word once; the carved copies are hidden", () => {
+    for (const t of TITLE_TREATMENTS) {
+      const html = renderToStaticMarkup(<FountainTitle treatment={t.key} />);
+      expect(html).toContain(`bwf-title--${t.key}`);
+      expect(html).toContain('<span class="bwf-title__name">Euphoria</span>');
+      expect((html.match(/aria-hidden="true"/g) ?? []).length).toBe(4); // 3 copies + svg
+      const copy = new RegExp(`aria-hidden="true">${titleText(t.key)}<`, "g");
+      expect((html.match(copy) ?? []).length).toBe(3);
+    }
+  });
+
+  it("self-hosts each face with its licence", () => {
+    const fonts = path.join(repoRoot, "apps", "site", "src", "fonts");
+    for (const [file, licence] of [
+      ["cinzel-decorative-400-latin.woff2", "OFL-cinzeldecorative.txt"],
+      ["cormorant-garamond-500-latin.woff2", "OFL-cormorantgaramond.txt"],
+      ["almendra-sc-400-latin.woff2", "OFL-almendrasc.txt"],
+      ["marcellus-sc-400-latin.woff2", "OFL-marcellussc.txt"],
+    ] as const) {
+      const woff2 = fs.readFileSync(path.join(fonts, file));
+      expect(woff2.subarray(0, 4).toString("latin1"), file).toBe("wOF2");
+      expect(fs.readFileSync(path.join(fonts, licence), "utf8")).toContain("SIL OPEN FONT LICENSE");
+    }
+    const css = fs.readFileSync(path.join(repoRoot, "apps", "site", "src", "fountain-title.css"), "utf8");
+    expect(css).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
 });

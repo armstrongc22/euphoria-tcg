@@ -6,7 +6,8 @@
    CONTAINED in a black, full-bleed stage: any letterbox simply continues the
    darkness, and all four orbs (the navigation) are always in view. Portrait
    screens widen the frame to 150% of the viewport instead, cropping only the
-   empty darkness at the sides, and move the logo above it.
+   empty darkness at the sides. The EUPHORIA title (fountain-title.css) is
+   carved into the frame's empty sky band in both.
    ========================================================================== */
 
 /* The hero becomes a full-bleed stage directly under the sticky nav: escape
@@ -69,27 +70,6 @@
    the hand-over never dips through black. */
 .bwf-layer--intro {
   transition: opacity 0.5s ease;
-}
-
-/* ---- the EUPHORIA mark, in the frame's branding space (top ~24%) ---------- */
-.hub-hero__logo.bwf-logo {
-  position: absolute;
-  z-index: 3;
-  top: 3.4%;
-  left: 50%;
-  width: 21%;
-  margin: 0;
-  transform: translateX(-50%);
-  line-height: 0;
-}
-/* No faction bloom here: the sky above the monolith stays absolutely dark. */
-.hub-hero__logo.bwf-logo::before {
-  content: none;
-}
-.hub-hero__logo.bwf-logo img {
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.8));
 }
 
 /* ---- the orbs: one link per orb, over its rendered position --------------- */
@@ -161,15 +141,15 @@
   outline-offset: 2px;
 }
 
-/* The mark and the links arrive with the camera (34 s into the awakening):
+/* The title and the links arrive with the camera (34 s into the awakening):
    until then they are invisible AND out of the tab order. */
-.bwf-logo,
+.bwf-title,
 .bwf-orbs {
   transition:
     opacity 1.4s ease,
     visibility 0s;
 }
-.bwf-stage[data-arrived="false"] .bwf-logo,
+.bwf-stage[data-arrived="false"] .bwf-title,
 .bwf-stage[data-arrived="false"] .bwf-orbs {
   opacity: 0;
   visibility: hidden;
@@ -217,15 +197,15 @@
   margin-bottom: 0.9rem;
 }
 
-/* ---- portrait: widen the frame, logo above it ----------------------------- */
+/* ---- portrait: widen the frame ---------------------------------------------- */
 @media (max-aspect-ratio: 1/1) {
   .bwf-stage {
     height: auto;
     min-height: 0;
     container-type: normal;
-    /* The logo's height plus a gap, minus the part of it that sits inside the
-       frame's own (empty) branding band. */
-    padding-top: max(1.5rem, calc(min(58vw, 26rem) / 2.334 + 1.75rem - 13.5vw));
+    /* The title sits inside the frame's own sky band; give it air below
+       the navigation bar. */
+    padding-top: 2rem;
   }
   .bwf-frame {
     position: relative;
@@ -234,13 +214,6 @@
     width: 150vw;
     margin-left: -25vw;
     transform: none;
-  }
-  .hub-hero__logo.bwf-logo {
-    /* Its lower part overlaps the frame's top band (24% of 84.4vw = 20vw
-       tall, empty sky), stopping ~7vw above the summit. */
-    top: auto;
-    bottom: calc(100% - 13.5vw);
-    width: min(58vw, 26rem);
   }
   .bwf-controls {
     bottom: 0.6rem;
@@ -259,7 +232,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bwf-layer--intro,
-  .bwf-logo,
+  .bwf-title,
   .bwf-orbs,
   .bwf-orb__ring,
   .bwf-orb__label {

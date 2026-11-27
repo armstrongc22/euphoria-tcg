@@ -15,6 +15,7 @@ import {
   type VideoFormat,
   type VideoSize,
 } from "./fountain";
+import { FountainTitle, TitlePicker, useTitleTreatment } from "./FountainTitle";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -95,7 +96,7 @@ async function loadClip(url: string, mime: string, signal: AbortSignal): Promise
  * session: darkness, then the 36 s awakening, which ends on the first frame of
  * the seamless ambient loop and hands over to it without a cut. Later visits
  * open on the loop. Reduced motion / Save-Data open on the still. The EUPHORIA
- * mark sits in the frame's branding space and the four orbs become links once
+ * title is carved into the frame's branding space and the four orbs become links once
  * the camera has settled on them.
  */
 export function FountainStage() {
@@ -109,6 +110,7 @@ export function FountainStage() {
   const [ambient, setAmbient] = useState<"playing" | "paused">(
     setup.opening === "still" ? "paused" : "playing",
   );
+  const titles = useTitleTreatment();
   const introRef = useRef<HTMLVideoElement>(null);
   const loopRef = useRef<HTMLVideoElement>(null);
   const phaseRef = useRef(phase);
@@ -216,7 +218,12 @@ export function FountainStage() {
   const resting = phase === "rest";
 
   return (
-    <div className="bwf-stage" data-phase={phase} data-arrived={arrived ? "true" : "false"}>
+    <div
+      className="bwf-stage"
+      data-phase={phase}
+      data-arrived={arrived ? "true" : "false"}
+      data-ambient={ambient}
+    >
       <div className="bwf-frame">
         <img
           className={"bwf-layer bwf-layer--still" + (resting ? "" : " bwf-layer--hidden")}
@@ -258,15 +265,7 @@ export function FountainStage() {
           />
         ) : null}
 
-        <h1 className="hub-hero__logo bwf-logo">
-          <img
-            src={`${BASE}images/brand/euphoria.webp`}
-            alt="Euphoria"
-            width={1440}
-            height={617}
-            decoding="async"
-          />
-        </h1>
+        <FountainTitle treatment={titles.title} />
 
         <nav className="bwf-orbs" aria-label="Fountain">
           {FOUNTAIN_ORBS.map((orb) => (
@@ -306,6 +305,8 @@ export function FountainStage() {
           </button>
         ) : null}
       </div>
+
+      {titles.comparing ? <TitlePicker value={titles.title} onChange={titles.choose} /> : null}
     </div>
   );
 }

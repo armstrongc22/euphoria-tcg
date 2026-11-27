@@ -70,11 +70,10 @@ describe("Home — the universe hub", () => {
     }
   });
 
-  it("puts the graffiti logo in the hero (optimized webp, not the 2.4MB png)", () => {
-    expect(html).toContain("hub-hero__logo");
-    expect(html).toContain("images/brand/euphoria.webp");
+  it("carves the EUPHORIA title into the hero (type, not the 2.4MB logo png)", () => {
+    expect(html).toContain('<h1 class="bwf-title');
+    expect(html).toContain('<span class="bwf-title__name">Euphoria</span>');
     expect(html).not.toContain("images/brand/euphoria.png");
-    expect(html).toContain('alt="Euphoria"');
   });
 
   it("renders the four-nation faction strip with emblems and destinations", () => {
