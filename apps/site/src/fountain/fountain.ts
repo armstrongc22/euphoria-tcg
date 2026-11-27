@@ -1,0 +1,109 @@
+/**
+ * The Black Water Fountain homepage stage: data and pure decisions (no DOM),
+ * so they can be unit-tested without a browser.
+ *
+ * The footage is pre-rendered in Unreal (EUPHORIA_BlackWaterFountain): a 36 s
+ * awakening that ends exactly on the first frame of a seamless 12 s ambient
+ * loop. The four orbs are baked into that footage, and the site adds the
+ * interactive layer on top: one link per orb, placed at the orb's projected
+ * position in the 16:9 frame (computed from the homepage camera, not guessed).
+ */
+
+export const FRAME_ASPECT = 16 / 9;
+
+/** The awakening's length, and the moment its camera settles on the homepage
+ *  frame (the orbs are at rest from then on, so the links can appear). */
+export const AWAKENING_SECONDS = 36;
+export const ARRIVAL_SECONDS = 34;
+
+/** Give up waiting for the awakening after this long and show the rest state. */
+export const INTRO_TIMEOUT_MS = 12_000;
+
+/** The awakening plays once per browser session. */
+export const SESSION_KEY = "eu-fountain-awakened";
+
+export type OrbKey = "manga" | "shop" | "blog" | "tcg";
+
+export interface FountainOrb {
+  key: OrbKey;
+  label: string;
+  to: string;
+  /** The orb's colour, for its hover ring and label glow. */
+  color: string;
+  /** Centre as a fraction of the frame (x of its width, y of its height). */
+  x: number;
+  y: number;
+  /** Radius as a fraction of the frame width. */
+  r: number;
+}
+
+/**
+ * Left to right (also the tab order). Red Manga, yellow Shop, green Blog and
+ * blue free TCG: the colour assignments fixed in the fountain brief. Positions
+ * are the orbs' rest centres (radius 153 cm) projected through
+ * BWF_CAM_03_Homepage (38 mm on a 36 x 20.25 mm filmback).
+ */
+export const FOUNTAIN_ORBS: readonly FountainOrb[] = [
+  { key: "manga", label: "Manga", to: "/manga", color: "#ff3b2f", x: 0.2344, y: 0.6333, r: 0.0214 },
+  { key: "shop", label: "Shop", to: "/shop", color: "#ffc340", x: 0.3684, y: 0.556, r: 0.0201 },
+  { key: "blog", label: "Blog", to: "/blog", color: "#3dff86", x: 0.6324, y: 0.5624, r: 0.0203 },
+  { key: "tcg", label: "Free TCG", to: "/play", color: "#3d8bff", x: 0.7675, y: 0.6308, r: 0.0215 },
+];
+
+export type VideoFormat = "webm" | "mp4";
+export type VideoSize = "1080" | "540";
+export type Clip = "awakening" | "loop";
+
+/** VP9 WebM where the browser can play it, else the H.264 MP4 (older Safari).
+ *  `canPlayType` is the bound HTMLVideoElement method. */
+export function pickFormat(canPlayType: (type: string) => string): VideoFormat | null {
+  if (canPlayType('video/webm; codecs="vp9"') !== "") return "webm";
+  if (canPlayType("video/mp4") !== "") return "mp4";
+  return null;
+}
+
+/** 1080p only when the frame is drawn at least ~1400 device pixels wide; the
+ *  DPR is capped at 2 so phones (whose frame is wide but whose screens are
+ *  small) stay on the light 540p files. */
+export function pickSize(frameCssWidth: number, devicePixelRatio: number): VideoSize {
+  return frameCssWidth * Math.min(devicePixelRatio || 1, 2) >= 1400 ? "1080" : "540";
+}
+
+export function clipUrl(base: string, clip: Clip, format: VideoFormat, size: VideoSize): string {
+  return format === "mp4" ? `${base}fountain/${clip}-720.mp4` : `${base}fountain/${clip}-${size}.webm`;
+}
+
+export function clipMime(format: VideoFormat): string {
+  return format === "mp4" ? "video/mp4" : "video/webm";
+}
+
+/** The still is the loop's first frame (the awakening's last), so it is also
+ *  the loop's poster and the reduced-motion image. */
+export function posterUrl(base: string, size: VideoSize): string {
+  return `${base}fountain/poster-${size === "1080" ? "1920" : "960"}.jpg`;
+}
+
+export type Opening = "awakening" | "loop" | "still";
+
+export interface OpeningInput {
+  format: VideoFormat | null;
+  reducedMotion: boolean;
+  saveData: boolean;
+  /** navigator.connection.effectiveType, when the browser reports it. */
+  effectiveType?: string | undefined;
+  /** The awakening already played in this session. */
+  seen: boolean;
+}
+
+/**
+ * How the stage opens. Reduced motion, Save-Data, very slow connections and
+ * browsers without a usable codec get the still (the ambient loop can still be
+ * started with the play control). Otherwise the awakening plays once per
+ * session, and later visits open straight on the ambient loop.
+ */
+export function chooseOpening(input: OpeningInput): Opening {
+  if (input.format === null) return "still";
+  if (input.reducedMotion || input.saveData) return "still";
+  if (input.effectiveType === "slow-2g" || input.effectiveType === "2g") return "still";
+  return input.seen ? "loop" : "awakening";
+}

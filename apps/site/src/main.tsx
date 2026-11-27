@@ -6,6 +6,7 @@ import "./fx-tokens.css";
 import "./styles.css";
 import "./hub.css";
 import "./shop.css";
+import "./fountain.css";
 
 const rootEl = document.getElementById("root");
 if (rootEl === null) {

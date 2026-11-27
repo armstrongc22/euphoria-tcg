@@ -1,0 +1,268 @@
+/* ============================================================================
+   The Black Water Fountain — the homepage's cinematic stage
+   (apps/site/src/fountain/FountainStage.tsx).
+
+   The footage is a 16:9 frame whose edges are pure black, so the frame is
+   CONTAINED in a black, full-bleed stage: any letterbox simply continues the
+   darkness, and all four orbs (the navigation) are always in view. Portrait
+   screens widen the frame to 150% of the viewport instead, cropping only the
+   empty darkness at the sides, and move the logo above it.
+   ========================================================================== */
+
+/* The hero becomes a full-bleed stage directly under the sticky nav: escape
+   .eu-main's column and top padding (same technique as .eu-restricted). */
+.hub-hero.hub-hero--fountain {
+  display: block;
+  /* The base hero centres its items; the stage and copy span the full width. */
+  justify-items: stretch;
+  min-height: 0;
+  padding: 0;
+  width: 100vw;
+  margin: -2.5rem calc(50% - 50vw) 0;
+  background: #000;
+  text-align: center;
+}
+/* 100vw includes a desktop scrollbar; never let the bleed scroll sideways. */
+.eu-shell:has(.hub-hero--fountain) {
+  overflow-x: clip;
+}
+
+.bwf-stage {
+  --bwf-nav: 4.25rem;
+  position: relative;
+  /* Size containment gives the stage no intrinsic width; never let a parent
+     shrink-wrap it to zero. */
+  width: 100%;
+  height: calc(100vh - var(--bwf-nav));
+  height: calc(100svh - var(--bwf-nav));
+  min-height: 22rem;
+  container-type: size;
+  overflow: hidden;
+  background: #000;
+}
+
+.bwf-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100vw, (100vh - var(--bwf-nav)) * 16 / 9);
+  width: min(100cqw, 100cqh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
+}
+
+/* ---- footage layers: still < loop < awakening ----------------------------- */
+.bwf-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+.bwf-layer--hidden {
+  opacity: 0;
+}
+/* Only the awakening fades: the loop/still appear instantly beneath it, so
+   the hand-over never dips through black. */
+.bwf-layer--intro {
+  transition: opacity 0.5s ease;
+}
+
+/* ---- the EUPHORIA mark, in the frame's branding space (top ~24%) ---------- */
+.hub-hero__logo.bwf-logo {
+  position: absolute;
+  z-index: 3;
+  top: 3.4%;
+  left: 50%;
+  width: 21%;
+  margin: 0;
+  transform: translateX(-50%);
+  line-height: 0;
+}
+/* No faction bloom here: the sky above the monolith stays absolutely dark. */
+.hub-hero__logo.bwf-logo::before {
+  content: none;
+}
+.hub-hero__logo.bwf-logo img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.8));
+}
+
+/* ---- the orbs: one link per orb, over its rendered position --------------- */
+.bwf-orbs {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+.bwf-orb {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  /* The hit area: 1.4x the orb's diameter, never under 44px. */
+  width: max(44px, calc(var(--r) * 280cqw));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  color: var(--eu-ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.bwf-orb__ring {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--orb) 65%, white);
+  box-shadow:
+    0 0 22px 2px color-mix(in srgb, var(--orb) 70%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--orb) 55%, transparent);
+  opacity: 0;
+  transform: scale(0.82);
+  transition:
+    opacity 0.3s ease,
+    transform 0.4s var(--eu-ease-out, ease-out);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.bwf-orb__label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 0.35rem);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: clamp(0.62rem, 0.85cqw, 0.95rem);
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  /* letter-spacing pads the right; balance it so the label stays centred. */
+  padding-left: 0.32em;
+  text-transform: uppercase;
+  color: var(--eu-ink);
+  opacity: 0.62;
+  text-shadow:
+    0 0 14px var(--orb),
+    0 1px 2px #000;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.bwf-orb:hover .bwf-orb__ring,
+.bwf-orb:focus-visible .bwf-orb__ring {
+  opacity: 1;
+  transform: scale(1);
+}
+.bwf-orb:hover .bwf-orb__label,
+.bwf-orb:focus-visible .bwf-orb__label {
+  opacity: 1;
+}
+.bwf-orb:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--orb) 70%, white);
+  outline-offset: 2px;
+}
+
+/* The mark and the links arrive with the camera (34 s into the awakening):
+   until then they are invisible AND out of the tab order. */
+.bwf-logo,
+.bwf-orbs {
+  transition:
+    opacity 1.4s ease,
+    visibility 0s;
+}
+.bwf-stage[data-arrived="false"] .bwf-logo,
+.bwf-stage[data-arrived="false"] .bwf-orbs {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---- controls: Skip intro / Pause --------------------------------------- */
+.bwf-controls {
+  position: absolute;
+  right: clamp(0.75rem, 2vw, 1.5rem);
+  bottom: clamp(0.75rem, 2vw, 1.5rem);
+  z-index: 5;
+}
+.bwf-control {
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(242, 244, 248, 0.7);
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--eu-hairline);
+  border-radius: 999px;
+  padding: 0.5rem 0.95rem 0.5rem 1.15rem;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.bwf-control:hover,
+.bwf-control:focus-visible {
+  color: var(--eu-ink);
+  border-color: rgba(242, 244, 248, 0.5);
+}
+
+/* ---- the copy under the stage ------------------------------------------- */
+.bwf-copy {
+  display: grid;
+  justify-items: center;
+  padding: clamp(2.25rem, 6vh, 3.5rem) 1.25rem clamp(2.5rem, 7vh, 4rem);
+  background: linear-gradient(#000, var(--eu-stage) 85%);
+  border-bottom: 1px solid var(--eu-hairline);
+}
+.bwf-copy .hub-hero__eyebrow {
+  margin-bottom: 0.9rem;
+}
+
+/* ---- portrait: widen the frame, logo above it ----------------------------- */
+@media (max-aspect-ratio: 1/1) {
+  .bwf-stage {
+    height: auto;
+    min-height: 0;
+    container-type: normal;
+    /* The logo's height plus a gap, minus the part of it that sits inside the
+       frame's own (empty) branding band. */
+    padding-top: max(1.5rem, calc(min(58vw, 26rem) / 2.334 + 1.75rem - 13.5vw));
+  }
+  .bwf-frame {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 150vw;
+    margin-left: -25vw;
+    transform: none;
+  }
+  .hub-hero__logo.bwf-logo {
+    /* Its lower part overlaps the frame's top band (24% of 84.4vw = 20vw
+       tall, empty sky), stopping ~7vw above the summit. */
+    top: auto;
+    bottom: calc(100% - 13.5vw);
+    width: min(58vw, 26rem);
+  }
+  .bwf-controls {
+    bottom: 0.6rem;
+    right: 0.6rem;
+  }
+  .bwf-control {
+    font-size: 0.6rem;
+    padding: 0.4rem 0.75rem 0.4rem 0.9rem;
+  }
+  /* The outer labels (Manga, Free TCG) sit near the screen edge. */
+  .bwf-orb__label {
+    letter-spacing: 0.2em;
+    padding-left: 0.2em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bwf-layer--intro,
+  .bwf-logo,
+  .bwf-orbs,
+  .bwf-orb__ring,
+  .bwf-orb__label {
+    transition: none;
+  }
+}
