@@ -15,7 +15,7 @@ import {
   type VideoFormat,
   type VideoSize,
 } from "./fountain";
-import { FountainTitle, TitlePicker, useTitleTreatment } from "./FountainTitle";
+import { FountainTitle } from "./FountainTitle";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -110,7 +110,6 @@ export function FountainStage() {
   const [ambient, setAmbient] = useState<"playing" | "paused">(
     setup.opening === "still" ? "paused" : "playing",
   );
-  const titles = useTitleTreatment();
   const introRef = useRef<HTMLVideoElement>(null);
   const loopRef = useRef<HTMLVideoElement>(null);
   const phaseRef = useRef(phase);
@@ -265,7 +264,7 @@ export function FountainStage() {
           />
         ) : null}
 
-        <FountainTitle treatment={titles.title} />
+        <FountainTitle />
 
         <nav className="bwf-orbs" aria-label="Fountain">
           {FOUNTAIN_ORBS.map((orb) => (
@@ -306,7 +305,6 @@ export function FountainStage() {
         ) : null}
       </div>
 
-      {titles.comparing ? <TitlePicker value={titles.title} onChange={titles.choose} /> : null}
     </div>
   );
 }

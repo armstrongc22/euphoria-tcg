@@ -11,14 +11,7 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { FountainStage } from "../src/fountain/FountainStage";
-import {
-  DEFAULT_TITLE,
-  TITLE_TREATMENTS,
-  isTitleKey,
-  pickTitle,
-  showTitlePicker,
-  titleImage,
-} from "../src/fountain/titles";
+import { titleImage } from "../src/fountain/titles";
 import { FountainTitle } from "../src/fountain/FountainTitle";
 import {
   ARRIVAL_SECONDS,
@@ -127,7 +120,7 @@ describe("FountainStage — rest state", () => {
     expect(html).toContain('data-phase="rest"');
     expect(html).toContain('data-arrived="true"');
     expect(html).toContain("fountain/poster-1920.jpg");
-    expect(html).toContain(`<h1 class="bwf-title bwf-title--${DEFAULT_TITLE}">`);
+    expect(html).toContain('<h1 class="bwf-title">');
     expect(html).toContain('alt="Euphoria"');
     for (const [href, label] of [
       ["/manga", "Manga"],
@@ -148,62 +141,48 @@ describe("FountainStage — rest state", () => {
 });
 
 describe("fountain — the carved title", () => {
-  it("offers the four carved typefaces under comparison", () => {
-    expect(TITLE_TREATMENTS.map((t) => t.label)).toEqual([
-      "Marcellus SC",
-      "Cinzel Decorative",
-      "Cormorant Garamond",
-      "Almendra SC",
-    ]);
-    expect(isTitleKey(DEFAULT_TITLE)).toBe(true);
-  });
-
-  it("selects by ?title=, then the remembered choice, then the default", () => {
-    expect(pickTitle("?title=cinzel", "almendra")).toBe("cinzel");
-    expect(pickTitle("?title=nope", "almendra")).toBe("almendra");
-    expect(pickTitle("", "nope")).toBe(DEFAULT_TITLE);
-    expect(pickTitle("", null)).toBe(DEFAULT_TITLE);
-  });
-
-  it("shows the picker on the dev server or with ?titles only", () => {
-    expect(showTitlePicker("", true)).toBe(true);
-    expect(showTitlePicker("?titles", false)).toBe(true);
-    expect(showTitlePicker("?title=cinzel", false)).toBe(false);
-    expect(showTitlePicker("", false)).toBe(false);
-  });
+  const html = renderToStaticMarkup(<FountainTitle />);
 
   it("is one heading image read as the word; the light layers are hidden", () => {
-    for (const t of TITLE_TREATMENTS) {
-      const html = renderToStaticMarkup(<FountainTitle treatment={t.key} />);
-      // (React also emits a preload <link> for the heading image ahead of it.)
-      expect(html).toContain(`<h1 class="bwf-title bwf-title--${t.key}">`);
-      expect((html.match(/<img /g) ?? []).length).toBe(3);
-      expect((html.match(/alt="Euphoria"/g) ?? []).length).toBe(1);
-      expect((html.match(/alt="" aria-hidden="true"/g) ?? []).length).toBe(2);
-      expect(html).toContain(`${t.key}-glow-1200.jpg 1200w`);
-      expect(html).toContain(`${t.key}-glow-2400.jpg 2400w`);
-    }
+    // (React also emits a preload <link> for the heading image ahead of it.)
+    expect(html).toContain('<h1 class="bwf-title">');
+    expect((html.match(/<img /g) ?? []).length).toBe(3);
+    expect((html.match(/alt="Euphoria"/g) ?? []).length).toBe(1);
+    expect((html.match(/alt="" aria-hidden="true"/g) ?? []).length).toBe(2);
+    expect(html).toContain("fountain/title/glow-1200.jpg 1200w");
+    expect(html).toContain("fountain/title/glow-2400.jpg 2400w");
   });
 
-  it("ships every layer of every treatment as a small JPEG", () => {
-    for (const t of TITLE_TREATMENTS) {
-      for (const [layer, width] of [
-        ["glow", 2400],
-        ["glow", 1200],
-        ["rake-l", 1200],
-        ["rake-r", 1200],
-      ] as const) {
-        const url = titleImage("/", t.key, layer, width);
-        const file = fs.readFileSync(path.join(repoRoot, "public", url));
-        expect(file.subarray(0, 3).toString("hex"), url).toBe("ffd8ff");
-        expect(file.length, url).toBeLessThan(600 * 1024);
-      }
+  it("ships every layer as a small JPEG, and only the chosen title", () => {
+    for (const [layer, width] of [
+      ["glow", 2400],
+      ["glow", 1200],
+      ["rake-l", 1200],
+      ["rake-r", 1200],
+    ] as const) {
+      const url = titleImage("/", layer, width);
+      const file = fs.readFileSync(path.join(repoRoot, "public", url));
+      expect(file.subarray(0, 3).toString("hex"), url).toBe("ffd8ff");
+      expect(file.length, url).toBeLessThan(600 * 1024);
     }
+    expect(fs.readdirSync(path.join(repoRoot, "public", "fountain", "title")).sort()).toEqual([
+      "glow-1200.jpg",
+      "glow-2400.jpg",
+      "rake-l-1200.jpg",
+      "rake-r-1200.jpg",
+    ]);
   });
 
-  it("needs no web fonts any more", () => {
+  it("needs no web fonts and no comparison picker any more", () => {
     const css = fs.readFileSync(path.join(repoRoot, "apps", "site", "src", "fountain-title.css"), "utf8");
     expect(css).not.toContain("@font-face");
+    expect(css).not.toContain("bwf-typeset");
     expect(fs.existsSync(path.join(repoRoot, "apps", "site", "src", "fonts"))).toBe(false);
+    const stage = renderToStaticMarkup(
+      <MemoryRouter>
+        <FountainStage />
+      </MemoryRouter>,
+    );
+    expect(stage).not.toContain("bwf-typeset");
   });
 });

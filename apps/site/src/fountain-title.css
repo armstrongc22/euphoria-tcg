@@ -1,7 +1,7 @@
 /* ============================================================================
-   The hero title: EUPHORIA cut into the darkness above the Black Water
-   Fountain by rudimentary hands, glowing from within in silver to pearl
-   (apps/site/src/fountain/FountainTitle.tsx, titles.ts).
+   The hero title: EUPHORIA, in Cinzel Decorative, cut into the darkness
+   above the Black Water Fountain by rudimentary hands, glowing from within
+   in silver to pearl (apps/site/src/fountain/FountainTitle.tsx, titles.ts).
 
    The darkness is stone. The renders (Blender, Cycles) are black everywhere
    their light does not reach, so they are screened onto the footage's sky.
@@ -58,74 +58,12 @@
   }
 }
 
-/* ---- comparison picker (dev server, or ?titles) ---------------------------- */
-.bwf-typeset {
-  position: absolute;
-  left: clamp(0.75rem, 2vw, 1.5rem);
-  bottom: clamp(0.75rem, 2vw, 1.5rem);
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.25rem;
-  border: 1px dashed rgba(242, 244, 248, 0.22);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
-}
-.bwf-typeset__label {
-  padding: 0 0.35rem 0 0.6rem;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: rgba(242, 244, 248, 0.45);
-}
-.bwf-typeset__option {
-  font: inherit;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  color: rgba(242, 244, 248, 0.6);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  padding: 0.3rem 0.75rem;
-  cursor: pointer;
-}
-.bwf-typeset__option:hover {
-  color: var(--eu-ink);
-}
-.bwf-typeset__option[aria-pressed="true"] {
-  color: var(--eu-ink);
-  border-color: rgba(242, 244, 248, 0.45);
-  background: rgba(242, 244, 248, 0.08);
-}
-.bwf-typeset__option:focus-visible {
-  outline: 2px solid rgba(242, 244, 248, 0.7);
-  outline-offset: 2px;
-}
-
 /* ---- portrait --------------------------------------------------------------- */
 @media (max-aspect-ratio: 1/1) {
   /* The frame is 150% of the screen there: about 88% of the screen. */
   .bwf-title {
     width: 58.5%;
     top: 12%;
-  }
-  .bwf-typeset {
-    position: static;
-    width: fit-content;
-    /* Wrap before reaching the Pause/Play control at the right. */
-    max-width: calc(100% - 6.5rem);
-    margin: 0.6rem 0 0 0.6rem;
-  }
-  .bwf-typeset__label {
-    display: none;
-  }
-  .bwf-typeset__option {
-    font-size: 0.7rem;
-    padding: 0.25rem 0.5rem;
   }
 }
 

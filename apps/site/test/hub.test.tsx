@@ -76,7 +76,7 @@ describe("Home — the universe hub", () => {
 
   it("carves the EUPHORIA title into the hero (a render, not the 2.4MB logo png)", () => {
     expect(html).toContain('<h1 class="bwf-title');
-    expect(html).toMatch(/fountain\/title\/[a-z]+-glow-1200\.jpg/);
+    expect(html).toContain("fountain/title/glow-1200.jpg");
     expect(html).not.toContain("images/brand/euphoria.png");
   });
 
