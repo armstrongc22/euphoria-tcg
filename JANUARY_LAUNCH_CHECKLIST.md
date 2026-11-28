@@ -512,12 +512,22 @@ been made, and no paid service is active. `feat/bwf-homepage` is untouched. Budg
 **In a real browser** (headless Chrome over the DevTools protocol, on Stripe's real hosted pages, 2026-11-28):
 - Stripe Checkout under Managed Payments for 24 simulated buyer countries: the methods and local prices shown.
 - Payments: a US test card paid; a declined card was refused; China and Russia were refused at payment.
+- 2026-11-29, following Stripe's Managed Payments test note (email, phone, card `4242 4242 4242 4242`), with the
+  Worker's exact request:
+  - Monthly: paid $4.99; the subscription is active; the card was saved to Link through the phone sign-up.
+  - Annual with billing deferred 30 days (the grant and Substack path): $0.00 today, the subscription in its trial
+    until the deferred date, then $49.99 a year.
+  - Both test subscriptions were cancelled afterwards.
 - **No EUPHORIA page has been tested in a real browser yet** (§15.2).
 
 **Against the real Stripe sandbox, by script:**
 - `node scripts/stripe-check-key.mjs` with the configured restricted key (2026-11-29):
   - Every operation the Worker needs works: customers, Checkout Sessions with Managed Payments, the portal,
     subscription, invoice and charge reads, and price reads.
+  - The Checkout probes send the Worker's request field for field, at the Worker's API version
+    (`2026-11-18.endive`): monthly, and annual with deferred billing. Stripe accepts both. A Worker test keeps the
+    script and the Worker in step. Stripe's sample request pins `2025-03-31.basil`, which is older than
+    `integration_identifier` (dahlia and later), so the Worker must not be moved to it.
   - Both prices verified: $4.99/month and $49.99/year, USD, `tax_behavior` exclusive, one active product, tax code
     `txcd_10303002` (provisional).
   - Correctly refused: product and price writes, subscription, charge and dispute writes, balance, payouts and

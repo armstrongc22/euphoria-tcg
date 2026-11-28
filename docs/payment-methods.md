@@ -98,6 +98,14 @@ These were real Stripe-hosted Checkout pages opened in headless Chrome. The buye
 Payments made: US test card paid; declined card refused; China and Russia refused at payment. Details are in
 [`premium-country-coverage.md`](premium-country-coverage.md).
 
+2026-11-29, following Stripe's test note (email, phone and `4242 4242 4242 4242`), with the Worker's exact request:
+- **Phone field:** Checkout shows it only while "save my information" (Link) is ticked.
+- **Monthly:** paid $4.99, and the card was saved as a Link wallet payment method.
+- **Annual, billing deferred 30 days:** $0.00 today, the subscription in its trial, then $49.99 a year.
+- **Tax:** Stripe showed a $0.00 tax line in both runs, for a New York address.
+  - Live tax amounts come from Managed Payments, so the sandbox figure proves nothing about them.
+  - Check a real taxed address during the live smoke test (launch checklist §11.13).
+
 ## Owner decision: INR and BRL prices (not done)
 
 Adding `currency_options[inr]` and `currency_options[brl]` to both prices is the only way to offer UPI and Pix. It

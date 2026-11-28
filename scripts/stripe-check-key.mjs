@@ -30,7 +30,13 @@ import { fileURLToPath } from "node:url";
 
 const API = "https://api.stripe.com";
 // Same version the Worker's stripe-node pins and the webhook endpoint uses.
+// Keep it: Stripe's sample request pins 2025-03-31.basil, which predates
+// integration_identifier (2026-03-25.dahlia and later) and would reject it.
 const STRIPE_VERSION = "2026-11-18.endive";
+// Must equal CHECKOUT_INTEGRATION_ID in apps/edge/src/billing/provider.ts (a Worker test checks this).
+const CHECKOUT_INTEGRATION_ID = "euphoria_premium_hosted_cuhuexdl";
+// Stands in for a reader's user id in the checkout probe; no such account exists.
+const KEY_CHECK_USER = "00000000-0000-4000-8000-00000000c0de";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const envFile = path.resolve(ROOT, process.argv[2] ?? "apps/edge/.dev.vars");
 
@@ -139,22 +145,44 @@ try {
   } else if (!/^price_/.test(monthlyId)) {
     results.push({ ok: false, kind: "needs", label: "Create Checkout Sessions", permission: "Checkout Sessions: Write", status: 0, note: "skipped: STRIPE_PRICE_ID is not set" });
   } else {
-    const s = await stripe("POST", "/v1/checkout/sessions", [
+    // The Worker's own request (buildCheckoutParams in apps/edge/src/billing/provider.ts), field for field,
+    // so a pass here means Stripe accepts exactly what production will send. Each session is expired at once.
+    const workerCheckout = (priceId, trialEnd) => [
       ["mode", "subscription"],
       ["customer", customer],
-      ["line_items[0][price]", monthlyId],
+      ["client_reference_id", KEY_CHECK_USER],
+      ["line_items[0][price]", priceId],
       ["line_items[0][quantity]", "1"],
+      ["metadata[user_id]", KEY_CHECK_USER],
+      ["subscription_data[metadata][user_id]", KEY_CHECK_USER],
+      ...(trialEnd ? [["subscription_data[trial_end]", String(trialEnd)]] : []),
       ["success_url", "http://localhost:5173/account?checkout=success"],
       ["cancel_url", "http://localhost:5173/premium"],
-      ...(taxMode === "managed_payments" ? [["managed_payments[enabled]", "true"]] : []),
-    ]);
-    const made = record(
-      "needs", `Create Checkout Sessions (${taxMode})`, "Checkout Sessions: Write", s.status, true,
-      s.status === 400 ? "400: check STRIPE_PRICE_ID, and that Managed Payments is enabled in the sandbox" : "",
-    );
-    if (made) {
-      const x = await stripe("POST", `/v1/checkout/sessions/${s.json.id}/expire`);
-      record("needs", "Expire that session", "Checkout Sessions: Write", x.status, true);
+      ["integration_identifier", CHECKOUT_INTEGRATION_ID],
+      ...(taxMode === "managed_payments"
+        ? [["managed_payments[enabled]", "true"]]
+        : taxMode === "stripe_tax"
+          ? [["automatic_tax[enabled]", "true"], ["billing_address_collection", "required"],
+             ["customer_update[address]", "auto"], ["customer_update[name]", "auto"]]
+          : []),
+    ];
+    const probes = [[`Create Checkout Sessions (${taxMode}, monthly)`, monthlyId, null]];
+    // Deferred billing, as for a reader with Substack or gift time left: first charge in 30 days.
+    if (/^price_/.test(yearlyId)) {
+      probes.push(["Create Checkout Sessions (annual, billing deferred)", yearlyId, Math.floor(Date.now() / 1000) + 30 * 86_400]);
+    }
+    for (const [label, priceId, trialEnd] of probes) {
+      const s = await stripe("POST", "/v1/checkout/sessions", workerCheckout(priceId, trialEnd));
+      const made = record(
+        "needs", label, "Checkout Sessions: Write", s.status, true,
+        s.status === 400
+          ? `400 ${s.json?.error?.param ?? ""}: ${s.json?.error?.message ?? "check the price ids, and that Managed Payments is enabled in the sandbox"}`
+          : "",
+      );
+      if (made) {
+        const x = await stripe("POST", `/v1/checkout/sessions/${s.json.id}/expire`);
+        record("needs", "Expire that session", "Checkout Sessions: Write", x.status, true);
+      }
     }
   }
 

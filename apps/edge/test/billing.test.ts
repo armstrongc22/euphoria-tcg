@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Stripe from "stripe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CHECKOUT_INTEGRATION_ID, StripeBillingProvider, buildCheckoutParams } from "../src/billing/provider";
@@ -101,6 +104,16 @@ describe("checkout parameters per tax mode", () => {
     for (const taxMode of ["none", "stripe_tax", "managed_payments"] as const) {
       expect(buildCheckoutParams({ ...base, taxMode }, req).integration_identifier).toBe(CHECKOUT_INTEGRATION_ID);
     }
+  });
+
+  it("the sandbox key check sends the Worker's integration id at the Worker's API version", () => {
+    // scripts/stripe-check-key.mjs replays the Worker's checkout request against the real sandbox, so it has to
+    // stay in step. The SDK's pinned version must be dahlia or later: integration_identifier doesn't exist before.
+    const script = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../scripts/stripe-check-key.mjs"), "utf8");
+    const sdkVersion = (Stripe as unknown as { API_VERSION: string }).API_VERSION;
+    expect(script).toContain(`const CHECKOUT_INTEGRATION_ID = "${CHECKOUT_INTEGRATION_ID}";`);
+    expect(script).toContain(`const STRIPE_VERSION = "${sdkVersion}";`);
+    expect(sdkVersion >= "2026-03-25").toBe(true);
   });
 
   it("managed payments sets the flag and omits parameters Stripe forbids with it", () => {
