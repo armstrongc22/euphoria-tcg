@@ -16,6 +16,8 @@ export interface LegalContext {
   premiumName: string;
   /** Admin display label (e.g. "$4.99 / month"); null when unset. */
   priceLabel: string | null;
+  /** The yearly plan's label (e.g. "$49.99 / year"); set only while yearly is on sale. */
+  yearlyPriceLabel?: string | null;
 }
 
 export interface LegalSection {
@@ -192,9 +194,11 @@ function privacy(): LegalDocument {
 }
 
 function subscription(ctx: LegalContext): LegalDocument {
-  const price = ctx.priceLabel
-    ? `You pay the price shown at checkout before you confirm (currently ${ctx.priceLabel}).`
+  const labels = [ctx.priceLabel, ctx.yearlyPriceLabel].filter((l): l is string => typeof l === "string" && l !== "");
+  const price = labels.length > 0
+    ? `You pay the price shown at checkout before you confirm (currently ${labels.join(" or ")}).`
     : "You pay the price shown at checkout before you confirm.";
+  const yearly = typeof ctx.yearlyPriceLabel === "string" && ctx.yearlyPriceLabel !== "";
   return {
     title: "Subscription Terms",
     summary: `How ${ctx.premiumName} billing, renewal and cancellation work.`,
@@ -202,7 +206,7 @@ function subscription(ctx: LegalContext): LegalDocument {
       {
         heading: "The subscription",
         paragraphs: [
-          `${ctx.premiumName} is a monthly subscription that unlocks the premium chapters on the EUPHORIA site while it's active. It's part of your EUPHORIA account and is also covered by the Terms of Use.`,
+          `${ctx.premiumName} is a ${yearly ? "monthly or yearly" : "monthly"} subscription that unlocks the premium chapters on the EUPHORIA site while it's active. It's part of your EUPHORIA account and is also covered by the Terms of Use.`,
         ],
       },
       {
@@ -214,9 +218,21 @@ function subscription(ctx: LegalContext): LegalDocument {
       {
         heading: "Automatic renewal",
         paragraphs: [
-          "Your subscription renews automatically every month, and your payment method is charged each month until you cancel.",
+          yearly
+            ? "Your subscription renews automatically at the end of each billing period (every month or every year, depending on the plan you chose), and your payment method is charged at each renewal until you cancel."
+            : "Your subscription renews automatically every month, and your payment method is charged each month until you cancel.",
         ],
       },
+      ...(yearly
+        ? [
+            {
+              heading: "Switching plans",
+              paragraphs: [
+                "You can switch between monthly and yearly billing in Manage billing. Moving to yearly takes effect straight away: you're charged the yearly price, less a credit for the unused part of your current month. Moving to monthly takes effect when the year you've paid for ends.",
+              ],
+            },
+          ]
+        : []),
       {
         heading: "Cancelling",
         paragraphs: [

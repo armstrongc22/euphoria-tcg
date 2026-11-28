@@ -14,7 +14,12 @@ SUPABASE_JWT_SECRET=
 # ── Stripe: SANDBOX / TEST MODE ONLY (sk_test_… / rk_test_…) ──────────────────
 # The Worker refuses a live key while STRIPE_MODE=test.
 STRIPE_SECRET_KEY=
+# The monthly price, and optionally the yearly one (empty = monthly only).
+# Sandbox ids are listed in docs/manga-platform.md §2.
 STRIPE_PRICE_ID=
+STRIPE_PRICE_ID_YEARLY=
+# Uncomment to rehearse the planned production mode (wrangler.jsonc says none):
+# STRIPE_TAX_MODE=managed_payments
 # From `stripe listen --forward-to http://127.0.0.1:8787/api/stripe/webhook`
 STRIPE_WEBHOOK_SECRET=
 

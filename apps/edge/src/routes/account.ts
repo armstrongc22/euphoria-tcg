@@ -9,6 +9,7 @@
  */
 import type { RequestContext } from "../app";
 import { HttpError, badRequest, json, notConfigured, readJson } from "../http";
+import { offeredPlans } from "../billing/provider";
 import { devOutbox, escapeHtml } from "../mailer";
 
 export function isVerifiedFor(
@@ -57,6 +58,7 @@ export async function me(ctx: RequestContext): Promise<Response> {
     },
     billing: {
       checkoutEnabled: premiumEnabled === true && stripe !== null,
+      plans: stripe ? offeredPlans(stripe) : [],
       livemode,
       hasCustomer: customerId !== null,
     },

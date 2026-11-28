@@ -894,6 +894,8 @@ insert into public.site_settings (key, value, is_public, description) values
   ('premium_name', '"EUPHORIA Premium"', true, 'Display name of the subscription.'),
   ('premium_price_label', '"$4.99 / month"', true,
    'Display-only price label. The charged price is the Stripe Price configured on the Worker.'),
+  ('premium_price_label_yearly', '"$49.99 / year"', true,
+   'Display-only yearly price label. The charged price is the Worker''s yearly Stripe Price; empty while yearly is not on sale.'),
   ('premium_benefits',
    '["Every subscriber-exclusive chapter, on any device", "New premium chapters as they release", "Exclusive artwork and lore drops", "Directly fund human artists joining the EUPHORIA team"]',
    true, 'Bullet list on the subscription landing page.'),

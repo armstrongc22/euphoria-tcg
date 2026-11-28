@@ -13,6 +13,7 @@ import {
   latestChapters,
   missionText,
   pickFeatured,
+  planChoices,
   premiumInfo,
   progressPercent,
   releasedChapters,
@@ -116,15 +117,35 @@ describe("settings", () => {
   });
 
   it("premium info never invents a price or benefits", () => {
-    expect(premiumInfo({})).toEqual({ enabled: false, name: "EUPHORIA Premium", priceLabel: null, benefits: [] });
+    expect(premiumInfo({})).toEqual({
+      enabled: false, name: "EUPHORIA Premium", priceLabel: null, yearlyPriceLabel: null, benefits: [],
+    });
     expect(
       premiumInfo({
         premium_enabled: true,
         premium_name: "Inner Circle",
         premium_price_label: "$4.99 / month",
+        premium_price_label_yearly: " $49.99 / year ",
         premium_benefits: ["A", "", "B"],
       }),
-    ).toEqual({ enabled: true, name: "Inner Circle", priceLabel: "$4.99 / month", benefits: ["A", "B"] });
+    ).toEqual({
+      enabled: true, name: "Inner Circle", priceLabel: "$4.99 / month", yearlyPriceLabel: "$49.99 / year", benefits: ["A", "B"],
+    });
+  });
+
+  it("offers the plans the Worker sells, labelled from the settings", () => {
+    const info = premiumInfo({ premium_price_label: "$4.99 / month", premium_price_label_yearly: "$49.99 / year" });
+    expect(planChoices(info, ["monthly", "yearly"])).toEqual([
+      { plan: "monthly", name: "Monthly", priceLabel: "$4.99 / month" },
+      { plan: "yearly", name: "Yearly", priceLabel: "$49.99 / year" },
+    ]);
+    // A yearly label alone doesn't put yearly on sale: the Worker decides.
+    expect(planChoices(info, ["monthly"]).map((c) => c.plan)).toEqual(["monthly"]);
+    // An older Worker that doesn't list plans sells monthly only.
+    expect(planChoices(info, undefined).map((c) => c.plan)).toEqual(["monthly"]);
+    expect(planChoices(info, []).map((c) => c.plan)).toEqual(["monthly"]);
+    // No label is never invented.
+    expect(planChoices(premiumInfo({}), ["monthly", "yearly"]).map((c) => c.priceLabel)).toEqual([null, null]);
   });
 
   it("Kickstarter / Amazon links must be https", () => {
@@ -199,8 +220,22 @@ describe("legal copy", () => {
     expect(text).toContain("[refund policy to be confirmed]");
     expect(text).toContain("[confirm at launch]");
     expect(text).toMatch(/renews automatically every month/);
+    expect(text).not.toContain("Switching plans");
     const noPrice = JSON.stringify(legalDocument("subscription", { premiumName: "EUPHORIA Premium", priceLabel: null }));
     expect(noPrice).not.toContain("currently");
+  });
+
+  it("subscription terms cover yearly billing once a yearly label is set", () => {
+    const text = JSON.stringify(
+      legalDocument("subscription", {
+        premiumName: "EUPHORIA Premium", priceLabel: "$4.99 / month", yearlyPriceLabel: "$49.99 / year",
+      }),
+    );
+    expect(text).toContain("currently $4.99 / month or $49.99 / year");
+    expect(text).toContain("a monthly or yearly subscription");
+    expect(text).toContain("every month or every year");
+    expect(text).toContain("Switching plans");
+    expect(text).not.toMatch(/renews automatically every month,/);
   });
 
   it("drafts never hardcode an email address", () => {

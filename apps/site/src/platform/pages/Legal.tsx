@@ -17,7 +17,11 @@ export function Legal({ doc }: { doc: LegalDoc }) {
   const { settings } = usePublicSettings();
   const support = useSupportEmail();
   const info = premiumInfo(settings);
-  const content = legalDocument(doc, { premiumName: info.name, priceLabel: info.priceLabel });
+  const content = legalDocument(doc, {
+    premiumName: info.name,
+    priceLabel: info.priceLabel,
+    yearlyPriceLabel: info.yearlyPriceLabel,
+  });
   usePageTitle(content.title);
 
   const render = (text: string) =>

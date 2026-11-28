@@ -92,6 +92,7 @@ Worker secrets and GitHub Actions secrets.
 | `SUPABASE_ANON_KEY` | production anon key (public; already shipped in the site bundle) |
 | `STRIPE_MODE` | `live` (the Worker rejects a test key in live mode and vice versa) |
 | `STRIPE_PRICE_ID` | live `price_…` for EUPHORIA Premium monthly |
+| `STRIPE_PRICE_ID_YEARLY` | live `price_…` for EUPHORIA Premium yearly (leave unset to sell monthly only) |
 | `STRIPE_TAX_MODE` | `managed_payments` if approved (§8), else `stripe_tax` or `none` |
 | `PAST_DUE_GRACE_DAYS` | `7` |
 | `MEDIA_URL_TTL_SECONDS` | `900` |
@@ -150,16 +151,27 @@ additive and idempotent. It creates new tables and functions only, never alters
 
 ## 7. Stripe live configuration
 
-1. [ ] **Product**: "EUPHORIA Premium". Price: **$4.99 USD, monthly, recurring**, lookup key `euphoria_premium_monthly`. For Managed Payments, choose an eligible **digital content** product tax code (Stripe validates it).
-2. [ ] **Customer portal** (Settings → Billing → Customer portal): allow cancellations **at period end**, payment-method updates and invoice history. Disable plan switching and quantity changes. Business name, logo, and links to `/terms` and `/privacy`.
+The sandbox has all of this already (docs/manga-platform.md §2 lists the ids and the CLI commands; rerun them with `--live`).
+
+1. [ ] **Product**: "EUPHORIA Premium", with two prices on the same product:
+   - **$4.99 USD monthly**, lookup key `euphoria_premium_monthly`;
+   - **$49.99 USD yearly**, lookup key `euphoria_premium_yearly`. [yearly amount to be confirmed]
+   - **Product tax code**, to confirm with your accountant. Both candidates are eligible for Managed Payments: `txcd_10303002` Digital Magazines/Periodicals, viewable only, subscription (the sandbox uses it), or `txcd_10302003` Digital Books, viewable only, subscription. ([Stripe tax codes](https://docs.stripe.com/tax/tax-codes))
+   - **Tax behaviour**: decide whether the listed prices include tax (Tax settings → *Include tax in prices*). Unless set, Managed Payments adds tax on top of $4.99 / $49.99. [decision pending]
+2. [ ] **Customer portal**:
+   - cancellations **at period end**, with a cancellation reason;
+   - payment-method updates and invoice history;
+   - switching between the monthly and yearly prices of EUPHORIA Premium only. Moving to yearly applies at once and invoices the difference (`always_invoice`); moving to monthly waits for the end of the paid year (`schedule_at_period_end` on a shortening interval);
+   - no quantity changes;
+   - links to `/terms` and `/privacy`.
 3. [ ] **Webhook endpoint** `https://euphoriauniverse.com/api/stripe/webhook`. API version **2026-11-18.endive** (matches stripe-node 23.2.0), snapshot payloads. Events:
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
    `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`,
    `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `invoice.finalized`, `invoice.voided`, `invoice.marked_uncollectible`,
    `refund.created`, `refund.updated`, `refund.failed`, `charge.refund.updated`,
    `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`.
    Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
-4. [ ] **Restricted key** `rk_live_…` with only: Customers **Write**, Checkout Sessions **Write**, Customer portal **Write**, Subscriptions **Read**, Invoices **Read**, Charges **Read**. Everything else **None**.
+4. [ ] **Restricted key** `rk_live_…` with only: Customers **Write**, Checkout Sessions **Write**, Customer portal **Write**, Subscriptions **Read**, Invoices **Read**, Charges **Read**. Everything else **None**. (The product, prices and portal configuration are made once with the Stripe CLI, never by the Worker.)
 5. [ ] **Revenue recovery**: Smart Retries on; retry window ≤ 7 days to match `PAST_DUE_GRACE_DAYS`; after all retries fail, **cancel the subscription**. Send emails for failed payments and expiring cards.
 6. [ ] Statement descriptor `EUPHORIA`; email receipts on; Radar default rules.
 7. [ ] Keep test and live strictly separate: the staging/dev Worker uses only `sk_test_…`/`rk_test_…`. The Worker ignores webhook events whose `livemode` differs from its own, and entitlement checks are scoped by livemode.
@@ -173,7 +185,14 @@ Per Stripe's documentation ([eligibility](https://docs.stripe.com/payments/manag
 - [ ] Sells **digital products** (SaaS, software, digital content/downloads) with an **eligible product tax code**. Ineligible codes fail at checkout.
 - [ ] Uses **Stripe Checkout**. The Worker already omits the parameters Managed Payments forbids (`automatic_tax`, `customer_update`, `tax_id_collection`, `payment_method_types`, `invoice_creation`); this is unit-tested.
 - [ ] Fee: **3.5%** of each successful transaction including indirect tax, on top of processing. Stripe handles global indirect tax and dispute submissions; the dispute fee itself remains EUPHORIA's.
+- **Where readers can buy**: customers in any country except Stripe's restricted list: Ascension Island, China, Cuba, Iran, Kosovo, North Korea, Russia, Syria and Tristan da Cunha. Of the 100 most populous countries, China, Russia, Iran, North Korea and Syria can't buy. Stripe enforces this at checkout; no code is involved.
+- **Local currencies**: Adaptive Pricing is always on with Managed Payments, so readers see and pay in their own currency while the prices stay in USD. The Worker must not send `adaptive_pricing`.
+- [ ] **Link is the seller of record**. Checkout and receipts say "Sold through Link"; Link sends the receipts, invoices and renewal emails, and gives readers subscription management and payment support. Before launch, update the Premium FAQ ("Who handles my payment?") and the Subscription Terms draft to say so.
+- Stripe can refund within 60 days, and may ask you product questions. If you don't answer within 48 hours, it may refund without your approval.
+- Verified in the sandbox on 2026-11-28: Stripe accepted a subscription Checkout Session with `managed_payments[enabled]=true`, a Customer created beforehand, our metadata and the `integration_identifier`.
 - If not approved: set `STRIPE_TAX_MODE=stripe_tax` (Stripe calculates and collects; registrations and filings are yours) or `none` while below nexus thresholds, **after consulting an accountant**. No code change either way.
+  - Selling digital subscriptions abroad can create VAT/GST registration duties in many countries. Use Stripe Tax's threshold monitoring and your accountant to decide where to register, and record each registration in Stripe (Tax → Locations). Stripe collects nothing where no registration is recorded.
+  - Without Managed Payments, fraud and disputes are yours: also subscribe to `radar.early_fraud_warning.created` and decide how to act on it (Stripe recommends handling it). The Worker doesn't handle it yet.
 
 ## 9. Transactional email domain verification
 
@@ -240,6 +259,7 @@ Two phases. The UI stays hidden until the backend is verified in production.
     "SUPABASE_ANON_KEY": "<production anon key>",
     "STRIPE_MODE": "live",
     "STRIPE_PRICE_ID": "<price_… live>",
+    "STRIPE_PRICE_ID_YEARLY": "<price_… live yearly>",
     "STRIPE_TAX_MODE": "managed_payments",
     "PAST_DUE_GRACE_DAYS": "7",
     "MEDIA_URL_TTL_SECONDS": "900",

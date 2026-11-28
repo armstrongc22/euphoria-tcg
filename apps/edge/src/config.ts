@@ -23,6 +23,7 @@ export interface Env {
   SUPABASE_ANON_KEY?: string;
   STRIPE_MODE?: string;
   STRIPE_PRICE_ID?: string;
+  STRIPE_PRICE_ID_YEARLY?: string;
   STRIPE_TAX_MODE?: string;
   PAST_DUE_GRACE_DAYS?: string;
   MEDIA_URL_TTL_SECONDS?: string;
@@ -55,7 +56,10 @@ export interface SupabaseConfig {
 export interface StripeConfig {
   secretKey: string;
   webhookSecret: string | null;
+  /** The monthly price (STRIPE_PRICE_ID). */
   priceId: string;
+  /** The yearly price (STRIPE_PRICE_ID_YEARLY); null = only monthly is offered. */
+  yearlyPriceId: string | null;
   livemode: boolean;
   taxMode: TaxMode;
 }
@@ -114,6 +118,7 @@ export function loadConfig(env: Env): Config {
   let stripeProblem: string | null = null;
   const secretKey = clean(env.STRIPE_SECRET_KEY);
   const priceId = clean(env.STRIPE_PRICE_ID);
+  const yearlyPriceId = clean(env.STRIPE_PRICE_ID_YEARLY);
   const mode = clean(env.STRIPE_MODE) ?? "test";
   const taxModeRaw = clean(env.STRIPE_TAX_MODE) ?? "none";
   const taxMode: TaxMode | null =
@@ -135,11 +140,14 @@ export function loadConfig(env: Env): Config {
       stripeProblem = "STRIPE_MODE=test but the secret key is not a test key";
     } else if (!/^price_/.test(priceId)) {
       stripeProblem = "STRIPE_PRICE_ID must be a price_… id";
+    } else if (yearlyPriceId !== null && (!/^price_/.test(yearlyPriceId) || yearlyPriceId === priceId)) {
+      stripeProblem = "STRIPE_PRICE_ID_YEARLY must be a price_… id different from STRIPE_PRICE_ID";
     } else {
       stripe = {
         secretKey,
         webhookSecret: clean(env.STRIPE_WEBHOOK_SECRET),
         priceId,
+        yearlyPriceId,
         livemode: mode === "live",
         taxMode,
       };
@@ -181,6 +189,7 @@ export function describeConfig(cfg: Config, hasMediaBucket: boolean): Record<str
           configured: true,
           livemode: cfg.stripe.livemode,
           taxMode: cfg.stripe.taxMode,
+          plans: cfg.stripe.yearlyPriceId ? ["monthly", "yearly"] : ["monthly"],
           webhook: cfg.stripe.webhookSecret !== null,
         },
     email: cfg.email === null ? false : cfg.email.provider,

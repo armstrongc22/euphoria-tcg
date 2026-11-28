@@ -110,6 +110,7 @@ export interface PublicSettings {
   mission_message?: string;
   premium_name?: string;
   premium_price_label?: string;
+  premium_price_label_yearly?: string;
   premium_benefits?: string[];
   kickstarter?: { url: string | null; status: string };
   amazon?: { store_url: string | null };
@@ -132,8 +133,12 @@ export interface Me {
       canceledAt: string | null;
     } | null;
   };
-  billing: { checkoutEnabled: boolean; livemode: boolean; hasCustomer: boolean };
+  /** plans: what the Worker sells (absent from older Workers: treat as monthly only). */
+  billing: { checkoutEnabled: boolean; livemode: boolean; hasCustomer: boolean; plans?: Plan[] };
 }
+
+/** A subscription plan (POST /api/billing/checkout {plan}). */
+export type Plan = "monthly" | "yearly";
 
 export type AccessReason =
   | "free"

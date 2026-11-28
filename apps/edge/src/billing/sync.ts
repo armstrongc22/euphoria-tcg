@@ -158,7 +158,14 @@ export class BillingSync {
     const type = event.type as string;
     const obj = event.data.object as unknown as Record<string, unknown> & { id: string };
 
-    if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") {
+    if (
+      type === "checkout.session.completed" ||
+      type === "checkout.session.async_payment_succeeded" ||
+      type === "checkout.session.async_payment_failed"
+    ) {
+      // Access always follows the subscription's own status; these events only
+      // link the customer and pull the subscription. A delayed payment method
+      // completes the session unpaid, so success is counted only once paid.
       const session = obj as unknown as Stripe.Checkout.Session;
       if (session.mode !== "subscription") return;
       const customerId = idOf(session.customer);
@@ -173,6 +180,8 @@ export class BillingSync {
       const subId = idOf(session.subscription);
       if (subId) {
         const row = await this.syncSubscriptionById(subId);
+        const paid = session.payment_status === "paid" || session.payment_status === "no_payment_required";
+        if (!paid || type === "checkout.session.async_payment_failed") return;
         await this.d.repo.insertAnalyticsEvent({
           event: "subscribe_success", chapter_id: null, page: null, visitor_id: null, user_id: row.user_id,
           cta: null, referrer_host: null, utm_source: null, utm_medium: null, utm_campaign: null, country: null,

@@ -22,7 +22,8 @@ Browser (apps/site, React)                     Cloudflare (one Worker)
   only through short-lived HMAC-signed URLs. There is no client-side paywall.
 - **Admin** = a row in `app_admins` (granted only by SQL) **plus** an
   MFA-verified (aal2) session, checked by Postgres and re-checked by the Worker.
-- **Payments**: Stripe Checkout and Customer Portal. Webhooks are
+- **Payments**: Stripe Checkout (monthly or yearly; Managed Payments planned, §8 of the launch checklist)
+  and Customer Portal. Every session carries `integration_identifier`. Webhooks are
   signature-verified, mode-isolated, idempotent (`stripe_events`), and always
   re-read the current object from Stripe. A nightly cron reconciles.
 - **One account** across the site and the TCG beta (same Supabase project).
@@ -59,8 +60,55 @@ production.
 
 ### 2. Stripe sandbox (one-time)
 
-1. In a Stripe sandbox (test mode), create product "EUPHORIA Premium" with a $4.99/month price; note the `price_…` id.
-2. Install the free Stripe CLI and run `stripe listen --forward-to http://127.0.0.1:8787/api/stripe/webhook`; it prints a `whsec_…`.
+The **Euphoria Universe sandbox** (`acct_1Ugfjq2212bxuTMO`, test mode only) was set up on 2026-11-28 with the
+Stripe CLI (`npm install -g @stripe/cli`, then `stripe login`):
+
+| Object | Sandbox id |
+|---|---|
+| Product "EUPHORIA Premium" (tax code `txcd_10303002`, provisional) | `prod_ViDAJu7uGdTBwq` |
+| $4.99 monthly, lookup key `euphoria_premium_monthly` → `STRIPE_PRICE_ID` | `price_1Ugmjx2212bxuTMObD7HuFnJ` |
+| $49.99 yearly, lookup key `euphoria_premium_yearly` → `STRIPE_PRICE_ID_YEARLY` | `price_1Ugmjy2212bxuTMOZPtCDZJU` |
+| Customer portal configuration (the default) | `bpc_1Ugmkm2212bxuTMOWfWxDjh9` |
+
+1. In the sandbox Dashboard, create a restricted key `rk_test_…` with the permissions in the launch
+   checklist §7.4. Put it in `apps/edge/.dev.vars` as `STRIPE_SECRET_KEY`, with the two price ids above.
+2. Run `stripe listen --forward-to http://127.0.0.1:8787/api/stripe/webhook`. It prints the `whsec_…` for
+   `STRIPE_WEBHOOK_SECRET`.
+3. Pay with test card `4242 4242 4242 4242` (any CVC, any future date). Link's test passcode is `000000`.
+
+To rebuild the catalogue, or to create the live one in January, run these with `--live` added (Git Bash on
+Windows needs `export MSYS_NO_PATHCONV=1` so URLs pass through untouched):
+
+```bash
+stripe products create -d name="EUPHORIA Premium" -d tax_code=txcd_10303002 \
+  -d description="Weekly EUPHORIA manga: every chapter in full in the web reader, including subscriber-exclusive releases."
+stripe prices create -d product=<prod> -d unit_amount=499  -d currency=usd -d "recurring[interval]=month" \
+  -d lookup_key=euphoria_premium_monthly -d nickname=Monthly
+stripe prices create -d product=<prod> -d unit_amount=4999 -d currency=usd -d "recurring[interval]=year" \
+  -d lookup_key=euphoria_premium_yearly -d nickname=Yearly
+stripe billing_portal configurations create \
+  -d "business_profile[headline]=Manage your EUPHORIA Premium subscription" \
+  -d "business_profile[privacy_policy_url]=https://euphoriauniverse.com/privacy" \
+  -d "business_profile[terms_of_service_url]=https://euphoriauniverse.com/terms" \
+  -d "default_return_url=https://euphoriauniverse.com/account" \
+  -d "features[invoice_history][enabled]=true" -d "features[payment_method_update][enabled]=true" \
+  -d "features[subscription_cancel][enabled]=true" -d "features[subscription_cancel][mode]=at_period_end" \
+  -d "features[subscription_cancel][proration_behavior]=none" \
+  -d "features[subscription_cancel][cancellation_reason][enabled]=true" \
+  -d "features[subscription_cancel][cancellation_reason][options][]=too_expensive" \
+  -d "features[subscription_cancel][cancellation_reason][options][]=unused" \
+  -d "features[subscription_cancel][cancellation_reason][options][]=missing_features" \
+  -d "features[subscription_cancel][cancellation_reason][options][]=other" \
+  -d "features[subscription_update][enabled]=true" -d "features[subscription_update][default_allowed_updates][]=price" \
+  -d "features[subscription_update][proration_behavior]=always_invoice" \
+  -d "features[subscription_update][products][0][product]=<prod>" \
+  -d "features[subscription_update][products][0][prices][]=<monthly price>" \
+  -d "features[subscription_update][products][0][prices][]=<yearly price>" \
+  -d "features[subscription_update][schedule_at_period_end][conditions][0][type]=shortening_interval"
+```
+
+The first portal configuration on an account becomes its default, which is what the Worker's portal
+sessions use. If one already exists, update the default instead of creating another.
 
 ### 3. Configure and run
 

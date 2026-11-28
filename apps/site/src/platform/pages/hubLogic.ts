@@ -7,7 +7,7 @@
  * administrator entered.
  */
 import { DEFAULT_MISSION } from "../settings";
-import type { ChapterRow, PublicSettings, RoadmapCategory, RoadmapItem } from "../types";
+import type { ChapterRow, Plan, PublicSettings, RoadmapCategory, RoadmapItem } from "../types";
 
 /** The chapter columns the hub reads. */
 export type HubChapter = Pick<
@@ -109,19 +109,41 @@ export interface PremiumInfo {
   name: string;
   /** Display-only label exactly as the admin set it; null when unset (never invented). */
   priceLabel: string | null;
+  /** The yearly plan's label, likewise. */
+  yearlyPriceLabel: string | null;
   benefits: string[];
 }
 
+const label = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+
 export function premiumInfo(settings: PublicSettings): PremiumInfo {
   const name = typeof settings.premium_name === "string" && settings.premium_name.trim() !== "" ? settings.premium_name.trim() : "EUPHORIA Premium";
-  const price =
-    typeof settings.premium_price_label === "string" && settings.premium_price_label.trim() !== ""
-      ? settings.premium_price_label.trim()
-      : null;
   const benefits = Array.isArray(settings.premium_benefits)
     ? settings.premium_benefits.filter((b): b is string => typeof b === "string" && b.trim() !== "")
     : [];
-  return { enabled: settings.premium_enabled === true, name, priceLabel: price, benefits };
+  return {
+    enabled: settings.premium_enabled === true,
+    name,
+    priceLabel: label(settings.premium_price_label),
+    yearlyPriceLabel: label(settings.premium_price_label_yearly),
+    benefits,
+  };
+}
+
+export interface PlanChoice {
+  plan: Plan;
+  name: string;
+  priceLabel: string | null;
+}
+
+/** The plans to offer: what the Worker sells (monthly if it doesn't say), labelled from the settings. */
+export function planChoices(info: PremiumInfo, offered: readonly Plan[] | undefined): [PlanChoice, ...PlanChoice[]] {
+  const choice = (plan: Plan): PlanChoice =>
+    plan === "yearly"
+      ? { plan, name: "Yearly", priceLabel: info.yearlyPriceLabel }
+      : { plan, name: "Monthly", priceLabel: info.priceLabel };
+  const [first = "monthly", ...rest] = offered ?? [];
+  return [choice(first), ...rest.map(choice)];
 }
 
 /** Only https URLs from settings become external links. */

@@ -6,10 +6,13 @@
  *   - signed in with a VERIFIED email (see routes/account.ts);
  *   - no subscription that is already active / trialing / past_due
  *     (prevents accidental double billing).
+ * The body may name a plan, {"plan": "monthly" | "yearly"}; monthly is the
+ * default, and yearly is refused unless its price is configured.
  */
 import type { RequestContext } from "../app";
+import { priceForPlan } from "../billing/provider";
 import { BillingSync, processWebhook } from "../billing/sync";
-import { HttpError, forbidden, json, notConfigured } from "../http";
+import { HttpError, badRequest, forbidden, json, notConfigured, readJson } from "../http";
 import { isVerifiedFor } from "./account";
 
 const BLOCKING_STATUSES = new Set(["active", "trialing", "past_due"]);
@@ -25,6 +28,12 @@ export async function checkout(ctx: RequestContext): Promise<Response> {
   const billing = requireBilling(ctx);
   const repo = ctx.repo();
   ctx.rateLimit("checkout", 10, 10 * 60 * 1000, user.id);
+
+  const body = await readJson<{ plan?: unknown }>(ctx.request);
+  const plan = body.plan ?? "monthly";
+  if (plan !== "monthly" && plan !== "yearly") throw badRequest("invalid_plan");
+  const priceId = priceForPlan(ctx.cfg.stripe!, plan);
+  if (!priceId) throw new HttpError(400, "plan_unavailable", "That plan isn't available.");
 
   if ((await repo.getSetting<boolean>("premium_enabled")) !== true) {
     throw forbidden("premium_disabled", "Subscriptions are not open yet.");
@@ -49,6 +58,7 @@ export async function checkout(ctx: RequestContext): Promise<Response> {
   const session = await billing.createCheckoutSession({
     customerId,
     userId: user.id,
+    priceId,
     successUrl: `${ctx.cfg.siteUrl}/account?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${ctx.cfg.siteUrl}/premium?checkout=cancelled`,
   });

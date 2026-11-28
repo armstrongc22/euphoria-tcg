@@ -24,6 +24,7 @@ const KNOWN = [
   "mission_message",
   "premium_name",
   "premium_price_label",
+  "premium_price_label_yearly",
   "premium_benefits",
   "kickstarter",
   "amazon",
@@ -36,7 +37,8 @@ const TITLES: Record<KnownKey, string> = {
   premium_enabled: "Subscription checkout",
   mission_message: "Mission message",
   premium_name: "Subscription name",
-  premium_price_label: "Price label",
+  premium_price_label: "Monthly price label",
+  premium_price_label_yearly: "Yearly price label",
   premium_benefits: "Subscription benefits",
   kickstarter: "Kickstarter",
   amazon: "Amazon",
@@ -94,6 +96,11 @@ export function AdminSettings() {
         {...common("premium_price_label")}
         max={60}
         hint="Display text only. The amount actually charged is the Stripe Price configured on the server; keep this label in sync with it."
+      />
+      <TextSetting
+        {...common("premium_price_label_yearly")}
+        max={60}
+        hint="Display text only, for the yearly plan (the server's yearly Stripe Price). Keep it in sync with that price, and leave it empty while yearly isn't on sale: it also switches the Subscription Terms to mention yearly billing."
       />
       <BenefitsSetting {...common("premium_benefits")} />
       <KickstarterSetting {...common("kickstarter")} />

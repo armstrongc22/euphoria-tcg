@@ -1,9 +1,10 @@
 /**
- * /premium — the subscription landing page. Name, price label and benefits are
+ * /premium — the subscription landing page. Name, price labels and benefits are
  * admin settings shown as entered; the only funding message is the mission
- * message (verbatim). Subscribing goes to Stripe-hosted Checkout; the Worker
- * re-checks every precondition (premium enabled, verified email, not already
- * subscribed) server-side.
+ * message (verbatim). The reader picks monthly or yearly (when the Worker sells
+ * yearly), then goes to Stripe-hosted Checkout; the Worker re-checks every
+ * precondition (premium enabled, verified email, not already subscribed, plan
+ * on sale) server-side.
  */
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -14,7 +15,8 @@ import { track } from "../track";
 import { Loading, Notice } from "../ui";
 import { subscribeStep } from "../account/accountLogic";
 import { SendVerificationButton, checkoutFailure, openBillingPortal, startCheckout } from "../account/components";
-import { missionText, premiumInfo, type PremiumInfo } from "./hubLogic";
+import type { Plan } from "../types";
+import { missionText, planChoices, premiumInfo, type PremiumInfo } from "./hubLogic";
 import "./pages.css";
 
 const FAQ: ReadonlyArray<{ q: string; a: string }> = [
@@ -64,9 +66,9 @@ export function Premium() {
         <h1 className="pf-title" id="premium-title">
           {info.name}
         </h1>
-        {loaded && info.priceLabel ? (
+        {loaded && (info.priceLabel || info.yearlyPriceLabel) ? (
           <p className="pf-premium__price">
-            {info.priceLabel}
+            {[info.priceLabel, info.yearlyPriceLabel].filter(Boolean).join(" · ")}
             <span className="pf-premium__price-note">Final price, including any tax, is shown at checkout.</span>
           </p>
         ) : null}
@@ -139,6 +141,9 @@ function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsL
   const { ready, user, me, meError, refreshMe } = useAuth();
   const [busy, setBusy] = useState<null | "checkout" | "portal">(null);
   const [error, setError] = useState<string | null>(null);
+  const [plan, setPlan] = useState<Plan>("monthly");
+  const choices = planChoices(info, me?.billing.plans);
+  const chosen = choices.find((c) => c.plan === plan) ?? choices[0];
   const step = subscribeStep({
     settingsLoaded,
     premiumEnabled: info.enabled,
@@ -152,7 +157,7 @@ function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsL
     setBusy("checkout");
     setError(null);
     try {
-      await startCheckout();
+      await startCheckout(chosen.plan);
     } catch (e) {
       const f = checkoutFailure(e);
       setError(f.message);
@@ -260,13 +265,31 @@ function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsL
     case "ready":
       return (
         <div className="pf-premium__state">
+          {choices.length > 1 ? (
+            <fieldset className="pf-plans" disabled={busy !== null}>
+              <legend className="pf-plans__legend">Choose how you'd like to pay</legend>
+              {choices.map((c) => (
+                <label key={c.plan} className="pf-plan" data-selected={c.plan === chosen.plan}>
+                  <input
+                    type="radio"
+                    name="premium-plan"
+                    value={c.plan}
+                    checked={c.plan === chosen.plan}
+                    onChange={() => setPlan(c.plan)}
+                  />
+                  <span className="pf-plan__name">{c.name}</span>
+                  {c.priceLabel ? <span className="pf-plan__price">{c.priceLabel}</span> : null}
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
           <button
             type="button"
             className="eu-btn eu-btn--purple"
             onClick={() => void subscribe()}
             disabled={busy !== null}
           >
-            {busy === "checkout" ? "Opening secure checkout…" : `Subscribe${info.priceLabel ? ` · ${info.priceLabel}` : ""}`}
+            {busy === "checkout" ? "Opening secure checkout…" : `Subscribe${chosen.priceLabel ? ` · ${chosen.priceLabel}` : ""}`}
           </button>
           <p className="pf-hint">You'll pay on Stripe's secure checkout page. Cancel anytime.</p>
           {error ? <Notice kind="error">{error}</Notice> : null}

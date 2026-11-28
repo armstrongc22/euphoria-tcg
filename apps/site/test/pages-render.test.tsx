@@ -14,6 +14,8 @@ import { MemoryRouter } from "react-router-dom";
 const fake = vi.hoisted(() => {
   const tables: Record<string, unknown[]> = {};
   const rpcs: Record<string, unknown> = {};
+  /** The Supabase session getSession() reports (null = signed out). */
+  const auth: { session: unknown } = { session: null };
   type Result = { data: unknown; error: null };
   class Query implements PromiseLike<Result> {
     constructor(private readonly table: string) {}
@@ -46,11 +48,11 @@ const fake = vi.hoisted(() => {
     from: (table: string) => new Query(table),
     rpc: (name: string) => Promise.resolve({ data: rpcs[name] ?? [], error: null }),
     auth: {
-      getSession: () => Promise.resolve({ data: { session: null }, error: null }),
+      getSession: () => Promise.resolve({ data: { session: auth.session }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
     },
   };
-  return { tables, rpcs, client };
+  return { tables, rpcs, auth, client };
 });
 
 const apiMock = vi.hoisted(() => ({
@@ -93,6 +95,8 @@ beforeEach(() => {
   vi.stubEnv("VITE_SUPPORT_EMAIL", "");
   for (const k of Object.keys(fake.tables)) delete fake.tables[k];
   for (const k of Object.keys(fake.rpcs)) delete fake.rpcs[k];
+  fake.auth.session = null;
+  for (const fn of Object.values(apiMock)) fn.mockReset();
 });
 
 afterEach(() => {
@@ -221,5 +225,49 @@ describe("Premium", () => {
     const host = await mount(<Premium />, "/premium?checkout=cancelled");
     expect(host.querySelector('a[href="/account/signup?next=/premium"]')).not.toBeNull();
     expect(host.textContent).toContain("Checkout was cancelled");
+  });
+
+  describe("a verified reader ready to subscribe", () => {
+    const signIn = (plans: string[] | undefined) => {
+      fake.auth.session = { access_token: "t", user: { id: "11111111-1111-4111-8111-111111111111", email: "r@example.com" } };
+      apiMock.me.mockResolvedValue({
+        user: { id: "11111111-1111-4111-8111-111111111111", email: "r@example.com" },
+        emailVerified: true,
+        admin: { isAdmin: false, aal: "aal1" },
+        premium: { active: false, source: null, subscription: null },
+        billing: { checkoutEnabled: true, livemode: false, hasCustomer: false, ...(plans ? { plans } : {}) },
+      });
+      apiMock.checkout.mockReturnValue(new Promise(() => undefined)); // stay on the page
+    };
+    const labels = { premium_enabled: true, premium_price_label: "$4.99 / month", premium_price_label_yearly: "$49.99 / year" };
+    const subscribeButton = (host: HTMLElement) =>
+      [...host.querySelectorAll("button")].find((b) => /^Subscribe/.test(b.textContent ?? ""));
+
+    it("chooses between monthly and yearly when the Worker sells both", async () => {
+      signIn(["monthly", "yearly"]);
+      await settings(labels);
+      const host = await mount(<Premium />, "/premium");
+      const radios = [...host.querySelectorAll<HTMLInputElement>('input[name="premium-plan"]')];
+      expect(radios.map((r) => r.value)).toEqual(["monthly", "yearly"]);
+      expect(radios[0]?.checked).toBe(true);
+      expect(host.querySelector(".pf-plans")?.textContent).toContain("$49.99 / year");
+      expect(host.querySelector(".pf-premium__price")?.textContent).toContain("$4.99 / month · $49.99 / year");
+      expect(subscribeButton(host)?.textContent).toBe("Subscribe · $4.99 / month");
+
+      await act(async () => radios[1]?.click());
+      expect(subscribeButton(host)?.textContent).toBe("Subscribe · $49.99 / year");
+      await act(async () => subscribeButton(host)?.click());
+      expect(apiMock.checkout).toHaveBeenCalledWith("yearly");
+    });
+
+    it("shows no choice, and buys monthly, while only monthly is on sale", async () => {
+      signIn(undefined);
+      await settings(labels);
+      const host = await mount(<Premium />, "/premium");
+      expect(host.querySelector('input[name="premium-plan"]')).toBeNull();
+      expect(subscribeButton(host)?.textContent).toBe("Subscribe · $4.99 / month");
+      await act(async () => subscribeButton(host)?.click());
+      expect(apiMock.checkout).toHaveBeenCalledWith("monthly");
+    });
   });
 });

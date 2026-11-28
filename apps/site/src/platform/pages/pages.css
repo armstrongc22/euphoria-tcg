@@ -319,6 +319,61 @@
   margin-top: 1.25rem;
 }
 
+/* Monthly / yearly choice above the Subscribe button. */
+.pf-plans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  border: 0;
+}
+
+.pf-plans__legend {
+  margin-bottom: 0.45rem;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--c-ink-dim);
+}
+
+.pf-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 9.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: var(--c-panel);
+  cursor: pointer;
+}
+
+.pf-plan[data-selected="true"] {
+  border-color: var(--c-gold);
+}
+
+.pf-plan:has(input:focus-visible) {
+  outline: 2px solid var(--c-gold);
+  outline-offset: 2px;
+}
+
+.pf-plan input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pf-plan__name {
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.pf-plan__price {
+  font-size: 0.9rem;
+  color: var(--c-gold);
+}
+
 .pf-premium__state {
   display: grid;
   gap: 0.6rem;

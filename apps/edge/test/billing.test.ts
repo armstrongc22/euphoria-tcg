@@ -1,7 +1,7 @@
 // @vitest-environment node
 import Stripe from "stripe";
 import { beforeEach, describe, expect, it } from "vitest";
-import { StripeBillingProvider, buildCheckoutParams } from "../src/billing/provider";
+import { CHECKOUT_INTEGRATION_ID, StripeBillingProvider, buildCheckoutParams } from "../src/billing/provider";
 import { invoiceToRow, processWebhook, subscriptionToRow } from "../src/billing/sync";
 import { loadConfig } from "../src/config";
 import { runScheduled } from "../src/cron";
@@ -18,6 +18,14 @@ describe("configuration keeps test and live apart", () => {
     expect(loadConfig({ STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe?.livemode).toBe(false);
   });
 
+  it("accepts an optional yearly price, which must be a different price_ id", () => {
+    const env = { STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" };
+    expect(loadConfig(env).stripe?.yearlyPriceId).toBeNull();
+    expect(loadConfig({ ...env, STRIPE_PRICE_ID_YEARLY: "price_2" }).stripe?.yearlyPriceId).toBe("price_2");
+    expect(loadConfig({ ...env, STRIPE_PRICE_ID_YEARLY: "prod_2" }).stripe).toBeNull();
+    expect(loadConfig({ ...env, STRIPE_PRICE_ID_YEARLY: "price_1" }).stripe).toBeNull();
+  });
+
   it("is unconfigured (not half-working) when pieces are missing", async () => {
     const h = harness({ STRIPE_SECRET_KEY: "" });
     verify(h);
@@ -27,16 +35,24 @@ describe("configuration keeps test and live apart", () => {
 });
 
 describe("checkout parameters per tax mode", () => {
-  const req = { customerId: "cus_1", userId: USER, successUrl: "s", cancelUrl: "c" };
+  const req = { customerId: "cus_1", userId: USER, priceId: "price_chosen", successUrl: "s", cancelUrl: "c" };
   const base = loadConfig({ STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe!;
 
   it("always links the session and subscription to our user", () => {
     const p = buildCheckoutParams(base, req);
     expect(p).toMatchObject({
       mode: "subscription", customer: "cus_1", client_reference_id: USER,
-      subscription_data: { metadata: { user_id: USER } }, line_items: [{ price: "price_1", quantity: 1 }],
+      subscription_data: { metadata: { user_id: USER } }, line_items: [{ price: "price_chosen", quantity: 1 }],
     });
     expect(p.automatic_tax).toBeUndefined();
+    expect(p).not.toHaveProperty("payment_method_types");
+  });
+
+  it("tags every session with the integration identifier (a stable label plus 8 letters)", () => {
+    expect(CHECKOUT_INTEGRATION_ID).toMatch(/^euphoria_premium_hosted_[a-z]{8}$/);
+    for (const taxMode of ["none", "stripe_tax", "managed_payments"] as const) {
+      expect(buildCheckoutParams({ ...base, taxMode }, req).integration_identifier).toBe(CHECKOUT_INTEGRATION_ID);
+    }
   });
 
   it("managed payments sets the flag and omits parameters Stripe forbids with it", () => {
@@ -96,6 +112,33 @@ describe("POST /api/billing/checkout preconditions", () => {
       successUrl: "https://euphoria.test/account?checkout=success&session_id={CHECKOUT_SESSION_ID}",
     });
     expect(h.repo.analytics.some((e) => e.event === "checkout_start")).toBe(true);
+  });
+
+  it("charges the monthly price by default and the yearly one when asked", async () => {
+    h = harness({ STRIPE_PRICE_ID_YEARLY: "price_456" });
+    verify(h);
+    await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+    await h.call("POST", "/api/billing/checkout", { token: tok(USER), body: { plan: "monthly" } });
+    await h.call("POST", "/api/billing/checkout", { token: tok(USER), body: { plan: "yearly" } });
+    expect(h.billing.sessions.map((s) => s.priceId)).toEqual(["price_123", "price_123", "price_456"]);
+  });
+
+  it("refuses the yearly plan until its price is configured, and unknown plans", async () => {
+    verify(h);
+    let res = await h.call("POST", "/api/billing/checkout", { token: tok(USER), body: { plan: "yearly" } });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "plan_unavailable" });
+    res = await h.call("POST", "/api/billing/checkout", { token: tok(USER), body: { plan: "weekly" } });
+    expect(await res.json()).toMatchObject({ error: "invalid_plan" });
+    expect(h.billing.sessions).toHaveLength(0);
+  });
+
+  it("tells the site which plans are on sale", async () => {
+    const monthly: any = await (await h.call("GET", "/api/me", { token: tok(USER) })).json();
+    expect(monthly.billing.plans).toEqual(["monthly"]);
+    const both = harness({ STRIPE_PRICE_ID_YEARLY: "price_456" });
+    const me: any = await (await both.call("GET", "/api/me", { token: tok(USER) })).json();
+    expect(me.billing.plans).toEqual(["monthly", "yearly"]);
   });
 
   it("accounts without an email cannot start checkout", async () => {
@@ -176,6 +219,7 @@ describe("webhook pipeline", () => {
     h.billing.subs.set("sub_1", fakeSubscription());
     h.billing.nextEvent = event("checkout.session.completed", {
       id: "cs_1", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: USER, metadata: {},
+      payment_status: "paid",
     });
     expect((await processWebhook(deps(), "{}", "valid")).status).toBe(200);
     expect(h.repo.customers).toContainEqual({ user_id: USER, livemode: false, customer: "cus_1" });
@@ -186,6 +230,31 @@ describe("webhook pipeline", () => {
     const again = await processWebhook(deps(), "{}", "valid");
     expect(again.body).toMatchObject({ duplicate: true });
     expect(h.repo.subscriptions.size).toBe(0); // not re-applied
+  });
+
+  it("a delayed payment links and syncs at once but counts as a sale only when it succeeds", async () => {
+    const session = {
+      id: "cs_1", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: USER,
+      payment_status: "unpaid",
+    };
+    h.billing.subs.set("sub_1", fakeSubscription({ status: "incomplete" }));
+    h.billing.nextEvent = event("checkout.session.completed", session);
+    expect((await processWebhook(deps(), "{}", "valid")).status).toBe(200);
+    expect(h.repo.customers).toContainEqual({ user_id: USER, livemode: false, customer: "cus_1" });
+    expect(h.repo.subscriptions.get("sub_1")?.status).toBe("incomplete");
+    expect(h.repo.analytics.some((e) => e.event === "subscribe_success")).toBe(false);
+
+    h.billing.subs.set("sub_1", fakeSubscription({ status: "incomplete_expired" }));
+    h.billing.nextEvent = event("checkout.session.async_payment_failed", session);
+    expect((await processWebhook(deps(), "{}", "valid")).status).toBe(200);
+    expect(h.repo.subscriptions.get("sub_1")?.status).toBe("incomplete_expired");
+    expect(h.repo.analytics.some((e) => e.event === "subscribe_success")).toBe(false);
+
+    h.billing.subs.set("sub_1", fakeSubscription({ status: "active" }));
+    h.billing.nextEvent = event("checkout.session.async_payment_succeeded", { ...session, payment_status: "paid" });
+    expect((await processWebhook(deps(), "{}", "valid")).status).toBe(200);
+    expect(h.repo.subscriptions.get("sub_1")?.status).toBe("active");
+    expect(h.repo.analytics.filter((e) => e.event === "subscribe_success")).toHaveLength(1);
   });
 
   it("refuses a checkout that names a different user than the customer's owner", async () => {

@@ -38,7 +38,7 @@ import {
   subscriptionView,
   withoutParams,
 } from "./accountLogic";
-import { SendVerificationButton, checkoutFailure, openBillingPortal, startCheckout } from "./components";
+import { SendVerificationButton, checkoutFailure, openBillingPortal } from "./components";
 
 export function AccountHome() {
   usePageTitle("Your account");
@@ -351,22 +351,9 @@ function DisplayNameForm({
 function SubscriptionPanel({ me, premiumName }: { me: Me; premiumName: string }) {
   const { refreshMe } = useAuth();
   const view = subscriptionView(me.premium, formatDate);
-  const [busy, setBusy] = useState<null | "checkout" | "portal" | "refresh">(null);
+  const [busy, setBusy] = useState<null | "portal" | "refresh">(null);
   const [message, setMessage] = useState<{ kind: "error" | "info" | "success"; text: string } | null>(null);
   const testHint = showTestModeHint(me.billing.livemode, typeof window === "undefined" ? "" : window.location.hostname);
-
-  async function subscribe(): Promise<void> {
-    setBusy("checkout");
-    setMessage(null);
-    try {
-      await startCheckout();
-    } catch (e) {
-      const f = checkoutFailure(e);
-      setMessage({ kind: "error", text: f.message });
-      if (f.code === "email_not_verified" || f.code === "already_subscribed") void refreshMe();
-      setBusy(null);
-    }
-  }
 
   async function portal(): Promise<void> {
     setBusy("portal");
@@ -425,9 +412,9 @@ function SubscriptionPanel({ me, premiumName }: { me: Me; premiumName: string })
 
       <div className="pf-actions acct-gap">
         {view.canSubscribe && me.billing.checkoutEnabled && me.emailVerified ? (
-          <button type="button" className="eu-btn eu-btn--purple" onClick={() => void subscribe()} disabled={busy !== null}>
-            {busy === "checkout" ? "Opening checkout…" : `Subscribe to ${premiumName}`}
-          </button>
+          <Link to="/premium" className="eu-btn eu-btn--purple">
+            Subscribe to {premiumName}
+          </Link>
         ) : null}
         {me.billing.hasCustomer ? (
           <button type="button" className="eu-btn eu-btn--blue eu-btn--sm" onClick={() => void portal()} disabled={busy !== null}>

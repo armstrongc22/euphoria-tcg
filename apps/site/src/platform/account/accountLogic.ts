@@ -252,14 +252,14 @@ export function subscriptionView(premium: Me["premium"], fmt: (iso: string | nul
         ? {
             kind: "trialing",
             title: "Trial",
-            detail: end ? `Your trial runs until ${end}, then renews monthly.` : "Your trial is active.",
+            detail: end ? `Your trial runs until ${end}, then renews automatically.` : "Your trial is active.",
             tone: "success",
             canSubscribe: false,
           }
         : {
             kind: "active",
             title: "Active",
-            detail: end ? `Renews on ${end}.` : "Renews monthly.",
+            detail: end ? `Renews on ${end}.` : "Renews automatically.",
             tone: "success",
             canSubscribe: false,
           };
@@ -361,6 +361,8 @@ export function checkoutErrorMessage(code: string, fallback: string): string {
     case "premium_disabled":
     case "not_configured":
       return "Subscriptions aren't open yet. Join the Founder List to hear when they are.";
+    case "plan_unavailable":
+      return "That plan isn't available right now. Please choose another.";
     case "rate_limited":
       return "Too many attempts. Please wait a minute and try again.";
     case "unauthorized":

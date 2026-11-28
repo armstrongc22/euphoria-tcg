@@ -8,9 +8,30 @@
 import Stripe from "stripe";
 import type { StripeConfig } from "../config";
 
+export type Plan = "monthly" | "yearly";
+
+/** The plans this deployment sells: monthly always, yearly once its price is configured. */
+export function offeredPlans(cfg: StripeConfig): Plan[] {
+  return cfg.yearlyPriceId ? ["monthly", "yearly"] : ["monthly"];
+}
+
+/** The Stripe Price for a plan, or null when the plan isn't offered. */
+export function priceForPlan(cfg: StripeConfig, plan: Plan): string | null {
+  return plan === "monthly" ? cfg.priceId : cfg.yearlyPriceId;
+}
+
+/**
+ * Tags every Checkout Session from this integration so the Dashboard can
+ * separate it from other flows (API 2026-03-25.dahlia and later). Stripe asks
+ * for a fixed label ending in 8 random letters; keep it stable.
+ */
+export const CHECKOUT_INTEGRATION_ID = "euphoria_premium_hosted_cuhuexdl";
+
 export interface CheckoutRequest {
   customerId: string;
   userId: string;
+  /** The Stripe Price chosen by the reader (resolved by the route from the plan). */
+  priceId: string;
   successUrl: string;
   cancelUrl: string;
 }
@@ -34,12 +55,13 @@ export function buildCheckoutParams(cfg: StripeConfig, req: CheckoutRequest): St
     mode: "subscription",
     customer: req.customerId,
     client_reference_id: req.userId,
-    line_items: [{ price: cfg.priceId, quantity: 1 }],
+    line_items: [{ price: req.priceId, quantity: 1 }],
     metadata: { user_id: req.userId },
     subscription_data: { metadata: { user_id: req.userId } },
     allow_promotion_codes: true,
     success_url: req.successUrl,
     cancel_url: req.cancelUrl,
+    integration_identifier: CHECKOUT_INTEGRATION_ID,
   };
   if (cfg.taxMode === "stripe_tax") {
     // Stripe calculates + collects; registrations/filing remain the merchant's.

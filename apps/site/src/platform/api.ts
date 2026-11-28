@@ -7,7 +7,7 @@
  * control by the browser beyond display.
  */
 import { getSupabaseClient } from "@euphoria/core/supabase-client";
-import type { Manifest, MediaAsset, Me } from "./types";
+import type { Manifest, MediaAsset, Me, Plan } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -104,7 +104,8 @@ export const api = {
       body: { token },
       auth: false,
     }),
-  checkout: () => apiFetch<{ url: string }>("/api/billing/checkout", { method: "POST" }),
+  checkout: (plan: Plan = "monthly") =>
+    apiFetch<{ url: string }>("/api/billing/checkout", { method: "POST", body: { plan } }),
   portal: () => apiFetch<{ url: string }>("/api/billing/portal", { method: "POST" }),
   syncBilling: () =>
     apiFetch<{ synced: boolean; premium: { active: boolean } }>("/api/billing/sync", { method: "POST" }),

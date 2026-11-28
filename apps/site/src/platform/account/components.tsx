@@ -6,6 +6,7 @@ import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react
 import { api, ApiError, errorMessage } from "../api";
 import { useAuth } from "../auth";
 import { track } from "../track";
+import type { Plan } from "../types";
 import { apiErrorCode, checkoutErrorMessage, safeHttpsUrl } from "./accountLogic";
 import "./account.css";
 
@@ -107,10 +108,10 @@ function leaveTo(url: string): void {
   window.location.assign(safe);
 }
 
-/** Starts Stripe Checkout. Throws ApiError (email_not_verified, already_subscribed, …). */
-export async function startCheckout(): Promise<void> {
+/** Starts Stripe Checkout for a plan. Throws ApiError (email_not_verified, already_subscribed, …). */
+export async function startCheckout(plan: Plan = "monthly"): Promise<void> {
   track("cta_click", { cta: "subscribe" });
-  const { url } = await api.checkout();
+  const { url } = await api.checkout(plan);
   leaveTo(url);
 }
 
