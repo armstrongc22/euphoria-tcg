@@ -5,6 +5,22 @@ workflows, client code). **No remote database was queried or changed**, and no c
 Supabase dashboard can show is marked *needs confirming* and is covered by the read-only
 [`supabase/verify/manga_preflight.sql`](../supabase/verify/manga_preflight.sql).
 
+**Status, 2026-11-29:**
+- **The owner approved this architecture.** `auth.users` is the shared identity across every vertical. Each product
+  keeps its own tables. Billing and entitlements are shared.
+- **The preflight ran on production and passed:**
+  - no `STOP` rows and no trigger on `auth.users`;
+  - RLS on for all nine TCG and site tables;
+  - migration history present;
+  - manga not applied yet.
+- **Its fingerprints show four TCG tables differ from their documentation** (`production-schema.md`).
+
+Follow-ups:
+- the schema: [`production-schema.md`](production-schema.md);
+- backup and recovery: [`backup-recovery.md`](backup-recovery.md);
+- staging, separate credentials and the production guards: [`staging.md`](staging.md);
+- the service key and the TCG reward issue: [`security-roadmap.md`](security-roadmap.md).
+
 ## Summary
 
 - There is **one Supabase project**. The repo calls it "the beta project", but it is **production**:
@@ -20,9 +36,8 @@ Supabase dashboard can show is marked *needs confirming* and is covered by the r
 - **One real risk:** objects made by hand in the dashboard aren't in the repo. A same-named table would be kept
   silently, and a same-named function (for example `is_admin`) replaced silently. The preflight script finds these
   before anything is applied.
-- **Staging:** testing must not happen on production. A second project may already exist: the disposable
-  "feedback-preview" project the verification workflows were built for. On the Free plan (2 active projects) it
-  should be **reused, not joined by a third**.
+- **Staging:** testing must not happen on production. The old feedback-preview project is inactive and set aside
+  (owner, 2026-11-29), so staging is a new free project in its own organisation (`staging.md`).
 
 ## Findings
 
@@ -171,42 +186,24 @@ Tested in `packages/core/test/unified-account.test.ts`:
 
 ## Staging
 
-- **Never test on the production project.** Test sign-ups become real accounts, admin rows and sandbox Stripe rows
-  would mix with live data, and TCG players share it.
-- **Is a new free project necessary? Probably not.**
-  - Supabase Free allows 2 active free projects.
-  - If the feedback-preview project still exists, production plus preview already fill both slots. Reuse the
-    preview project as the manga staging project: it was created as disposable and non-production.
-  - If it doesn't exist, create one free project (`docs/staging.md`, option b), or use local Supabase (option a),
-    which takes no slot.
+- **Never test on the production project.** Test sign-ups would become real accounts, admin rows and sandbox
+  Stripe rows would mix with live data, and TCG players share the project.
+- **A new free project, in its own organisation** (`staging.md`, option b), or local Supabase (option a), which
+  takes no slot. The inactive feedback-preview project is set aside. Supabase Free counts active projects (2), so
+  production plus staging fit.
 - **January cost trap:** a staging project in the same organisation as production becomes billable compute (about
-  $10/month) once that organisation moves to Pro. Before the upgrade, transfer it to a separate free organisation.
-- **Staging needs the TCG schema too,** for cross-product tests. In the staging SQL editor, run in order:
-  1. the `profiles` block below;
-  2. the five SQL blocks in `apps/web/README.md`;
-  3. the `interest_signups` block in `apps/site/README.md`;
-  4. the four files in `supabase/migrations/`, oldest first;
-  5. `supabase/verify/manga_preflight.sql`.
+  $10/month) once that organisation moves to Pro. Hence the separate free organisation.
+- **Staging needs the TCG schema too,** for cross-product tests. In the staging SQL editor, in order:
+  1. `supabase/staging/tcg_baseline.sql` (the hand-made tables; it refuses any project that already has them or has
+     accounts);
+  2. the four files in `supabase/migrations/`, oldest first;
+  3. synthetic data: `node scripts/staging/seed-synthetic.mjs --apply`.
 
-  This is the same order the local test uses.
-
-```sql
--- profiles, as documented in apps/web/README.md (columns) with its own-row policies
-create table if not exists public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
-  email text,
-  selected_faction text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz
-);
-alter table public.profiles enable row level security;
-drop policy if exists "profiles_select_own" on public.profiles;
-create policy "profiles_select_own" on public.profiles for select using (auth.uid() = id);
-drop policy if exists "profiles_insert_own" on public.profiles;
-create policy "profiles_insert_own" on public.profiles for insert with check (auth.uid() = id);
-drop policy if exists "profiles_update_own" on public.profiles;
-create policy "profiles_update_own" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
-```
+  The local test uses the same order. The most faithful alternative, once a backup exists, is a schema-only restore
+  of production (`backup-recovery.md`, "Rehearsal"). Either way, staging's preflight fingerprints must equal
+  production's.
+- **Separate credentials, synthetic data, and guards** that stop development and staging from reaching production:
+  `staging.md`.
 
 - **Testing single sign-on** needs one origin. Build the site and the beta into one folder (`npm run site:build`,
   then `VITE_BASE=/beta/ WEB_OUT_DIR=apps/site/dist/beta npm run web:build`) and serve that folder, for example with
@@ -214,19 +211,14 @@ create policy "profiles_update_own" on public.profiles for update using (auth.ui
 
 ## Before anything touches the remote database (owner)
 
-1. **Projects and organisations** (Supabase dashboard). Note which project is production (the URL in the GitHub
-   variable `VITE_SUPABASE_URL`), whether the feedback-preview project still exists, and which organisation each one
-   is in. Project names are enough; no keys.
-2. **Run the preflight on production.** Paste `supabase/verify/manga_preflight.sql` into the production SQL editor
-   (it is read-only) and save the output. It contains object names and two counts, no keys or personal data.
-   Expected:
-   - no `STOP` rows;
-   - `RLS on` for every TCG table;
-   - step 7 "not applied yet".
-
-   Any `STOP` row means the migration needs adjusting before the merge.
-3. **Choose staging:** reuse the preview project, create a free one, or allow local Supabase. Then set it up as
-   above.
-4. **At launch,** follow `JANUARY_LAUNCH_CHECKLIST.md` §6. It includes running the preflight again after the merge:
-   the TCG fingerprint rows must match the saved output.
-5. **Before the Pro upgrade,** move any staging or preview project out of the production organisation.
+1. **Projects and organisations** (Supabase dashboard): the owner is confirming which exist. Names only, no keys.
+2. ~~Run the preflight on production.~~ **Done 2026-11-29: passed.** Keep that CSV as the "before" baseline. It is
+   git-ignored in `supabase/verify/`.
+3. **Run `supabase/verify/schema_capture.sql` on production** (read-only) and save the CSV
+   (`production-schema.md`).
+4. **Take a backup now.** Free has none (`backup-recovery.md`).
+5. **Staging:** a free project in its own organisation (`staging.md`, steps 1 to 10).
+6. **At launch,** follow `JANUARY_LAUNCH_CHECKLIST.md` §6. It includes the backup, the capture and running the
+   preflight again after the merge: the TCG fingerprint rows must match the saved output.
+7. **Service key hardening** (`security-roadmap.md`, SR-2): approve or decline the proposed read-only grants for
+   `service_role` on TCG tables. Staging first.

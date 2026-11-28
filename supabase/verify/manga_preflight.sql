@@ -20,7 +20,16 @@
 --
 -- The two name lists below must match the migration exactly. A test
 -- (packages/core/test/unified-account.test.ts) fails if they drift.
+--
+-- Read-only is enforced, not just promised: the first statement makes the rest
+-- of this script one read-only transaction, so Postgres itself rejects any write
+-- (error 25006). Step 0 reports it: expect "on". The SQL Editor sends the file
+-- as one script, which is one transaction. psql sends statements one by one, so
+-- there add --single-transaction (without it step 0 says "off", verdict CHECK):
+--   psql "<connection>" --single-transaction -v ON_ERROR_STOP=1 -f supabase/verify/manga_preflight.sql
 -- ============================================================================
+set transaction read only;
+
 with
 manga_relations(name) as (values
   -- tables
@@ -51,6 +60,11 @@ tcg_tables(name) as (values
   ('feedback_reports'), ('pvp_rooms'), ('pvp_matches'), ('interest_signups')
 ),
 checks(step, kind, object, detail, verdict) as (
+  -- 0. This script ran inside a read-only transaction.
+  select 0, 'read-only transaction', 'transaction_read_only',
+         current_setting('transaction_read_only'),
+         case when current_setting('transaction_read_only') = 'on' then 'info' else 'CHECK' end
+  union all
   -- 1. Manga relation names already taken in public.
   select 1, 'name already used', c.relname::text,
          case c.relkind when 'r' then 'table' when 'p' then 'table' when 'v' then 'view'

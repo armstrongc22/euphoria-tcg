@@ -36,6 +36,13 @@
   "vars": {
     "ENVIRONMENT": "development",
     "PUBLIC_SITE_URL": "http://localhost:5173",
+    // Production guard (src/target.ts). Outside production the Worker reaches a
+    // hosted Supabase project only if it is SUPABASE_PROJECT_REF and differs
+    // from PRODUCTION_SUPABASE_PROJECT_REF; otherwise Supabase stays off (503).
+    // Refs are not secrets. Set both in apps/edge/.dev.vars. A local Supabase
+    // (http://127.0.0.1:54321) needs neither.
+    "SUPABASE_PROJECT_REF": "",
+    "PRODUCTION_SUPABASE_PROJECT_REF": "",
     "STRIPE_MODE": "test",
     // The planned production architecture (Stripe as merchant of record). The
     // sandbox accepts it; live use needs Stripe's approval. stripe_tax is the
@@ -73,6 +80,10 @@
         "ENVIRONMENT": "staging",
         // Set to the staging workers.dev URL once it exists.
         "PUBLIC_SITE_URL": "",
+        // The staging project's ref, and production's (so staging can prove it
+        // is not production). Both empty = Supabase stays off (fail closed).
+        "SUPABASE_PROJECT_REF": "",
+        "PRODUCTION_SUPABASE_PROJECT_REF": "",
         "STRIPE_MODE": "test",
         "STRIPE_TAX_MODE": "managed_payments",
         "STRIPE_PROMOTION_CODES": "off",

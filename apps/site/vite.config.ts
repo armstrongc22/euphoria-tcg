@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { supabaseDevGuard } from "../../scripts/lib/supabase-dev-guard";
 
 const here = path.dirname(fileURLToPath(import.meta.url)); // apps/site
 const repoRoot = path.resolve(here, "..", "..");
@@ -75,7 +76,8 @@ const edgeProxy = {
 export default defineConfig({
   base,
   root: here,
-  plugins: [react(), rootPublicAssets(path.join(repoRoot, "public"))],
+  // The dev server refuses the production Supabase project (scripts/lib/supabase-dev-guard.ts).
+  plugins: [supabaseDevGuard(), react(), rootPublicAssets(path.join(repoRoot, "public"))],
   publicDir: path.join(repoRoot, "assets", "cards"),
   server: { fs: { allow: [repoRoot] }, proxy: edgeProxy },
   preview: { proxy: edgeProxy },

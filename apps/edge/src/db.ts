@@ -12,6 +12,7 @@
  * packages/core/test/manga-platform.rls.test.ts.
  */
 import type { SupabaseConfig } from "./config";
+import { serviceKeyHeaders } from "./target";
 
 export interface ManifestPageSource {
   id: string;
@@ -215,6 +216,35 @@ export interface Repo {
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
 
+/**
+ * Everything the Worker may reach through PostgREST with the service key, and
+ * nothing else. The key bypasses RLS, so this list is what stands between a bug
+ * (or a crafted request) and the TCG tables, which the Worker never needs.
+ * apps/edge/test/db-scope.test.ts checks it against this file and the manga
+ * migration: every name must be a manga object, never a TCG or site table.
+ */
+export const WORKER_TABLES: ReadonlySet<string> = new Set([
+  "analytics_events", "billing_customers", "billing_disputes", "billing_invoices", "billing_refunds",
+  "email_verification_tokens", "media_assets", "reader_accounts", "site_settings", "subscriptions",
+]);
+export const WORKER_RPCS: ReadonlySet<string> = new Set([
+  "active_access_grant", "consume_email_verification", "has_premium_access", "is_admin",
+  "manga_manifest_source", "media_public_asset", "stripe_event_begin", "stripe_event_finish",
+]);
+
+/** Throws unless `path` names an allow-listed table or function. */
+export function assertWorkerScope(path: string): void {
+  const rpc = /^rpc\/([a-z_0-9]+)(?:[?#]|$)/.exec(path);
+  const table = rpc ? null : /^([a-z_0-9]+)(?:[?#]|$)/.exec(path);
+  const ok = rpc ? WORKER_RPCS.has(rpc[1]!) : table ? WORKER_TABLES.has(table[1]!) : false;
+  if (!ok) throw new DbError(403, "worker_scope", "outside the Worker's database scope");
+}
+
+/** Request headers: the caller's own session, or the service key (target.ts). */
+export function postgrestHeaders(cfg: Pick<SupabaseConfig, "anonKey" | "serviceRoleKey">, userJwt?: string): Record<string, string> {
+  return userJwt ? { apikey: cfg.anonKey, Authorization: `Bearer ${userJwt}` } : serviceKeyHeaders(cfg.serviceRoleKey);
+}
+
 /** Minimal PostgREST client over fetch (works in Workers and Node). */
 export class PostgrestClient {
   constructor(
@@ -228,9 +258,9 @@ export class PostgrestClient {
     body?: unknown,
     opts: { userJwt?: string; prefer?: string } = {},
   ): Promise<T> {
+    assertWorkerScope(path);
     const headers: Record<string, string> = {
-      apikey: opts.userJwt ? this.cfg.anonKey : this.cfg.serviceRoleKey,
-      Authorization: `Bearer ${opts.userJwt ?? this.cfg.serviceRoleKey}`,
+      ...postgrestHeaders(this.cfg, opts.userJwt),
       Accept: "application/json",
     };
     if (body !== undefined) headers["Content-Type"] = "application/json";

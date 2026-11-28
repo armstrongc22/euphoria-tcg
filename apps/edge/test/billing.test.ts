@@ -119,8 +119,14 @@ describe("checkout parameters per tax mode", () => {
   it("managed payments sets the flag and omits parameters Stripe forbids with it", () => {
     const p = buildCheckoutParams({ ...base, taxMode: "managed_payments" }, req);
     expect(p.managed_payments).toEqual({ enabled: true });
-    for (const k of ["automatic_tax", "customer_update", "tax_id_collection", "payment_method_types", "invoice_creation", "adaptive_pricing"]) {
+    // Stripe's full "remove unsupported parameters" list for subscriptions
+    // (docs.stripe.com/payments/managed-payments/update-checkout, read 2026-11-29).
+    for (const k of ["adaptive_pricing", "automatic_tax", "tax_id_collection", "payment_method_configuration",
+      "payment_method_types", "customer_update", "shipping_address_collection", "shipping_options", "invoice_creation"]) {
       expect(p).not.toHaveProperty(k);
+    }
+    for (const k of ["default_tax_rates", "application_fee_percent", "on_behalf_of", "transfer_data", "invoice_settings"]) {
+      expect(p.subscription_data ?? {}).not.toHaveProperty(k);
     }
   });
 

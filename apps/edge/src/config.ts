@@ -10,6 +10,8 @@
  * are missing, so a deploy without (say) Stripe keys can never half-work.
  */
 
+import { checkSupabaseTarget, legacyKeyClaims } from "./target";
+
 /** Raw bindings + vars + secrets as Cloudflare hands them to the Worker. */
 export interface Env {
   // Bindings
@@ -21,6 +23,10 @@ export interface Env {
   PUBLIC_SITE_URL?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
+  /** The project SUPABASE_URL must point at (a ref, not a secret). See target.ts. */
+  SUPABASE_PROJECT_REF?: string;
+  /** The production project's ref: outside production, SUPABASE_URL must differ from it. */
+  PRODUCTION_SUPABASE_PROJECT_REF?: string;
   STRIPE_MODE?: string;
   STRIPE_PRICE_ID?: string;
   STRIPE_PRICE_ID_YEARLY?: string;
@@ -79,6 +85,8 @@ export interface Config {
   siteUrl: string;
   supportEmail: string | null;
   supabase: SupabaseConfig | null;
+  /** Explains why supabase is null although SUPABASE_URL is set (never secrets). */
+  supabaseProblem: string | null;
   stripe: StripeConfig | null;
   /** Explains why stripe is null (shown in /api/health, never secrets). */
   stripeProblem: string | null;
@@ -122,8 +130,29 @@ export function loadConfig(env: Env): Config {
   const supabaseUrl = clean(env.SUPABASE_URL)?.replace(/\/+$/, "") ?? null;
   const anonKey = clean(env.SUPABASE_ANON_KEY);
   const serviceRoleKey = clean(env.SUPABASE_SERVICE_ROLE_KEY);
+  // Fail closed: development and staging may only reach a declared project that
+  // is provably not production (target.ts), and a secret key never sits in the
+  // SUPABASE_ANON_KEY var (vars are visible in the Cloudflare dashboard).
+  let supabaseProblem: string | null = null;
+  if (supabaseUrl && anonKey && serviceRoleKey) {
+    const target = checkSupabaseTarget({
+      environment,
+      url: supabaseUrl,
+      keys: [anonKey, serviceRoleKey],
+      declaredRef: env.SUPABASE_PROJECT_REF,
+      productionRef: env.PRODUCTION_SUPABASE_PROJECT_REF,
+    });
+    if (!target.ok) supabaseProblem = target.problem;
+    else if (/^sb_secret_/.test(anonKey) || legacyKeyClaims(anonKey)?.role === "service_role") {
+      supabaseProblem = "SUPABASE_ANON_KEY holds a secret key: use the anon or publishable key there";
+    } else if (/^sb_publishable_/.test(serviceRoleKey) || legacyKeyClaims(serviceRoleKey)?.role === "anon") {
+      supabaseProblem = "SUPABASE_SERVICE_ROLE_KEY holds a public key: use the service_role or a secret key";
+    }
+  } else if (supabaseUrl) {
+    supabaseProblem = "SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are required";
+  }
   const supabase: SupabaseConfig | null =
-    supabaseUrl && anonKey && serviceRoleKey
+    supabaseUrl && anonKey && serviceRoleKey && supabaseProblem === null
       ? { url: supabaseUrl, anonKey, serviceRoleKey, jwtSecret: clean(env.SUPABASE_JWT_SECRET) }
       : null;
 
@@ -209,6 +238,7 @@ export function loadConfig(env: Env): Config {
     siteUrl,
     supportEmail: clean(env.SUPPORT_EMAIL),
     supabase,
+    supabaseProblem,
     stripe,
     stripeProblem,
     email,
@@ -223,6 +253,7 @@ export function describeConfig(cfg: Config, hasMediaBucket: boolean): Record<str
   return {
     environment: cfg.environment,
     supabase: cfg.supabase !== null,
+    ...(cfg.supabaseProblem ? { supabaseProblem: cfg.supabaseProblem } : {}),
     stripe: cfg.stripe === null
       ? { configured: false, problem: cfg.stripeProblem }
       : {

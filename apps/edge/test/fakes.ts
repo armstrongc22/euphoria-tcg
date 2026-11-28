@@ -215,6 +215,8 @@ export const TEST_ENV: Env = {
   ENVIRONMENT: "development",
   PUBLIC_SITE_URL: "https://euphoria.test",
   SUPABASE_URL: "https://proj.supabase.co",
+  SUPABASE_PROJECT_REF: "proj",
+  PRODUCTION_SUPABASE_PROJECT_REF: "prodref",
   SUPABASE_ANON_KEY: "anon",
   SUPABASE_SERVICE_ROLE_KEY: "service",
   STRIPE_MODE: "test",

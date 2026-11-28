@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import { supabaseDevGuard } from "../../scripts/lib/supabase-dev-guard";
 
 const here = path.dirname(fileURLToPath(import.meta.url)); // apps/web
 const repoRoot = path.resolve(here, "..", "..");
@@ -32,6 +33,9 @@ const buildStamp =
 export default defineConfig({
   base,
   root: here,
+  // The dev server refuses the production Supabase project unless asked for
+  // explicitly; builds are unchanged (scripts/lib/supabase-dev-guard.ts).
+  plugins: [supabaseDevGuard()],
   publicDir: path.join(repoRoot, "assets", "cards"),
   server: { fs: { allow: [repoRoot] } },
   build: { outDir, emptyOutDir: true },

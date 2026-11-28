@@ -111,6 +111,61 @@ Payments made: US test card paid; declined card refused; China and Russia refuse
   confirm it through the API.
 - All test subscriptions were cancelled afterwards.
 
+## Live activation: confirming it without a payment or a key
+
+**The sandbox proves nothing about live.** The sandbox is a separate Stripe account
+("Euphoria Universe sandbox"). The evidence above shows that **the integration** is right. It doesn't show that the
+**live account** is activated and eligible. Stripe's docs (read 2026-11-29) describe no status field in the API and
+don't name the statuses of the settings page. They only say that access follows "an eligibility review that
+considers factors such as business type and geography". So live activation is confirmed in three layers. The first
+two create nothing, and none needs a key in a file or a chat.
+
+**1. Dashboard checks.** Live mode (sandbox switched off), read-only, about 10 minutes:
+1. **Settings → Managed Payments** (`dashboard.stripe.com/settings/managed-payments`): note the exact wording the
+   page shows (active, in review, action required, or anything else) and the date. Send Claude that wording; no
+   screenshot of account details is needed.
+2. **Home page:** no "action required" or "activate payments" banner. Account details and payouts must be complete
+   before live charges work.
+3. **Settings → Business:**
+   - the business address is in the US (a supported location);
+   - a **support email** is set (Stripe uses it for escalations, and may refund on its own if a product question
+     goes unanswered for 48 hours);
+   - the account is a direct account, **not** a Connect platform or a platform-controlled account. Managed Payments
+     supports direct integrations only.
+4. **Product catalogue → EUPHORIA Premium** (live, once created, §7.1): the tax code must be one labelled **"Eligible
+   for Managed Payments"** in the tax code dropdown. That label is the only per-item eligibility indicator Stripe
+   documents. The prices are $4.99 a month and $49.99 a year, with tax behaviour **exclusive**.
+5. **Payment methods:** under Managed Payments they're set by Stripe. Changes go through Stripe Support, and Klarna
+   and Afterpay are off by default.
+
+**2. Written confirmation from Stripe.** Dashboard → Help → Contact support: *"Please confirm that Managed Payments is
+active for live charges on this account, for a browser-only digital manga subscription (tax code ____), and that no
+review or action is pending."* Add the questions in "Questions for Stripe Support" below. Keep the reply: it is the
+evidence the docs can't provide.
+
+**3. Optional, the strongest proof with no money involved.** This needs the live product and prices (§7.1). In live
+mode, open **Workbench → Shell**. It runs in your own Dashboard session, so no key is copied anywhere. Create one
+Checkout Session, don't open its link, and expire it at once:
+
+```
+stripe post /v1/checkout/sessions --stripe-version 2026-11-18.endive -d mode=subscription -d "line_items[0][price]=<live monthly price id>" -d "line_items[0][quantity]=1" -d "managed_payments[enabled]=true" -d success_url=https://euphoriauniverse.com/ -d cancel_url=https://euphoriauniverse.com/
+stripe post /v1/checkout/sessions/<the cs_live_… id it returned>/expire
+```
+
+- A returned `cs_live_…` session means Stripe accepts Managed Payments sessions on the live account.
+- An error that mentions Managed Payments means it is not active yet. Copy the message.
+- This creates an unpaid session object: no charge, no customer, no invoice. Expiring it closes it.
+- Skip this step if you'd rather create no live objects at all; 1 and 2 are enough until launch.
+- If Workbench rejects `--stripe-version`, use **Workbench → API Explorer** with the same fields. The API version
+  matters, because `managed_payments` needs 2025-03-31.basil or later.
+
+**4. At launch:** the first real invoice must show `issuer: stripe` and tax liability "Managed Payments", the same
+fields as the sandbox check (`JANUARY_LAUNCH_CHECKLIST.md` §8).
+
+The integration already follows Stripe's live rules. Its Managed Payments sessions send none of the parameters
+Stripe says to remove (`apps/edge/test/billing.test.ts` checks the full list), and it pins an API version recent
+enough for `managed_payments` and `integration_identifier`.
+
 ## Owner decision: INR and BRL prices (not done)
 
 Adding `currency_options[inr]` and `currency_options[brl]` to both prices is the only way to offer UPI and Pix. It

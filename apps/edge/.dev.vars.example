@@ -1,9 +1,19 @@
 # Local secrets for `npm run edge:dev`. Copy to apps/edge/.dev.vars (git-ignored)
-# and fill in. NEVER put production or live-mode values here.
+# and fill in. NEVER put production or live-mode values here. For the hosted
+# staging Worker, the same names go in apps/edge/.dev.vars.staging (also
+# git-ignored) and in `wrangler secret put … --env staging`; see docs/staging.md.
 #
 # ── Supabase: the FREE STAGING project (never the production project) ─────────
 # Dashboard → Project Settings → API.
 SUPABASE_URL=https://YOUR-STAGING-PROJECT.supabase.co
+# Production guard: the Worker keeps Supabase off unless SUPABASE_URL is this
+# project AND differs from production's ref. Refs are the subdomain of each
+# project's URL; they are not secrets.
+SUPABASE_PROJECT_REF=
+PRODUCTION_SUPABASE_PROJECT_REF=
+# Password for the synthetic accounts that scripts/staging/seed-synthetic.mjs
+# creates (12+ characters; staging only, never a real person's password).
+STAGING_SEED_PASSWORD=
 SUPABASE_ANON_KEY=
 # Server-only. Lives in this file and in Worker secrets, nowhere else.
 SUPABASE_SERVICE_ROLE_KEY=
