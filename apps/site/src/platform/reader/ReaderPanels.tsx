@@ -28,6 +28,22 @@ function premiumName(settings: PublicSettings): string {
 
 const pages = (n: number): string => `${n} ${n === 1 ? "page" : "pages"}`;
 
+/**
+ * Whether the end of a chapter offers Premium. The manifest's `entitled` is
+ * true on every free chapter (all of its pages are open), so it can't tell a
+ * subscriber from a first-time reader; /api/me can. Signed-in readers see the
+ * offer only once /api/me says they don't have Premium (no flash for members).
+ */
+export function offerSubscribe(
+  access: Pick<Manifest["access"], "premiumEnabled" | "reason">,
+  signedIn: boolean,
+  hasPremium: boolean | null,
+): boolean {
+  if (!access.premiumEnabled) return false;
+  if (access.reason === "subscriber" || access.reason === "admin_preview") return false;
+  return signedIn ? hasPremium === false : true;
+}
+
 /** Subscribe destination: /premium, through sign-up first when signed out. */
 export function subscribeHref(signedIn: boolean): string {
   return signedIn ? "/premium" : "/account/signup?next=/premium";
@@ -211,10 +227,13 @@ export function ChapterEnd({
   manifest,
   settings,
   signedIn,
+  hasPremium = null,
 }: {
   manifest: Manifest;
   settings: PublicSettings;
   signedIn: boolean;
+  /** useAuth().me?.premium.active; null while unknown. */
+  hasPremium?: boolean | null;
 }) {
   const { chapter, access, next } = manifest;
   const amazon = amazonUrlFor(chapter.amazonUrl, settings);
@@ -239,7 +258,7 @@ export function ChapterEnd({
 
       <h3 className="rdr-end__support-title">Support EUPHORIA</h3>
       <div className="rdr-end__support">
-        {!access.entitled && access.premiumEnabled ? (
+        {offerSubscribe(access, signedIn, hasPremium) ? (
           <Link
             to={subscribeHref(signedIn)}
             className="eu-btn eu-btn--purple eu-btn--sm"

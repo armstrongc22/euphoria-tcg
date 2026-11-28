@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { api, type BillingCheck } from "../api";
 import { loadPublicSettings } from "../settings";
 import { formatDateTime, Loading, Notice } from "../ui";
-import { charLen, isHttpsUrl, isValidEmail, moveItem } from "./adminLogic";
+import { charLen, isHttpsUrl, isValidEmail, moveItem, parseCountryCodes } from "./adminLogic";
 import { db, errorText, run } from "./adminDb";
 import { CharCount, LiveStatus, type StatusValue } from "./kit";
 
@@ -28,6 +28,7 @@ const KNOWN = [
   "premium_price_label_yearly",
   "premium_yearly_savings_label",
   "premium_benefits",
+  "premium_countries",
   "kickstarter",
   "amazon",
   "support_email",
@@ -43,6 +44,7 @@ const TITLES: Record<KnownKey, string> = {
   premium_price_label_yearly: "Annual price label",
   premium_yearly_savings_label: "Annual savings note",
   premium_benefits: "Subscription benefits",
+  premium_countries: "Where Premium is sold",
   kickstarter: "Kickstarter",
   amazon: "Amazon",
   support_email: "Support email",
@@ -111,6 +113,7 @@ export function AdminSettings() {
         hint="Shown beside the annual plan and in the FAQ. Keep it true: $49.99 a year against 12 × $4.99 = $59.88 saves $9.89, about two months. Empty hides it."
       />
       <StripePrices />
+      <CountriesSetting {...common("premium_countries")} />
       <BenefitsSetting {...common("premium_benefits")} />
       <KickstarterSetting {...common("kickstarter")} />
       <AmazonSetting {...common("amazon")} />
@@ -144,7 +147,7 @@ interface SettingProps {
   onSaved: (row: SettingRow) => void;
 }
 
-function useSaver({ settingKey, row, onSaved }: SettingProps) {
+function useSaver({ settingKey, row, onSaved }: SettingProps, isPublic = true) {
   const [status, setStatus] = useState<StatusValue>(null);
   const [busy, setBusy] = useState(false);
   const save = async (value: unknown, okText = "Saved."): Promise<boolean> => {
@@ -155,7 +158,7 @@ function useSaver({ settingKey, row, onSaved }: SettingProps) {
       const saved = await run<SettingRow>(
         row
           ? c.from("site_settings").update({ value }).eq("key", settingKey).select(SELECT).single()
-          : c.from("site_settings").insert({ key: settingKey, value, is_public: true }).select(SELECT).single(),
+          : c.from("site_settings").insert({ key: settingKey, value, is_public: isPublic }).select(SELECT).single(),
       );
       onSaved(saved);
       setStatus({ kind: "ok", text: okText });
@@ -417,6 +420,118 @@ function TextSetting(props: SettingProps & { max: number; multiline?: boolean; h
           <LiveStatus status={status} />
         </div>
       </form>
+    </SettingCard>
+  );
+}
+
+/**
+ * premium_countries (read by the Worker at checkout; not public). Free
+ * chapters are open everywhere whatever this says, and the countries Stripe
+ * refuses are refused regardless.
+ */
+const PRE_TAX_DISPLAY_OK = ["CA", "ID", "SG", "US", "ZA"];
+
+function CountriesSetting(props: SettingProps) {
+  const obj = asObject(props.row?.value);
+  const initMode = obj["mode"] === "list" || obj["mode"] === "all" ? (obj["mode"] as string) : "stripe_tax";
+  const initList = Array.isArray(obj["countries"])
+    ? (obj["countries"] as unknown[]).filter((c): c is string => typeof c === "string").join(", ")
+    : "";
+  const [mode, setMode] = useState(initMode);
+  const [list, setList] = useState(initList);
+  const [here, setHere] = useState<string | null>(null);
+  const { status, setStatus, busy, save } = useSaver(props, false);
+  const name = useId();
+  useEffect(() => {
+    setMode(initMode);
+    setList(initList);
+  }, [initMode, initList]);
+  const dirty = mode !== initMode || (mode === "list" && list !== initList);
+
+  const checkHere = () => {
+    setHere("Checking…");
+    api.premiumAvailability().then(
+      (r) =>
+        setHere(
+          `From where you are now (${r.country ?? "unknown country"}): ${r.available ? "Premium can be bought" : "not sold"}` +
+            (r.enabled ? "." : ", and checkout is switched off anyway."),
+        ),
+      (e) => setHere(`Couldn't check: ${errorText(e)}`),
+    );
+  };
+
+  const submit = () => {
+    if (mode !== "list") return void save({ mode });
+    const { codes, bad } = parseCountryCodes(list);
+    if (bad.length > 0) return setStatus({ kind: "error", text: `Not two-letter country codes: ${bad.slice(0, 5).join(", ")}` });
+    if (codes.length === 0) return setStatus({ kind: "error", text: "List at least one country, or pick another option." });
+    setList(codes.join(", "));
+    void save({ mode: "list", countries: codes });
+  };
+
+  const options = [
+    {
+      value: "stripe_tax",
+      label: "Countries where Stripe collects the tax (recommended)",
+      hint: "The 82 countries where Managed Payments calculates, collects and files the sales tax or VAT for you.",
+    },
+    {
+      value: "list",
+      label: "Only these countries",
+      hint: "Two-letter codes (US, CA, GB…). Use it to start narrower, e.g. where a pre-tax price display is allowed.",
+    },
+    {
+      value: "all",
+      label: "Everywhere Stripe allows",
+      hint: "Outside the 82, Stripe sells but the tax registration and filing would be EUPHORIA's. Ask your accountant first.",
+    },
+  ];
+
+  return (
+    <SettingCard settingKey={props.settingKey} row={props.row}>
+      <p className="pf-hint">
+        Checkout is refused elsewhere (the Premium page says so). Free chapters stay open to everyone, and the
+        countries Stripe refuses (such as Russia and Iran) are refused whatever you choose.
+      </p>
+      <fieldset className="adm-fieldset">
+        <legend className="pf-label">Sell Premium in</legend>
+        {options.map((o) => (
+          <label key={o.value} className="adm-radio">
+            <input type="radio" name={name} value={o.value} checked={mode === o.value} onChange={() => setMode(o.value)} />
+            <span>
+              {o.label}
+              <span className="pf-hint adm-block">{o.hint}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {mode === "list" ? (
+        <>
+          <textarea
+            className="pf-input"
+            rows={3}
+            value={list}
+            aria-label="Countries where Premium is sold"
+            placeholder="US, CA"
+            onChange={(e) => setList(e.target.value)}
+          />
+          <div className="pf-actions">
+            <button type="button" className="eu-btn eu-btn--plain eu-btn--sm" onClick={() => setList(PRE_TAX_DISPLAY_OK.join(", "))}>
+              Use: pre-tax price display allowed ({PRE_TAX_DISPLAY_OK.join(", ")})
+            </button>
+          </div>
+        </>
+      ) : null}
+      <div className="pf-actions">
+        <button type="button" className="eu-btn eu-btn--blue eu-btn--sm" disabled={busy || !dirty} onClick={submit}>
+          Save
+        </button>
+        <button type="button" className="eu-btn eu-btn--plain eu-btn--sm" onClick={checkHere}>
+          Check from here
+        </button>
+        <LiveStatus status={status} />
+      </div>
+      {here ? <p className="pf-hint">{here}</p> : null}
     </SettingCard>
   );
 }

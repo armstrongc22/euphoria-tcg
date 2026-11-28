@@ -436,3 +436,27 @@ describe("premium grants by email and imports", () => {
     expect(parseGrantCsv("", { requireEnd: false, now }).problems[0]?.error).toBe("The file is empty.");
   });
 });
+
+describe("parseCountryCodes (where Premium is sold)", () => {
+  it("accepts commas, spaces and lower case; reports anything that isn't a two-letter code", async () => {
+    const { parseCountryCodes } = await import("../src/platform/admin/adminLogic");
+    expect(parseCountryCodes("us, ca;sg\nZA  id us")).toEqual({ codes: ["CA", "ID", "SG", "US", "ZA"], bad: [] });
+    expect(parseCountryCodes("USA, U, gb")).toEqual({ codes: ["GB"], bad: ["USA", "U"] });
+    expect(parseCountryCodes("   ")).toEqual({ codes: [], bad: [] });
+  });
+});
+
+describe("overview arithmetic (shown, never estimated)", () => {
+  it("rates need a real denominator; money maps combine per currency", async () => {
+    const { ratePercent, moneyCombine, moneyScale } = await import("../src/platform/admin/adminLogic");
+    expect(ratePercent(1, 8)).toBe("12.5%");
+    expect(ratePercent(2, 3)).toBe("66.7%");
+    expect(ratePercent(0, 5)).toBe("0.0%");
+    expect(ratePercent(3, 0)).toBeNull(); // no subscribers at the start: churn undefined, not 0
+    expect(ratePercent(undefined, 5)).toBeNull();
+    expect(moneyCombine([{ usd: 5449 }], [{ usd: 450 }, { usd: 1000 }])).toEqual({ usd: 3999 });
+    expect(moneyCombine([{ usd: 100, eur: 50 }], [{ eur: 10 }])).toEqual({ usd: 100, eur: 40 });
+    expect(moneyCombine([undefined], [undefined])).toEqual({});
+    expect(moneyScale({ usd: 917 }, 12)).toEqual({ usd: 11004 });
+  });
+});

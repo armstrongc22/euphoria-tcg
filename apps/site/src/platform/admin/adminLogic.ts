@@ -777,3 +777,35 @@ export function metricEntries(v: unknown): Array<[string, number]> {
 export function rangeForDays(days: number, now: number = Date.now()): { from: string; to: string } {
   return { from: new Date(now - days * 86_400_000).toISOString(), to: new Date(now).toISOString() };
 }
+
+/** premium_countries list editor: two-letter codes, upper-cased, deduped, sorted. */
+export function parseCountryCodes(text: string): { codes: string[]; bad: string[] } {
+  const parts = text.split(/[\s,;]+/).map((s) => s.trim().toUpperCase()).filter((s) => s !== "");
+  const bad = parts.filter((s) => !/^[A-Z]{2}$/.test(s));
+  const codes = [...new Set(parts.filter((s) => /^[A-Z]{2}$/.test(s)))].sort();
+  return { codes, bad };
+}
+
+/** numerator / denominator as a percentage with one decimal; null when undefined (no denominator). */
+export function ratePercent(numerator: unknown, denominator: unknown): string | null {
+  const n = metricNumber(numerator);
+  const d = metricNumber(denominator);
+  if (n === null || d === null || d <= 0) return null;
+  return `${(Math.round((n / d) * 1000) / 10).toFixed(1)}%`;
+}
+
+/** Per-currency arithmetic on jsonb money maps: sum of `plus` minus each of `minus`. */
+export function moneyCombine(plus: unknown[], minus: unknown[] = []): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const m of plus) for (const [cur, v] of metricEntries(m)) out[cur] = (out[cur] ?? 0) + v;
+  for (const m of minus) for (const [cur, v] of metricEntries(m)) out[cur] = (out[cur] ?? 0) - v;
+  return out;
+}
+
+/** Money map scaled by a whole factor (ARR = MRR x 12). */
+export function moneyScale(v: unknown, factor: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [cur, n] of metricEntries(v)) out[cur] = Math.round(n * factor);
+  return out;
+}
+

@@ -881,7 +881,12 @@ function ReaderView({
         onReload={() => void refresh()}
       />
     ) : (
-      <ChapterEnd manifest={manifest} settings={settings} signedIn={signedIn} />
+      <ChapterEnd
+        manifest={manifest}
+        settings={settings}
+        signedIn={signedIn}
+        hasPremium={auth.me ? auth.me.premium.active : null}
+      />
     );
 
   let stageContent;

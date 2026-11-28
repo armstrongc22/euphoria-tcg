@@ -424,3 +424,18 @@ describe("labels and settings-driven links", () => {
     expect(amazonUrlFor("javascript:alert(1)", {})).toBeNull();
   });
 });
+
+describe("offerSubscribe (end of chapter)", () => {
+  it("offers Premium after a free chapter to everyone without it, never to members", async () => {
+    const { offerSubscribe } = await import("../src/platform/reader/ReaderPanels");
+    const free = { premiumEnabled: true, reason: "free" as const };
+    expect(offerSubscribe(free, false, null)).toBe(true); // signed out
+    expect(offerSubscribe(free, true, false)).toBe(true); // signed in, no Premium
+    expect(offerSubscribe(free, true, true)).toBe(false); // member
+    expect(offerSubscribe(free, true, null)).toBe(false); // /api/me not answered yet: no flash
+    expect(offerSubscribe({ premiumEnabled: true, reason: "subscriber" }, true, null)).toBe(false);
+    expect(offerSubscribe({ premiumEnabled: true, reason: "admin_preview" }, true, false)).toBe(false);
+    expect(offerSubscribe({ premiumEnabled: true, reason: "free_window" }, false, null)).toBe(true);
+    expect(offerSubscribe({ premiumEnabled: false, reason: "free" }, false, null)).toBe(false);
+  });
+});

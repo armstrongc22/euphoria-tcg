@@ -241,8 +241,9 @@ describe("Reader — directions and modes", () => {
     expect(links).toContainEqual(["Back to all chapters", "/manga/chapters"]);
     expect(links).toContainEqual(["Shop", "/shop"]);
     expect(links).toContainEqual(["Join the Founder List", "/manga#kickstarter"]);
-    // Entitled reader: no Subscribe CTA; no Amazon CTA without a URL.
-    expect(links.some(([t]) => t === "Subscribe")).toBe(false);
+    // A free chapter read signed out is exactly where Premium should be offered.
+    expect(links).toContainEqual(["Subscribe", "/account/signup?next=/premium"]);
+    // No Amazon CTA without a URL.
     expect(links.some(([t]) => t?.startsWith("Buy on Amazon"))).toBe(false);
     press("ArrowLeft");
     press("ArrowRight");

@@ -725,3 +725,15 @@
   letter-spacing: 0.3em;
   font-variant-numeric: tabular-nums;
 }
+
+/* premium_countries: one option per line, the hint under its label. */
+.adm-radio {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0.4rem 0;
+  cursor: pointer;
+}
+.adm-radio input {
+  margin-top: 0.25rem;
+}
