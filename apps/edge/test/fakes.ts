@@ -166,6 +166,12 @@ export class FakeBilling implements BillingProvider {
   }
   async retrieveInvoice(id: string) { return this.invoices.get(id)!; }
   async retrieveCharge(id: string) { return this.charges.get(id)!; }
+  prices = new Map<string, Stripe.Price>();
+  async retrievePrice(id: string) {
+    const p = this.prices.get(id);
+    if (!p) throw Object.assign(new Error(`No such price: ${id}`), { code: "resource_missing" });
+    return p;
+  }
   async constructEvent(_raw: string, sig: string) {
     if (sig !== "valid" || !this.nextEvent) throw new Error("bad signature");
     return this.nextEvent;
@@ -226,7 +232,7 @@ export interface Harness {
   mailer: CapturingMailer;
   signer: MediaSigner;
   clock: { now: number };
-  call(method: string, path: string, opts?: { token?: string; body?: unknown; raw?: BodyInit; headers?: Record<string, string> }): Promise<Response>;
+  call(method: string, path: string, opts?: { token?: string; body?: unknown; raw?: BodyInit; headers?: Record<string, string>; country?: string | null }): Promise<Response>;
 }
 
 export function harness(envOver: Partial<Env> = {}): Harness {
@@ -264,7 +270,11 @@ export function harness(envOver: Partial<Env> = {}): Harness {
         headers["content-type"] ??= "application/json";
       }
       const waits: Promise<unknown>[] = [];
-      const res = await app.fetch(new Request(`https://euphoria.test${path}`, { method, headers, body }), (p) => waits.push(p));
+      const req = new Request(`https://euphoria.test${path}`, { method, headers, body });
+      // Cloudflare's request.cf; the country defaults to US like most test readers.
+      const country = opts.country === undefined ? "US" : opts.country;
+      if (country !== null) Object.defineProperty(req, "cf", { value: { country } });
+      const res = await app.fetch(req, (p) => waits.push(p));
       await Promise.all(waits);
       return res;
     },

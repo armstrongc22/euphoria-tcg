@@ -8,16 +8,19 @@
  * publish_at at read time.
  */
 import type { AppDeps } from "./app";
+import { checkCatalog } from "./billing/catalog";
 import { BillingSync } from "./billing/sync";
 
 export interface CronReport {
   reconciled: number;
   failed: number;
   tokensPurged: boolean;
+  /** Problems found by the read-only catalogue check (null = not run). */
+  catalogProblems: number | null;
 }
 
 export async function runScheduled(deps: AppDeps, limit = 200): Promise<CronReport> {
-  const report: CronReport = { reconciled: 0, failed: 0, tokensPurged: false };
+  const report: CronReport = { reconciled: 0, failed: 0, tokensPurged: false, catalogProblems: null };
   const { repo, billing } = deps;
   if (!repo) return report;
   const now = deps.now().getTime();
@@ -34,6 +37,19 @@ export async function runScheduled(deps: AppDeps, limit = 200): Promise<CronRepo
         report.failed++;
         console.error(`reconcile ${id} failed`, e);
       }
+    }
+  }
+
+  if (billing && deps.cfg.stripe) {
+    try {
+      const catalog = await checkCatalog(deps.cfg.stripe, billing, {
+        monthly: await repo.getSetting<string>("premium_price_label"),
+        yearly: await repo.getSetting<string>("premium_price_label_yearly"),
+      });
+      report.catalogProblems = catalog.problems.length;
+      for (const p of catalog.problems) console.error(`Stripe catalogue: ${p}`);
+    } catch (e) {
+      console.error("Stripe catalogue check failed", e);
     }
   }
 

@@ -684,6 +684,9 @@
   padding-top: 1rem;
   border-top: 1px solid var(--c-line);
 }
+.adm-block {
+  display: block;
+}
 .adm-problems {
   margin: 0;
   padding-left: 1.2rem;

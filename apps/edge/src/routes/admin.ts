@@ -9,6 +9,7 @@
  */
 import type { RequestContext } from "../app";
 import type { AuthUser } from "../auth";
+import { checkCatalog, type CatalogReport } from "../billing/catalog";
 import type { MediaAssetRow } from "../db";
 import { DbError } from "../db";
 import { HttpError, badRequest, forbidden, isUuid, json, notConfigured, readJson } from "../http";
@@ -30,6 +31,36 @@ async function requireAdmin(ctx: RequestContext): Promise<AuthUser> {
 
 function hex(buf: ArrayBuffer): string {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+let catalogCache: { at: number; key: string; value: CatalogReport } | null = null;
+const CATALOG_TTL_MS = 5 * 60 * 1000;
+export function clearCatalogCache(): void {
+  catalogCache = null;
+}
+
+/**
+ * GET /api/admin/billing-check: the read-only Stripe catalogue check (prices,
+ * product, tax code, and whether the advertised labels match the real prices).
+ * ?fresh=1 skips the 5-minute cache, e.g. right after editing a label.
+ */
+export async function billingCheck(ctx: RequestContext): Promise<Response> {
+  await requireAdmin(ctx);
+  const billing = ctx.deps.billing;
+  const cfg = ctx.cfg.stripe;
+  if (!billing || !cfg) throw notConfigured(`Billing (${ctx.cfg.stripeProblem ?? "Stripe"})`);
+  const repo = ctx.repo();
+  const labels = {
+    monthly: await repo.getSetting<string>("premium_price_label"),
+    yearly: await repo.getSetting<string>("premium_price_label_yearly"),
+  };
+  const key = JSON.stringify([cfg.priceId, cfg.yearlyPriceId, labels]);
+  const now = ctx.nowMs();
+  const fresh = ctx.url.searchParams.get("fresh") === "1";
+  if (fresh || !catalogCache || catalogCache.key !== key || now - catalogCache.at > CATALOG_TTL_MS) {
+    catalogCache = { at: now, key, value: await checkCatalog(cfg, billing, labels) };
+  }
+  return json(catalogCache.value);
 }
 
 export async function status(ctx: RequestContext): Promise<Response> {

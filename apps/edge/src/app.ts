@@ -128,6 +128,7 @@ const ROUTES: Route[] = [
   route("HEAD", "/media/p/:assetId", manga.publicMedia),
 
   route("POST", "/api/billing/checkout", billing.checkout),
+  route("GET", "/api/premium/availability", billing.availability),
   route("POST", "/api/billing/portal", billing.portal),
   route("POST", "/api/billing/sync", billing.sync),
   route("POST", "/api/stripe/webhook", billing.webhook),
@@ -136,6 +137,7 @@ const ROUTES: Route[] = [
   route("DELETE", "/api/admin/assets/:assetId", admin.deleteAsset),
   route("POST", "/api/admin/media-urls", admin.mediaUrls),
   route("GET", "/api/admin/status", admin.status),
+  route("GET", "/api/admin/billing-check", admin.billingCheck),
 
   route("POST", "/api/events", events.ingest),
 ];

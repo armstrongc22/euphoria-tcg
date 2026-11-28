@@ -14,6 +14,7 @@
 import type Stripe from "stripe";
 import type { InvoiceRow, MoneyEventRow, Repo, SubscriptionRow } from "../db";
 import { isUuid } from "../http";
+import { countryAllowed, knownCountry, parseCountryPolicy } from "./regions";
 import type { BillingProvider } from "./provider";
 
 const iso = (unix: number | null | undefined): string | null =>
@@ -76,6 +77,8 @@ export function invoiceToRow(inv: Stripe.Invoice, userId: string | null): Invoic
     paid_at: iso(inv.status_transitions?.paid_at),
     hosted_invoice_url: inv.hosted_invoice_url ?? null,
     stripe_created_at: iso(inv.created),
+    billing_country: knownCountry(inv.customer_address?.country ?? null),
+    review_reason: null,
   };
 }
 
@@ -200,7 +203,18 @@ export class BillingSync {
       const inv = await this.d.billing.retrieveInvoice(obj.id);
       const customerId = idOf(inv.customer);
       const userId = customerId ? await this.d.repo.getUserIdForCustomer(customerId) : null;
-      await this.d.repo.upsertInvoice(invoiceToRow(inv, userId));
+      const row = invoiceToRow(inv, userId);
+      // The IP check at checkout is only a first filter; the billing address is
+      // what decides the tax country. Flag (never refund) a paid invoice from a
+      // country Premium isn't offered in, for a person to review.
+      if (row.billing_country && row.amount_paid > 0) {
+        const policy = parseCountryPolicy(await this.d.repo.getSetting("premium_countries"));
+        if (!countryAllowed(policy, row.billing_country)) {
+          row.review_reason = "billing_country_not_offered";
+          console.warn(`Invoice ${row.stripe_invoice_id}: billing country ${row.billing_country} is outside premium_countries; flagged for review.`);
+        }
+      }
+      await this.d.repo.upsertInvoice(row);
       const subId = invoiceSubscriptionId(inv);
       if (subId) await this.syncSubscriptionById(subId);
       return;

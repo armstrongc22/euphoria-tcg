@@ -80,6 +80,7 @@ class SnapshotStripe implements BillingProvider {
     return this.sdk.webhooks.constructEventAsync(raw, signature, SECRET, undefined, Stripe.createSubtleCryptoProvider());
   }
   createCustomer(): Promise<string> { throw new Error("not used in replay"); }
+  retrievePrice(): Promise<Stripe.Price> { throw new Error("not used in replay"); }
   createCheckoutSession(): Promise<{ id: string; url: string }> { throw new Error("not used in replay"); }
   createPortalSession(): Promise<string> { throw new Error("not used in replay"); }
 }

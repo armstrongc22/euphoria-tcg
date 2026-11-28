@@ -132,6 +132,10 @@ export const api = {
   },
   deleteAsset: (id: string) =>
     apiFetch<{ deleted: boolean }>(`/api/admin/assets/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  /** Can Premium be bought from where this visitor is? (Public; IP country.) */
+  premiumAvailability: () => apiFetch<PremiumAvailability>("/api/premium/availability"),
+  /** Read-only Stripe catalogue check: real prices vs the advertised labels. */
+  adminBillingCheck: (fresh = false) => apiFetch<BillingCheck>(`/api/admin/billing-check${fresh ? "?fresh=1" : ""}`),
   adminMediaUrls: (assetIds: string[]) =>
     apiFetch<{ urls: Record<string, string> }>("/api/admin/media-urls", { body: { assetIds } }),
 };
@@ -139,4 +143,33 @@ export const api = {
 /** Public cover/artwork URL (served only if the database marks the asset public). */
 export function publicMediaUrl(assetId: string | null | undefined): string | null {
   return assetId ? `/media/p/${assetId}` : null;
+}
+
+/** GET /api/admin/billing-check (apps/edge/src/billing/catalog.ts). */
+export interface BillingCheck {
+  ok: boolean;
+  livemode: boolean;
+  taxMode: "none" | "stripe_tax" | "managed_payments";
+  plans: Array<{
+    plan: "monthly" | "yearly";
+    priceId: string;
+    active: boolean | null;
+    unitAmount: number | null;
+    currency: string | null;
+    interval: string | null;
+    taxBehavior: string | null;
+    label: string | null;
+  }>;
+  product: { id: string; name: string | null; active: boolean; taxCode: string | null } | null;
+  problems: string[];
+  notes: string[];
+}
+
+/** GET /api/premium/availability (apps/edge/src/routes/billing.ts). */
+export interface PremiumAvailability {
+  enabled: boolean;
+  country: string | null;
+  available: boolean;
+  reason: "restricted" | "not_offered" | "unknown_country" | null;
+  message: string | null;
 }

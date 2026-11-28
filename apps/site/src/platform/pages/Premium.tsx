@@ -6,9 +6,10 @@
  * precondition (premium enabled, verified email, not already subscribed, plan
  * on sale) server-side.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { usePageTitle } from "../../usePageTitle";
+import { api, type PremiumAvailability } from "../api";
 import { useAuth } from "../auth";
 import { usePublicSettings } from "../settings";
 import { track } from "../track";
@@ -197,6 +198,26 @@ function PlanPicker({
   );
 }
 
+/**
+ * Asks the Worker whether Premium is sold where the visitor is. undefined while
+ * asking; null when it couldn't answer (checkout still enforces it server-side).
+ */
+function usePremiumAvailability(enabled: boolean): PremiumAvailability | null | undefined {
+  const [state, setState] = useState<PremiumAvailability | null | undefined>(undefined);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    api.premiumAvailability().then(
+      (r) => live && setState(r),
+      () => live && setState(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [enabled]);
+  return state;
+}
+
 function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsLoaded: boolean }) {
   const { ready, user, me, meError, refreshMe } = useAuth();
   const [busy, setBusy] = useState<null | "checkout" | "portal">(null);
@@ -204,6 +225,7 @@ function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsL
   const [plan, setPlan] = useState<Plan>("monthly");
   const choices = planChoices(info, me?.billing.plans);
   const chosen = choices.find((c) => c.plan === plan) ?? choices[0];
+  const region = usePremiumAvailability(settingsLoaded && info.enabled);
   const step = subscribeStep({
     settingsLoaded,
     premiumEnabled: info.enabled,
@@ -211,6 +233,7 @@ function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsL
     signedIn: user !== null,
     me,
     meError,
+    region: settingsLoaded && info.enabled ? region : null,
   });
 
   async function subscribe(): Promise<void> {
@@ -253,6 +276,18 @@ function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsL
             onClick={() => track("cta_click", { cta: "founder_list" })}
           >
             Join the Founder List
+          </Link>
+        </div>
+      );
+    case "region_unavailable":
+      return (
+        <div className="pf-premium__state">
+          <p className="pf-premium__soon">Not available here yet</p>
+          <p className="pf-muted">
+            {region?.message ?? "Premium isn't available in your country yet. Free chapters are open to everyone."}
+          </p>
+          <Link to="/manga/chapters" className="eu-btn eu-btn--purple">
+            Read the free chapters
           </Link>
         </div>
       );

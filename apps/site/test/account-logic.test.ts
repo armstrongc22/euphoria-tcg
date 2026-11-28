@@ -221,6 +221,7 @@ describe("subscribeStep (Premium CTA)", () => {
     signedIn: true,
     me: me(),
     meError: null,
+    region: { available: true } as { available: boolean } | null | undefined,
   };
 
   it("waits for settings and the session", () => {
@@ -257,6 +258,20 @@ describe("subscribeStep (Premium CTA)", () => {
       subscribeStep({ ...base, me: me({ premium: premium({ subscription: sub({ status: "past_due" }) }) }) }),
     ).toBe("active");
   });
+
+  it("where Premium isn't sold: region_unavailable, for signed-in and signed-out visitors alike", () => {
+    const away = { available: false };
+    expect(subscribeStep({ ...base, region: away })).toBe("region_unavailable");
+    expect(subscribeStep({ ...base, region: away, signedIn: false, me: null })).toBe("region_unavailable");
+    // Existing Premium is never hidden, and "Opening soon" still wins while closed.
+    expect(
+      subscribeStep({ ...base, region: away, me: me({ premium: premium({ active: true, source: "subscription", subscription: sub() }) }) }),
+    ).toBe("active");
+    expect(subscribeStep({ ...base, region: away, premiumEnabled: false })).toBe("disabled");
+    // Still asking: wait. Couldn't ask: don't block (checkout enforces it server-side).
+    expect(subscribeStep({ ...base, region: undefined })).toBe("loading");
+    expect(subscribeStep({ ...base, region: null })).toBe("ready");
+  });
 });
 
 describe("misc helpers", () => {
@@ -266,6 +281,8 @@ describe("misc helpers", () => {
     expect(checkoutErrorMessage("premium_disabled", "x")).toMatch(/aren't open yet/);
     expect(checkoutErrorMessage("already_premium", "x")).toMatch(/already have Premium/);
     expect(checkoutErrorMessage("checkout_unavailable", "x")).toMatch(/haven't been charged/);
+    expect(checkoutErrorMessage("premium_unavailable_country", "Premium isn't available in your country yet.")).toMatch(/your country/);
+    expect(checkoutErrorMessage("premium_unavailable_country", "")).toMatch(/Free chapters are open/);
     expect(checkoutErrorMessage("whatever", "fallback")).toBe("fallback");
   });
 

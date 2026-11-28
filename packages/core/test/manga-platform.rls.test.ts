@@ -744,4 +744,80 @@ describe("reader activity, settings, roadmap, analytics, reporting", () => {
     expect(found.rows).toHaveLength(1);
     expect(found.rows[0]).toMatchObject({ email: "a@example.com", subscription_status: "active" });
   });
+
+  it("metrics: funnel and channels credit conversions to the reader's first-touch source", async () => {
+    const V1 = "a1111111-1111-4111-8111-111111111111"; // Substack visitor who later subscribes as USER_A
+    const V2 = "a2222222-2222-4222-8222-222222222222"; // WEBTOON visitor (then Google), never signs in
+    const V3 = "a3333333-3333-4333-8333-333333333333"; // direct visitor
+    await seed(db, `
+      insert into public.analytics_events (occurred_at, event, visitor_id, user_id, referrer_host, utm_source, country) values
+        (now() - interval '3 days', 'chapter_open', '${V1}', null, 'euphoria.substack.com', null, 'GB'),
+        (now() - interval '2 days', 'paywall_view', '${V1}', null, null, null, 'GB'),
+        (now() - interval '2 days', 'signup', '${V1}', '${USER_A}', null, null, 'GB'),
+        (now() - interval '1 day', 'checkout_start', null, '${USER_A}', null, null, 'GB'),
+        (now() - interval '1 day', 'subscribe_success', null, '${USER_A}', null, null, null),
+        (now() - interval '2 days', 'chapter_open', '${V2}', null, null, 'webtoon', 'US'),
+        (now() - interval '1 day', 'chapter_open', '${V2}', null, 'www.google.com', null, 'US'),
+        (now() - interval '1 day', 'chapter_open', '${V3}', null, null, null, 'US'),
+        (now() - interval '1 day', 'chapter_complete', '${V3}', null, null, null, 'US');
+      insert into public.subscriptions (stripe_subscription_id, user_id, stripe_customer_id, livemode, status,
+        unit_amount, currency, billing_interval, interval_count, stripe_created_at, ended_at)
+      values ('sub_y', '${USER_A}', 'cus_a', false, 'active', 4999, 'usd', 'year', 1, now() - interval '40 days', null),
+             ('sub_old', '${USER_B}', 'cus_b', false, 'canceled', 499, 'usd', 'month', 1, now() - interval '60 days',
+              now() - interval '5 days');
+      insert into public.billing_invoices (stripe_invoice_id, user_id, stripe_customer_id, livemode, currency,
+        amount_paid, tax, paid_at, billing_country, review_reason)
+      values ('in_y', '${USER_A}', 'cus_a', false, 'usd', 5449, 450, now() - interval '1 day', 'BR', 'billing_country_not_offered');
+      insert into public.billing_refunds (stripe_refund_id, livemode, amount, currency, status, stripe_created_at)
+      values ('re_1', false, 1000, 'usd', 'succeeded', now());
+      insert into public.stripe_events (event_id, type, livemode, stripe_created_at)
+      values ('evt_f1', 'invoice.payment_failed', false, now() - interval '2 days'),
+             ('evt_f2', 'invoice.payment_failed', true, now() - interval '2 days');`);
+
+    await asRole(db, "authenticated", { sub: USER_A, aal: "aal2" });
+    expect(await attempt(db, "select * from public.manga_attributed_events(now() - interval '30 days', now())"))
+      .toBe(INSUFFICIENT_PRIVILEGE);
+    await asRole(db, "authenticated", adminClaims);
+    // Internal helper: not callable directly even by an admin; admin_metrics uses it.
+    expect(await attempt(db, "select * from public.manga_attributed_events(now() - interval '30 days', now())"))
+      .toBe(INSUFFICIENT_PRIVILEGE);
+
+    const m = await scalar<Record<string, any>>(db,
+      "select public.admin_metrics(false, now() - interval '30 days', now() + interval '1 day') v");
+    expect(m.funnel).toEqual({ readers: 3, paywall_viewers: 1, signups: 1, checkout_starters: 1, new_subscribers: 1 });
+    const byChannel = Object.fromEntries((m.channels as Array<Record<string, unknown>>).map((c) => [c.channel, c]));
+    expect(byChannel).toMatchObject({
+      Substack: { readers: 1, signups: 1, checkout_starters: 1, new_subscribers: 1 },
+      WEBTOON: { readers: 1, new_subscribers: 0 },
+      Direct: { readers: 1, new_subscribers: 0 },
+    });
+    expect(Object.keys(byChannel).sort()).toEqual(["Direct", "Substack", "WEBTOON"]);
+    expect(m).toMatchObject({
+      active_at_start: 2,
+      ended_subscriptions: 1,
+      active_by_interval: { year: 1 },
+      mrr_by_interval: { year: { usd: 417 } }, // 4999 / 12, rounded
+      failed_payments: 1,
+      revenue: { gross: { usd: 5449 }, tax: { usd: 450 }, refunds: { usd: 1000 } },
+      billing_countries: [{ country: "BR", payers: 1, invoices: 1 }],
+      invoices_to_review: [{ stripe_invoice_id: "in_y", billing_country: "BR", review_reason: "billing_country_not_offered" }],
+    });
+    expect(m.reader_countries).toEqual([
+      { country: "US", readers: 2, checkout_starts: 0 },
+      { country: "GB", readers: 1, checkout_starts: 1 },
+      { country: "??", readers: 0, checkout_starts: 0 },
+    ]);
+  });
+
+  it("premium_countries is seeded to the Stripe-taxed default and hidden from the public", async () => {
+    await asRole(db, "anon");
+    expect((await db.query("select * from public.site_settings where key = 'premium_countries'")).rows).toHaveLength(0);
+    await asRole(db, "authenticated", adminClaims);
+    expect(await scalar(db, "select value v from public.site_settings where key = 'premium_countries'"))
+      .toEqual({ mode: "stripe_tax" });
+    await seed(db, "select 1"); // back to the superuser: only the CHECK constraint can refuse
+    expect(await attempt(db,
+      "insert into public.billing_invoices (stripe_invoice_id, stripe_customer_id, livemode, currency, billing_country) values ('in_bad', 'cus', false, 'usd', 'usa')"))
+      .toBe("23514"); // check_violation, as superuser
+  });
 });

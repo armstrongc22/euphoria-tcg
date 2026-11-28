@@ -120,6 +120,10 @@ export interface InvoiceRow {
   paid_at: string | null;
   hosted_invoice_url: string | null;
   stripe_created_at: string | null;
+  /** The buyer's billing-address country on the invoice (ISO alpha-2), when Stripe provides it. */
+  billing_country: string | null;
+  /** Set when a person should look at this invoice (e.g. 'billing_country_not_offered'). */
+  review_reason: string | null;
 }
 
 export interface MoneyEventRow {

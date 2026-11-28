@@ -18,6 +18,7 @@
 import type { RequestContext } from "../app";
 import { priceForPlan } from "../billing/provider";
 import { BillingSync, processWebhook } from "../billing/sync";
+import { UNAVAILABLE_MESSAGE, paidCountryStatus, parseCountryPolicy } from "../billing/regions";
 import { HttpError, badRequest, forbidden, json, notConfigured, readJson } from "../http";
 import { isVerifiedFor } from "./account";
 
@@ -58,6 +59,8 @@ export async function checkout(ctx: RequestContext): Promise<Response> {
   if ((await repo.getSetting<boolean>("premium_enabled")) !== true) {
     throw forbidden("premium_disabled", "Subscriptions are not open yet.");
   }
+  const where = paidCountryStatus(parseCountryPolicy(await repo.getSetting("premium_countries")), ctx.country());
+  if (!where.available) throw forbidden("premium_unavailable_country", UNAVAILABLE_MESSAGE[where.reason!]);
   if (!user.email) throw new HttpError(400, "email_required", "Add an email address to your account first.");
   if (!isVerifiedFor(await repo.getReaderAccount(user.id), user.email)) {
     throw forbidden("email_not_verified", "Verify your email address before subscribing.");
@@ -144,4 +147,26 @@ export async function webhook(ctx: RequestContext): Promise<Response> {
     ctx.request.headers.get("stripe-signature"),
   );
   return json(outcome.body, outcome.status);
+}
+
+/**
+ * GET /api/premium/availability: whether this visitor may start a paid checkout
+ * from where they are (IP country, site setting premium_countries). Public; the
+ * answer depends on the visitor's network, so it must never be cached (it isn't:
+ * every API response is no-store).
+ */
+export async function availability(ctx: RequestContext): Promise<Response> {
+  ctx.rateLimit("premium-availability", 60, 60 * 1000, ctx.clientKey());
+  const repo = ctx.repo();
+  const enabled = (await repo.getSetting<boolean>("premium_enabled")) === true;
+  const where = paidCountryStatus(parseCountryPolicy(await repo.getSetting("premium_countries")), ctx.country());
+  return json(
+    {
+      enabled,
+      country: where.country,
+      available: where.available,
+      reason: where.reason,
+      message: where.reason ? UNAVAILABLE_MESSAGE[where.reason] : null,
+    },
+  ); // API responses are Cache-Control: no-store by default (http.ts)
 }

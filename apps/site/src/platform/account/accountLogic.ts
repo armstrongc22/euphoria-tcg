@@ -358,6 +358,8 @@ export function showTestModeHint(livemode: boolean, hostname: string): boolean {
 export type SubscribeStep =
   | "loading"
   | "disabled"
+  /** Premium isn't sold where the visitor is (GET /api/premium/availability). */
+  | "region_unavailable"
   | "signed_out"
   | "unavailable"
   | "active"
@@ -372,10 +374,18 @@ export function subscribeStep(input: {
   me: Pick<Me, "emailVerified" | "premium" | "billing"> | null;
   /** useAuth().meError: set only once /api/me has actually failed. */
   meError: string | null;
+  /**
+   * Whether Premium can be bought from the visitor's country: undefined while
+   * the check is running, null if it couldn't be made (the server still
+   * enforces it at checkout, so a failed check never blocks).
+   */
+  region?: { available: boolean } | null;
 }): SubscribeStep {
   if (!input.settingsLoaded || !input.authReady) return "loading";
   if (input.signedIn && input.me?.premium.active) return "active";
   if (!input.premiumEnabled) return "disabled";
+  if (input.region === undefined) return "loading";
+  if (input.region && !input.region.available) return "region_unavailable";
   if (!input.signedIn) return "signed_out";
   if (!input.me) return input.meError ? "unavailable" : "loading";
   if (!input.me.billing.checkoutEnabled) return "disabled";
@@ -399,6 +409,8 @@ export function checkoutErrorMessage(code: string, fallback: string): string {
       return "That plan isn't available right now. Please choose another.";
     case "already_premium":
       return "You already have Premium, so there's nothing to pay.";
+    case "premium_unavailable_country":
+      return fallback || "Premium isn't available in your country yet. Free chapters are open to everyone.";
     case "checkout_unavailable":
       return "Checkout is unavailable right now. You haven't been charged; please try again later.";
     case "rate_limited":

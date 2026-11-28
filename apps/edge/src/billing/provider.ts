@@ -51,6 +51,8 @@ export interface BillingProvider {
   listCustomerSubscriptions(customerId: string): Promise<Stripe.Subscription[]>;
   retrieveInvoice(id: string): Promise<Stripe.Invoice>;
   retrieveCharge(id: string): Promise<Stripe.Charge>;
+  /** Read-only catalogue check (Products/Prices: Read). The product is expanded. */
+  retrievePrice(id: string): Promise<Stripe.Price>;
   /** Verifies the Stripe-Signature header (HMAC + timestamp tolerance). Throws if invalid. */
   constructEvent(rawBody: string, signature: string): Promise<Stripe.Event>;
 }
@@ -142,6 +144,10 @@ export class StripeBillingProvider implements BillingProvider {
 
   retrieveCharge(id: string): Promise<Stripe.Charge> {
     return this.stripe.charges.retrieve(id);
+  }
+
+  retrievePrice(id: string): Promise<Stripe.Price> {
+    return this.stripe.prices.retrieve(id, { expand: ["product"] });
   }
 
   constructEvent(rawBody: string, signature: string): Promise<Stripe.Event> {

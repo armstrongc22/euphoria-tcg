@@ -88,15 +88,32 @@ next session. `txcd_10303002` is provisional: confirming it is a launch requirem
       | Subscriptions | **Read** | webhook re-reads, Refresh status, nightly reconciliation |
       | Invoices | **Read** | invoice events |
       | Charges | **Read** | refund and dispute events |
+      | Products **and** Prices | **Read** (never Write) | the catalogue check: Admin → Settings → Stripe prices, and the nightly job |
 
-      The Worker never creates products, prices, refunds or webhook endpoints. Those are made once with the CLI
-      (below) or in the Dashboard.
+      **Must stay at None** (the check script probes each one): Refunds, Payment Methods, Disputes, Balance, Payouts,
+      Webhook Endpoints, and every catalogue write (Products and Prices Write).
+      - Refunds are issued by a person in the Stripe Dashboard and reach the site through the `charge.refunded`
+        webhook. The Worker never needs to create one, so a leaked key must not be able to.
+      - Payment methods are chosen and stored by Stripe (Managed Payments, dynamic payment methods). The Worker never
+        reads them.
+
+      **Why Products/Prices Read is kept.** Nothing in checkout needs it: Checkout validates the price id itself and
+      subscription items embed their price. It earns its place as a guard: the catalogue check reads both prices and
+      the product and flags an archived price, the wrong interval or currency, an unspecified tax behaviour, a missing
+      tax code, and above all a site label that doesn't match what Stripe charges (`premium_price_label` says
+      "$4.99" but the price is $5.99). It is read-only and exposes nothing a reader can't see on the Checkout page. The
+      Worker never creates, changes or deletes products or prices; those are made once with the CLI (below) or in the
+      Dashboard, by a person.
    3. Create the key, copy it once, and paste it into `apps/edge/.dev.vars` as `STRIPE_SECRET_KEY=rk_test_…`, with
       the two price ids above. `.dev.vars` is git-ignored (`.gitignore` line 30) and has never been committed.
    4. Check it: `node scripts/stripe-check-key.mjs`.
       - It refuses live and full-access keys.
-      - It confirms each call the Worker makes, then confirms that the balance, products, payouts and webhook
-        endpoints are refused.
+      - It confirms each call the Worker makes.
+      - It verifies both prices: US$4.99 / month and US$49.99 / year, `tax_behavior` exclusive, active, one product,
+        with a tax code. Annual is read from `STRIPE_PRICE_ID_YEARLY`, or found by its lookup key.
+      - It confirms that catalogue writes, refunds, subscription/charge/dispute changes, payment methods, the balance,
+        payouts and webhook endpoints are refused. Each write probe is built so it can't succeed (an empty body or an
+        id that doesn't exist), so nothing changes even when a permission is wrongly granted.
       - It prints only HTTP status codes, never the key.
       - It creates and deletes a throwaway customer, and expires the one Checkout Session it opens.
    5. For production in January, create the same key in live mode (`rk_live_…`). It goes only into

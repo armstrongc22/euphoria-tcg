@@ -274,9 +274,16 @@ create table if not exists public.billing_invoices (
   paid_at timestamptz,
   hosted_invoice_url text,
   stripe_created_at timestamptz,
+  -- The buyer's billing-address country (Stripe invoice customer_address), when provided.
+  billing_country text check (billing_country is null or billing_country ~ '^[A-Z]{2}$'),
+  -- Set by the Worker when a person should look at the invoice, e.g. a billing
+  -- country outside premium_countries ('billing_country_not_offered'). Never acted on automatically.
+  review_reason text check (review_reason is null or char_length(review_reason) <= 60),
   updated_at timestamptz not null default now()
 );
 create index if not exists billing_invoices_user_idx on public.billing_invoices (user_id);
+create index if not exists billing_invoices_review_idx on public.billing_invoices (livemode, paid_at)
+  where review_reason is not null;
 create index if not exists billing_invoices_paid_idx on public.billing_invoices (livemode, paid_at);
 alter table public.billing_invoices enable row level security;
 revoke all on table public.billing_invoices from anon, authenticated;
@@ -1075,6 +1082,8 @@ insert into public.site_settings (key, value, is_public, description) values
    'Display-only price label. The charged price is the Stripe Price configured on the Worker.'),
   ('premium_price_label_yearly', '"$49.99 / year"', true,
    'Display-only yearly price label. The charged price is the Worker''s yearly Stripe Price; empty while yearly is not on sale.'),
+  ('premium_countries', '{"mode": "stripe_tax"}', false,
+   'Where Premium is sold (checked at checkout from the visitor''s country; free chapters are unaffected). {"mode":"stripe_tax"} = the countries where Managed Payments handles the tax (the Worker''s built-in list); {"mode":"list","countries":["US","CA"]} = exactly these; {"mode":"all"} = anywhere Stripe sells.'),
   ('premium_yearly_savings_label', '"About two months free"', true,
    'Display-only note beside the annual plan (12 months at the monthly price vs the annual price). Empty hides it.'),
   ('premium_benefits',
@@ -1196,6 +1205,56 @@ create policy analytics_events_admin_select on public.analytics_events
 -- ============================================================================
 -- I. Admin reporting + subscriber search (security definer, admin-guarded)
 -- ============================================================================
+-- Analytics events in [p_from, p_to) with a reader identity and an acquisition
+-- channel. Identity: the account when known, else the browser's visitor id,
+-- folded into the account once that browser is seen signed in. Channel: the
+-- identity's FIRST recorded source (UTM source, else referring site) up to
+-- p_to, so a subscription started days after a Substack visit is credited to
+-- Substack. Server-recorded events (checkout_start, subscribe_success) carry
+-- no source of their own. Internal: only admin_metrics (security definer) calls it.
+create or replace function public.manga_attributed_events(p_from timestamptz, p_to timestamptz)
+returns table (event text, ident text, channel text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with ev as (
+    select e.* from public.analytics_events e where e.occurred_at < p_to
+  ),
+  links as (
+    select distinct on (visitor_id) visitor_id, user_id
+      from ev where visitor_id is not null and user_id is not null
+     order by visitor_id, occurred_at
+  ),
+  idents as (
+    select ev.event, ev.occurred_at,
+           coalesce(coalesce(ev.user_id, l.user_id)::text, ev.visitor_id::text) as ident,
+           lower(coalesce(ev.utm_source, ev.referrer_host)) as src
+      from ev left join links l on l.visitor_id = ev.visitor_id
+  ),
+  first_touch as (
+    select distinct on (ident) ident, src
+      from idents where src is not null and ident is not null
+     order by ident, occurred_at
+  )
+  select i.event, i.ident,
+         case
+           when f.src is null then 'Direct'
+           when f.src like '%substack%' then 'Substack'
+           when f.src like '%webtoon%' then 'WEBTOON'
+           when f.src ~ '(^|\.)(google|bing|duckduckgo|yahoo|ecosia|baidu|yandex|naver|brave)\.' then 'Search'
+           when f.src ~ '(^|\.)(t\.co|twitter\.com|x\.com|facebook\.com|instagram\.com|reddit\.com|tiktok\.com|youtube\.com|discord\.com|discord\.gg|bsky\.app|threads\.net|tumblr\.com|pinterest\.com)$'
+             or f.src in ('twitter', 'x', 'facebook', 'instagram', 'reddit', 'tiktok', 'youtube', 'discord', 'bluesky', 'threads', 'tumblr')
+             then 'Social'
+           else 'Other'
+         end as channel
+    from idents i left join first_touch f on f.ident = i.ident
+   where i.occurred_at >= p_from and i.ident is not null;
+$$;
+revoke all on function public.manga_attributed_events(timestamptz, timestamptz) from public, anon, authenticated;
+grant execute on function public.manga_attributed_events(timestamptz, timestamptz) to service_role;
+
 create or replace function public.admin_metrics(
   p_livemode boolean, p_from timestamptz, p_to timestamptz)
 returns jsonb
@@ -1259,6 +1318,64 @@ begin
               ) x group by currency) m), '{}'::jsonb),
     'disputes', (select count(*) from public.billing_disputes d
                   where d.livemode = p_livemode and d.stripe_created_at >= p_from and d.stripe_created_at < p_to),
+    -- Churn inputs: subscriptions live at the start of the range, and those that ended inside it.
+    'active_at_start', (select count(*) from public.subscriptions s
+                         where s.livemode = p_livemode and s.stripe_created_at < p_from
+                           and s.status not in ('incomplete', 'incomplete_expired')
+                           and (s.ended_at is null or s.ended_at >= p_from)),
+    'ended_subscriptions', (select count(*) from public.subscriptions s
+                             where s.livemode = p_livemode and s.ended_at >= p_from and s.ended_at < p_to),
+    -- Active subscriptions and MRR (minor units) split by billing interval: {"month": {...}, "year": {...}}.
+    'active_by_interval', coalesce((select jsonb_object_agg(billing_interval, n) from (
+              select coalesce(s.billing_interval, 'unknown') as billing_interval, count(*) as n
+                from public.subscriptions s
+               where s.livemode = p_livemode and s.status in ('active', 'trialing', 'past_due')
+               group by 1) x), '{}'::jsonb),
+    'mrr_by_interval', coalesce((select jsonb_object_agg(billing_interval, amounts) from (
+              select billing_interval, jsonb_object_agg(currency, amount) as amounts from (
+                select coalesce(s.billing_interval, 'unknown') as billing_interval, s.currency, sum(
+                  case s.billing_interval
+                    when 'month' then s.unit_amount::numeric / greatest(s.interval_count, 1)
+                    when 'year'  then s.unit_amount::numeric / (12 * greatest(s.interval_count, 1))
+                    else 0 end)::bigint as amount
+                  from public.subscriptions s
+                 where s.livemode = p_livemode and s.status in ('active', 'trialing', 'past_due')
+                   and s.unit_amount is not null and s.currency is not null
+                 group by 1, 2) y group by billing_interval) x), '{}'::jsonb),
+    -- Failed renewal or first payments in range (Stripe invoice.payment_failed deliveries).
+    'failed_payments', (select count(*) from public.stripe_events ev
+                         where ev.livemode = p_livemode and ev.type = 'invoice.payment_failed'
+                           and ev.stripe_created_at >= p_from and ev.stripe_created_at < p_to),
+    -- Money in range by currency: gross paid, tax within it, refunds. Stripe's fees are not here:
+    -- the Worker's key deliberately can't read the balance (see Stripe -> Reports).
+    'revenue', jsonb_build_object(
+      'gross', coalesce((select jsonb_object_agg(currency, amount) from (
+                 select i.currency, sum(i.amount_paid)::bigint as amount from public.billing_invoices i
+                  where i.livemode = p_livemode and i.paid_at >= p_from and i.paid_at < p_to
+                  group by i.currency) m), '{}'::jsonb),
+      'tax', coalesce((select jsonb_object_agg(currency, amount) from (
+                 select i.currency, sum(coalesce(i.tax, 0))::bigint as amount from public.billing_invoices i
+                  where i.livemode = p_livemode and i.paid_at >= p_from and i.paid_at < p_to
+                  group by i.currency) m), '{}'::jsonb),
+      'refunds', coalesce((select jsonb_object_agg(currency, amount) from (
+                 select r.currency, sum(r.amount)::bigint as amount from public.billing_refunds r
+                  where r.livemode = p_livemode and r.status = 'succeeded'
+                    and r.stripe_created_at >= p_from and r.stripe_created_at < p_to
+                  group by r.currency) m), '{}'::jsonb)),
+    -- Where paying readers are (billing address on paid invoices in range).
+    'billing_countries', coalesce((select jsonb_agg(row_to_json(b)) from (
+              select coalesce(i.billing_country, '??') as country,
+                     count(distinct i.stripe_customer_id) as payers, count(*) as invoices
+                from public.billing_invoices i
+               where i.livemode = p_livemode and i.paid_at >= p_from and i.paid_at < p_to and i.amount_paid > 0
+               group by 1 order by 2 desc limit 50) b), '[]'::jsonb),
+    'invoices_to_review', coalesce((select jsonb_agg(row_to_json(r)) from (
+              select i.stripe_invoice_id, i.user_id, i.billing_country, i.review_reason,
+                     i.amount_paid, i.currency, i.paid_at
+                from public.billing_invoices i
+               where i.livemode = p_livemode and i.review_reason is not null
+                 and i.paid_at >= p_from and i.paid_at < p_to
+               order by i.paid_at desc limit 50) r), '[]'::jsonb),
     'events', coalesce((select jsonb_object_agg(event, n) from (
               select e.event, count(*) as n from public.analytics_events e
                where e.occurred_at >= p_from and e.occurred_at < p_to group by e.event) ev), '{}'::jsonb),
@@ -1276,11 +1393,34 @@ begin
                 from public.analytics_events e
                where e.occurred_at >= p_from and e.occurred_at < p_to
                group by 1 order by 2 desc limit 25) a), '[]'::jsonb),
+    'funnel', (select jsonb_build_object(
+                 'readers', count(distinct ident) filter (where event = 'chapter_open'),
+                 'paywall_viewers', count(distinct ident) filter (where event = 'paywall_view'),
+                 'signups', count(distinct ident) filter (where event = 'signup'),
+                 'checkout_starters', count(distinct ident) filter (where event = 'checkout_start'),
+                 'new_subscribers', count(distinct ident) filter (where event = 'subscribe_success'))
+                 from public.manga_attributed_events(p_from, p_to)),
+    'channels', coalesce((select jsonb_agg(row_to_json(c) order by c.readers desc, c.channel) from (
+              select channel,
+                     count(distinct ident) filter (where event = 'chapter_open') as readers,
+                     count(distinct ident) filter (where event = 'signup') as signups,
+                     count(distinct ident) filter (where event = 'checkout_start') as checkout_starters,
+                     count(distinct ident) filter (where event = 'subscribe_success') as new_subscribers
+                from public.manga_attributed_events(p_from, p_to)
+               group by channel) c), '[]'::jsonb),
+    'reader_countries', coalesce((select jsonb_agg(row_to_json(rc)) from (
+              select coalesce(e.country, '??') as country,
+                     count(distinct coalesce(e.user_id, e.visitor_id)) filter (where e.event = 'chapter_open') as readers,
+                     count(*) filter (where e.event = 'checkout_start') as checkout_starts
+                from public.analytics_events e
+               where e.occurred_at >= p_from and e.occurred_at < p_to
+               group by 1 order by 2 desc limit 50) rc), '[]'::jsonb),
     'chapters', coalesce((select jsonb_agg(row_to_json(ch)) from (
               select c.id, c.slug, c.number, c.title,
                      count(*) filter (where e.event = 'chapter_open') as opens,
                      count(distinct coalesce(e.user_id, e.visitor_id)) filter (where e.event = 'chapter_open') as unique_readers,
                      count(*) filter (where e.event = 'chapter_complete') as completions,
+                     count(distinct coalesce(e.user_id, e.visitor_id)) filter (where e.event = 'chapter_complete') as unique_completions,
                      count(*) filter (where e.event = 'paywall_view') as paywall_views
                 from public.manga_chapters c
                 left join public.analytics_events e

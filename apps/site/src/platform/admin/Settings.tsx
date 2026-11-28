@@ -3,6 +3,7 @@
  * and reports its own result. Values keep the seed's JSON shapes.
  */
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { api, type BillingCheck } from "../api";
 import { loadPublicSettings } from "../settings";
 import { formatDateTime, Loading, Notice } from "../ui";
 import { charLen, isHttpsUrl, isValidEmail, moveItem } from "./adminLogic";
@@ -109,6 +110,7 @@ export function AdminSettings() {
         max={60}
         hint="Shown beside the annual plan and in the FAQ. Keep it true: $49.99 a year against 12 × $4.99 = $59.88 saves $9.89, about two months. Empty hides it."
       />
+      <StripePrices />
       <BenefitsSetting {...common("premium_benefits")} />
       <KickstarterSetting {...common("kickstarter")} />
       <AmazonSetting {...common("amazon")} />
@@ -274,6 +276,88 @@ function BoolSetting(props: SettingProps & { label: string }) {
       </label>
       <LiveStatus status={status} />
     </SettingCard>
+  );
+}
+
+/** What Stripe will actually charge, checked against the labels above (read-only). */
+function StripePrices() {
+  const [check, setCheck] = useState<BillingCheck | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async (fresh: boolean) => {
+    setBusy(true);
+    try {
+      setCheck(await api.adminBillingCheck(fresh));
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+  useEffect(() => {
+    void load(false);
+  }, [load]);
+  const money = (cents: number | null, currency: string | null) =>
+    cents === null ? "?" : `${(currency ?? "").toUpperCase()} ${(cents / 100).toFixed(2)}`;
+
+  return (
+    <section className="pf-panel adm-setting" aria-labelledby="set-stripe-prices">
+      <h3 id="set-stripe-prices" className="adm-h3">
+        Stripe prices {check ? `(${check.livemode ? "live" : "test mode"})` : ""}
+      </h3>
+      <p className="pf-hint">
+        Read from Stripe. Checked against the price labels above, so the site never advertises one price and charges
+        another. Prices are changed in Stripe, never here.
+      </p>
+      {error ? <Notice kind="error">Couldn't check Stripe: {error}</Notice> : null}
+      {!check && !error ? <Loading label="Checking Stripe…" /> : null}
+      {check ? (
+        <>
+          <ul className="adm-grant-list">
+            {check.plans.map((p) => (
+              <li key={p.plan}>
+                <strong>{p.plan === "yearly" ? "Annual" : "Monthly"}</strong>
+                <span>
+                  {money(p.unitAmount, p.currency)} / {p.interval ?? "?"}, {p.taxBehavior === "exclusive" ? "before tax" : p.taxBehavior ?? "tax behaviour unknown"}
+                  {p.active === false ? " · ARCHIVED" : ""}
+                </span>
+                <span className="pf-hint adm-mono">{p.priceId}</span>
+              </li>
+            ))}
+          </ul>
+          {check.product ? (
+            <p className="pf-hint">
+              Product {check.product.name ?? check.product.id} · tax code {check.product.taxCode ?? "none"} · tax mode{" "}
+              {check.taxMode}
+            </p>
+          ) : null}
+          {check.problems.length > 0 ? (
+            <Notice kind="error">
+              {check.problems.map((t) => (
+                <span key={t} className="adm-block">
+                  {t}
+                </span>
+              ))}
+            </Notice>
+          ) : (
+            <Notice kind="info">The labels match Stripe's prices.</Notice>
+          )}
+          {check.notes.length > 0 ? (
+            <ul className="adm-problems">
+              {check.notes.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
+      <div className="pf-actions">
+        <button type="button" className="pf-link-btn" disabled={busy} onClick={() => void load(true)}>
+          {busy ? "Checking…" : "Check again"}
+        </button>
+      </div>
+    </section>
   );
 }
 
