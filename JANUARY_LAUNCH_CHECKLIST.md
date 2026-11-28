@@ -517,7 +517,9 @@ been made, and no paid service is active. `feat/bwf-homepage` is untouched. Budg
   - Monthly: paid $4.99; the subscription is active; the card was saved to Link through the phone sign-up.
   - Annual with billing deferred 30 days (the grant and Substack path): $0.00 today, the subscription in its trial
     until the deferred date, then $49.99 a year.
-  - Both test subscriptions were cancelled afterwards.
+  - Managed Payments verified on the invoices: Stripe is the issuer and liable for the tax. Tax was $0.00 in New
+    York (`product_exempt`) and $0.53 on $4.99 in Seattle (`standard_rated`).
+  - The test subscriptions were cancelled afterwards.
 - **No EUPHORIA page has been tested in a real browser yet** (§15.2).
 
 **Against the real Stripe sandbox, by script:**

@@ -102,9 +102,14 @@ Payments made: US test card paid; declined card refused; China and Russia refuse
 - **Phone field:** Checkout shows it only while "save my information" (Link) is ticked.
 - **Monthly:** paid $4.99, and the card was saved as a Link wallet payment method.
 - **Annual, billing deferred 30 days:** $0.00 today, the subscription in its trial, then $49.99 a year.
-- **Tax:** Stripe showed a $0.00 tax line in both runs, for a New York address.
-  - Live tax amounts come from Managed Payments, so the sandbox figure proves nothing about them.
-  - Check a real taxed address during the live smoke test (launch checklist §11.13).
+- **Managed Payments really applied** (not just the flag echoed back): each paid invoice has `issuer: stripe` and
+  tax liability `stripe` under the account name "Managed Payments". Stripe is the seller of record and owes the tax.
+- **Tax is calculated:**
+  - New York billing address: $0.00, `product_exempt` (New York doesn't tax this digital product).
+  - Seattle, WA: $4.99 + **$0.53** sales tax = $5.52, `standard_rated`.
+- **API status:** the Stripe account object has no Managed Payments field. These invoice fields are the way to
+  confirm it through the API.
+- All test subscriptions were cancelled afterwards.
 
 ## Owner decision: INR and BRL prices (not done)
 
