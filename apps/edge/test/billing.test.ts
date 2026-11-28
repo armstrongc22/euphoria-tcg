@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CHECKOUT_INTEGRATION_ID, StripeBillingProvider, buildCheckoutParams } from "../src/billing/provider";
 import { invoiceToRow, processWebhook, subscriptionToRow } from "../src/billing/sync";
-import { loadConfig } from "../src/config";
+import { MIN_SIGNING_KEY_LENGTH, entitlementLivemode, loadConfig } from "../src/config";
 import { runScheduled } from "../src/cron";
 import { USER, fakeEmails, fakeSubscription, harness, tok, type Harness } from "./fakes";
 
@@ -12,14 +12,14 @@ const verify = (h: Harness, user = USER) =>
 
 describe("configuration keeps test and live apart", () => {
   it("rejects a test key in live mode and vice versa", () => {
-    expect(loadConfig({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe).toBeNull();
-    expect(loadConfig({ STRIPE_MODE: "test", STRIPE_SECRET_KEY: "sk_live_1", STRIPE_PRICE_ID: "price_1" }).stripe).toBeNull();
-    expect(loadConfig({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_1", STRIPE_PRICE_ID: "price_1", STRIPE_TAX_MODE: "managed_payments" }).stripe?.livemode).toBe(true);
-    expect(loadConfig({ STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe?.livemode).toBe(false);
+    expect(loadConfig({ ENVIRONMENT: "development", STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe).toBeNull();
+    expect(loadConfig({ ENVIRONMENT: "development", STRIPE_MODE: "test", STRIPE_SECRET_KEY: "sk_live_1", STRIPE_PRICE_ID: "price_1" }).stripe).toBeNull();
+    expect(loadConfig({ ENVIRONMENT: "development", STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_1", STRIPE_PRICE_ID: "price_1", STRIPE_TAX_MODE: "managed_payments" }).stripe?.livemode).toBe(true);
+    expect(loadConfig({ ENVIRONMENT: "development", STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe?.livemode).toBe(false);
   });
 
   it("accepts an optional yearly price, which must be a different price_ id", () => {
-    const env = { STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" };
+    const env = { ENVIRONMENT: "development", STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" };
     expect(loadConfig(env).stripe?.yearlyPriceId).toBeNull();
     expect(loadConfig({ ...env, STRIPE_PRICE_ID_YEARLY: "price_2" }).stripe?.yearlyPriceId).toBe("price_2");
     expect(loadConfig({ ...env, STRIPE_PRICE_ID_YEARLY: "prod_2" }).stripe).toBeNull();
@@ -29,16 +29,49 @@ describe("configuration keeps test and live apart", () => {
   it("live payments need an explicit tax mode: none is never assumed", () => {
     const live = { STRIPE_MODE: "live", STRIPE_SECRET_KEY: "rk_live_1", STRIPE_PRICE_ID: "price_1" };
     expect(loadConfig(live).stripeProblem).toMatch(/STRIPE_TAX_MODE must be set explicitly/);
-    expect(loadConfig({ ...live, STRIPE_TAX_MODE: "managed_payments" }).stripe?.taxMode).toBe("managed_payments");
+    expect(loadConfig({ ENVIRONMENT: "development", ...live, STRIPE_TAX_MODE: "managed_payments" }).stripe?.taxMode).toBe("managed_payments");
     // Test mode keeps its harmless default.
-    expect(loadConfig({ STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe?.taxMode).toBe("none");
+    expect(loadConfig({ ENVIRONMENT: "development", STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe?.taxMode).toBe("none");
   });
 
   it("promotion codes are off unless switched on, and the switch is validated", () => {
-    const base = { STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" };
+    const base = { ENVIRONMENT: "development", STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" };
     expect(loadConfig(base).stripe?.promotionCodes).toBe(false);
     expect(loadConfig({ ...base, STRIPE_PROMOTION_CODES: "on" }).stripe?.promotionCodes).toBe(true);
     expect(loadConfig({ ...base, STRIPE_PROMOTION_CODES: "yes" }).stripeProblem).toMatch(/STRIPE_PROMOTION_CODES/);
+  });
+
+  it("fails closed: a missing or mistyped ENVIRONMENT is production, which takes live payments only", () => {
+    const testKey = { STRIPE_SECRET_KEY: "rk_test_1", STRIPE_PRICE_ID: "price_1", STRIPE_TAX_MODE: "managed_payments" };
+    for (const ENVIRONMENT of [undefined, "", "prod", "Production", "production"]) {
+      const cfg = loadConfig({ ENVIRONMENT, ...testKey });
+      expect(cfg.environment).toBe("production");
+      expect(cfg.stripe).toBeNull();
+      expect(cfg.stripeProblem).toMatch(/live payments only/);
+      expect(loadConfig({ ENVIRONMENT, ...testKey, STRIPE_MODE: "test" }).stripe).toBeNull();
+    }
+    expect(loadConfig({ ENVIRONMENT: "staging", ...testKey }).stripe?.livemode).toBe(false);
+    expect(loadConfig({ ...testKey, STRIPE_MODE: "live", STRIPE_SECRET_KEY: "rk_live_1" }).stripe?.livemode).toBe(true);
+  });
+
+  it("without Stripe, production counts only live entitlement rows", () => {
+    expect(entitlementLivemode(loadConfig({}))).toBe(true);
+    expect(entitlementLivemode(loadConfig({ ENVIRONMENT: "staging" }))).toBe(false);
+    expect(entitlementLivemode(loadConfig({ ENVIRONMENT: "development" }))).toBe(false);
+  });
+
+  it("the log mailer and short media keys are development-only", () => {
+    expect(loadConfig({ ENVIRONMENT: "development", EMAIL_PROVIDER: "log" }).email?.provider).toBe("log");
+    expect(loadConfig({ ENVIRONMENT: "development" }).email?.provider).toBe("log");
+    for (const ENVIRONMENT of ["staging", "production", undefined]) {
+      expect(loadConfig({ ENVIRONMENT, EMAIL_PROVIDER: "log" }).email).toBeNull();
+      expect(loadConfig({ ENVIRONMENT }).email).toBeNull();
+      expect(loadConfig({ ENVIRONMENT, EMAIL_PROVIDER: "resend", EMAIL_FROM: "a <a@x.test>", RESEND_API_KEY: "re_1" }).email?.provider)
+        .toBe("resend");
+      expect(loadConfig({ ENVIRONMENT, MEDIA_SIGNING_KEY: "short" }).mediaSigningKey).toBeNull();
+      expect(loadConfig({ ENVIRONMENT, MEDIA_SIGNING_KEY: "k".repeat(MIN_SIGNING_KEY_LENGTH) }).mediaSigningKey).not.toBeNull();
+    }
+    expect(loadConfig({ ENVIRONMENT: "development", MEDIA_SIGNING_KEY: "short" }).mediaSigningKey).toBe("short");
   });
 
   it("is unconfigured (not half-working) when pieces are missing", async () => {
@@ -51,7 +84,7 @@ describe("configuration keeps test and live apart", () => {
 
 describe("checkout parameters per tax mode", () => {
   const req = { customerId: "cus_1", userId: USER, priceId: "price_chosen", successUrl: "s", cancelUrl: "c" };
-  const base = loadConfig({ STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe!;
+  const base = loadConfig({ ENVIRONMENT: "development", STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe!;
 
   it("always links the session and subscription to our user", () => {
     const p = buildCheckoutParams(base, req);
@@ -304,8 +337,10 @@ describe("webhook pipeline", () => {
     expect(h.repo.subscriptions.size).toBe(0);
   });
 
-  it("checkout completion links the customer and grants the subscription; duplicates are no-ops", async () => {
-    h.billing.subs.set("sub_1", fakeSubscription());
+  it("checkout completion grants the subscription; duplicates are no-ops", async () => {
+    // As POST /api/billing/checkout leaves it: customer mapped, user id on the subscription.
+    h.repo.customers.push({ user_id: USER, livemode: false, customer: "cus_1" });
+    h.billing.subs.set("sub_1", fakeSubscription({ metadata: { user_id: USER } }));
     h.billing.nextEvent = event("checkout.session.completed", {
       id: "cs_1", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: USER, metadata: {},
       payment_status: "paid",
@@ -326,7 +361,8 @@ describe("webhook pipeline", () => {
       id: "cs_1", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: USER,
       payment_status: "unpaid",
     };
-    h.billing.subs.set("sub_1", fakeSubscription({ status: "incomplete" }));
+    // Mapping lost (e.g. restored database): the subscription's own metadata relinks it.
+    h.billing.subs.set("sub_1", fakeSubscription({ status: "incomplete", metadata: { user_id: USER } }));
     h.billing.nextEvent = event("checkout.session.completed", session);
     expect((await processWebhook(deps(), "{}", "valid")).status).toBe(200);
     expect(h.repo.customers).toContainEqual({ user_id: USER, livemode: false, customer: "cus_1" });
@@ -344,6 +380,19 @@ describe("webhook pipeline", () => {
     expect((await processWebhook(deps(), "{}", "valid")).status).toBe(200);
     expect(h.repo.subscriptions.get("sub_1")?.status).toBe("active");
     expect(h.repo.analytics.filter((e) => e.event === "subscribe_success")).toHaveLength(1);
+  });
+
+  it("never links an account from a session's client_reference_id alone (a Payment Link URL can set it)", async () => {
+    const VICTIM = "99999999-9999-4999-8999-999999999999";
+    h.billing.subs.set("sub_1", fakeSubscription({ customer: "cus_x" }));
+    h.billing.nextEvent = event("checkout.session.completed", {
+      id: "cs_x", mode: "subscription", customer: "cus_x", subscription: "sub_1", client_reference_id: VICTIM,
+      payment_status: "paid",
+    });
+    const out = await processWebhook(deps(), "{}", "valid");
+    expect(out.status).toBe(500); // recorded as failed for a person to look at
+    expect(h.repo.customers.some((c) => c.customer === "cus_x")).toBe(false);
+    expect([...h.repo.subscriptions.values()].some((r) => r.user_id === VICTIM)).toBe(false);
   });
 
   it("refuses a checkout that names a different user than the customer's owner", async () => {
@@ -408,7 +457,7 @@ describe("webhook pipeline", () => {
 
 describe("real Stripe signature verification (no network)", () => {
   it("accepts Stripe-signed payloads and rejects tampering and stale timestamps", async () => {
-    const cfg = loadConfig({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_1", STRIPE_WEBHOOK_SECRET: "whsec_unit" }).stripe!;
+    const cfg = loadConfig({ ENVIRONMENT: "development", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_1", STRIPE_WEBHOOK_SECRET: "whsec_unit" }).stripe!;
     const provider = new StripeBillingProvider(cfg);
     const stripe = new Stripe("sk_test_x");
     const payload = JSON.stringify({ id: "evt_sig", object: "event", type: "customer.subscription.updated", livemode: false, created: 1, data: { object: { id: "sub_1" } } });

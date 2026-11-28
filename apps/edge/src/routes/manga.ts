@@ -11,6 +11,7 @@
  * Locked pages are returned WITHOUT any URL. Unlocked pages get an HMAC-signed
  * URL that expires (MEDIA_URL_TTL_SECONDS, bucketed for browser caching).
  */
+import { entitlementLivemode } from "../config";
 import type { RequestContext } from "../app";
 import type { ChapterRow, ManifestSource } from "../db";
 import { forbidden, isUuid, json, notConfigured, notFound } from "../http";
@@ -55,7 +56,7 @@ export async function manifest(ctx: RequestContext, params: Record<string, strin
   if (!isReleased(ch, now) && !adminPreview) throw notFound();
 
   const free = isFreeNow(ch, now);
-  const livemode = ctx.cfg.stripe?.livemode ?? false;
+  const livemode = entitlementLivemode(ctx.cfg);
   const entitled =
     free || adminPreview
       ? true
@@ -90,7 +91,8 @@ export async function manifest(ctx: RequestContext, params: Record<string, strin
       width: p.width,
       height: p.height,
       isSpread: p.is_spread,
-      alt: p.alt_text,
+      // A locked page's alt text can describe the page: send it only with the image.
+      alt: unlocked ? p.alt_text : null,
       url,
       locked: !unlocked,
     });
@@ -143,7 +145,8 @@ export async function signedMedia(ctx: RequestContext, params: Record<string, st
   if (!MEDIA_KEY_RE.test(key) || !(await signer.verify(key, exp, sig, ctx.nowMs()))) {
     throw forbidden("invalid_or_expired_link", "This image link is invalid or has expired. Reload the chapter.");
   }
-  return serveObject(ctx.request, store, key, "private", ctx.deps.cache, ctx.waitUntil);
+  const secondsLeft = exp - Math.floor(ctx.nowMs() / 1000);
+  return serveObject(ctx.request, store, key, "private", ctx.deps.cache, ctx.waitUntil, secondsLeft);
 }
 
 /**
@@ -166,6 +169,9 @@ export async function publicMedia(ctx: RequestContext, params: Record<string, st
   const now = ctx.nowMs();
   let cached = publicVerdicts.get(assetId);
   if (!cached || now - cached.at > PUBLIC_VERDICT_TTL_MS) {
+    // Only uncached lookups count (random ids each cost a database call), so a
+    // reader browsing covers never notices.
+    ctx.rateLimit("media-public-lookup", 120, 60_000);
     if (publicVerdicts.size > 5_000) publicVerdicts.clear();
     cached = { at: now, value: await ctx.repo().mediaPublicAsset(assetId) };
     publicVerdicts.set(assetId, cached);

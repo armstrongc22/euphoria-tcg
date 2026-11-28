@@ -30,9 +30,16 @@ describe("email verification", () => {
     expect(h.repo.tokens[0]!.token_hash).toBe(await sha256Hex(token));
     expect(JSON.stringify(h.repo.tokens)).not.toContain(token);
 
-    const ok = await h.call("POST", "/api/account/verification/confirm", { body: { token } });
+    // Signed out, or signed in as anyone else (e.g. the mailbox owner, when an
+    // impostor registered their address): refused, and the link stays usable.
+    expect((await h.call("POST", "/api/account/verification/confirm", { body: { token } })).status).toBe(401);
+    const other = await h.call("POST", "/api/account/verification/confirm", { token: tok(ADMIN), body: { token } });
+    expect(other.status).toBe(403);
+    expect(await other.json()).toMatchObject({ error: "wrong_account" });
+
+    const ok = await h.call("POST", "/api/account/verification/confirm", { token: tok(USER), body: { token } });
     expect(await ok.json()).toMatchObject({ verified: true });
-    const reuse = await h.call("POST", "/api/account/verification/confirm", { body: { token } });
+    const reuse = await h.call("POST", "/api/account/verification/confirm", { token: tok(USER), body: { token } });
     expect(reuse.status).toBe(410);
 
     const me: any = await (await h.call("GET", "/api/me", { token: tok(USER) })).json();
@@ -44,10 +51,10 @@ describe("email verification", () => {
     const again = await h.call("POST", "/api/account/verification", { token: tok(USER) });
     expect(again.status).toBe(429);
 
-    expect((await h.call("POST", "/api/account/verification/confirm", { body: { token: "x" } })).status).toBe(400);
+    expect((await h.call("POST", "/api/account/verification/confirm", { token: tok(USER), body: { token: "x" } })).status).toBe(400);
     const token = /token=([A-Za-z0-9_-]+)/.exec(h.mailer.sent[0]!.text)![1]!;
     h.clock.now += 25 * 60 * 60 * 1000;
-    expect((await h.call("POST", "/api/account/verification/confirm", { body: { token } })).status).toBe(410);
+    expect((await h.call("POST", "/api/account/verification/confirm", { token: tok(USER), body: { token } })).status).toBe(410);
   });
 
   it("dev outbox is available only in development with the log mailer", async () => {

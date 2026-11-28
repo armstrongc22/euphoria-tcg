@@ -2,7 +2,8 @@
  * @vitest-environment jsdom
  *
  * /account/verify must NOT spend the token on page load (mail scanners
- * prefetch links): only the "Confirm my email" button POSTs it.
+ * prefetch links): only the "Confirm my email" button POSTs it. And only the
+ * signed-in account that asked for the link can spend it (the Worker checks).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
@@ -10,13 +11,14 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 
 const fake = vi.hoisted(() => ({
+  session: null as null | { access_token: string; user: { id: string; email: string } },
   client: {
     from: () => {
       throw new Error("no table reads expected");
     },
     rpc: () => Promise.resolve({ data: null, error: null }),
     auth: {
-      getSession: () => Promise.resolve({ data: { session: null }, error: null }),
+      getSession: () => Promise.resolve({ data: { session: fake.session }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
     },
   },
@@ -50,8 +52,13 @@ beforeAll(() => {
 let root: Root | null = null;
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-ab";
 
+const SIGNED_IN = { access_token: "t", user: { id: "11111111-1111-4111-8111-111111111111", email: "reader@example.test" } };
+
 beforeEach(() => {
   apiMock.confirmVerification.mockReset();
+  apiMock.me.mockReset();
+  apiMock.me.mockReturnValue(new Promise(() => undefined));
+  fake.session = SIGNED_IN;
 });
 
 afterEach(() => {
@@ -109,8 +116,26 @@ describe("AccountVerify", () => {
     await act(async () => confirmButton(host)!.click());
     await flush();
     expect(host.textContent).toContain("expired or was already used");
-    // Signed out: offers sign-in to request a new link.
-    expect(host.querySelector('a[href^="/account/login"]')).not.toBeNull();
+  });
+
+  it("signed out: asks the reader to sign in first, then come back to the same link", async () => {
+    fake.session = null;
+    const host = await mount(`/account/verify?token=${TOKEN}`);
+    expect(confirmButton(host)).toBeUndefined();
+    const link = host.querySelector<HTMLAnchorElement>('a[href^="/account/login"]');
+    expect(link?.textContent).toContain("Sign in to confirm");
+    expect(decodeURIComponent(link!.getAttribute("href")!.split("next=")[1]!)).toBe(`/account/verify?token=${TOKEN}`);
+    expect(apiMock.confirmVerification).not.toHaveBeenCalled();
+  });
+
+  it("explains a link that belongs to a different account", async () => {
+    apiMock.confirmVerification.mockRejectedValue(new ApiError(403, "wrong_account", "different account"));
+    const host = await mount(`/account/verify?token=${TOKEN}`);
+    expect(host.textContent).toContain("reader@example.test");
+    await act(async () => confirmButton(host)!.click());
+    await flush();
+    expect(host.textContent).toContain("different EUPHORIA account");
+    expect(host.querySelector('a[href^="/account/login"]')?.textContent).toContain("different account");
   });
 
   it("treats a malformed token as an invalid link without calling the API", async () => {

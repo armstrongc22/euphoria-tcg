@@ -173,12 +173,18 @@ export class BillingSync {
       if (session.mode !== "subscription") return;
       const customerId = idOf(session.customer);
       const claimed = session.client_reference_id ?? session.metadata?.["user_id"] ?? null;
+      // The Worker maps the customer before it creates a session, so the
+      // session's client_reference_id is only ever cross-checked, never used to
+      // create a mapping: anything else that can make a session (a Payment
+      // Link, whose URL lets the visitor choose client_reference_id) must not
+      // be able to point a payment at somebody's account. An unmapped customer
+      // falls back to the subscription's own metadata, which only the session's
+      // creator can set (syncSubscription).
       if (customerId && isUuid(claimed)) {
         const existing = await this.d.repo.getUserIdForCustomer(customerId);
         if (existing && existing !== claimed) {
           throw new Error(`Checkout ${session.id} names user ${claimed} but customer ${customerId} belongs to another user`);
         }
-        if (!existing) await this.d.repo.insertBillingCustomer(claimed, event.livemode, customerId);
       }
       const subId = idOf(session.subscription);
       if (subId) {

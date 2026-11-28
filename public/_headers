@@ -1,0 +1,29 @@
+# Security headers for the static site (Workers static assets). The Worker
+# sets its own on /api/* and /media/* (no-store JSON, nosniff, CORP).
+# A full Content-Security-Policy (script-src) is a post-launch item: it must
+# be browser-tested with gtag, Supabase and the Stripe redirects first.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Account, admin, Premium and reader pages are never framed (clickjacking).
+/account
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+/account/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+/admin
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+/admin/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+/premium
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+/manga/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'

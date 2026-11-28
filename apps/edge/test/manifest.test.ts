@@ -29,7 +29,7 @@ function chapter(slug: string, over: Partial<ManifestSource["chapter"]> = {}, pa
 }
 
 interface Manifest {
-  pages: Array<{ position: number; url: string | null; locked: boolean; isSpread: boolean }>;
+  pages: Array<{ position: number; url: string | null; locked: boolean; isSpread: boolean; alt: string | null }>;
   access: { entitled: boolean; reason: string; previewPages: number; lockedPages: number; premiumEnabled: boolean };
   chapter: { readingDirection: string; viewMode: string; number: number; coverUrl: string };
   prev: { number: number } | null;
@@ -211,5 +211,47 @@ describe("media delivery", () => {
     // A signed URL for one reader's free chapter can't be re-pointed at another object.
     const freeUrl = (await manifest(h, "free")).body.pages[0]!.url!;
     expect((await h.call("GET", freeUrl.replace("page/0000", "page/0001"))).status).toBe(403);
+  });
+
+  it("the browser keeps a page no longer than its signature lasts", async () => {
+    const url = (await manifest(h, "free")).body.pages[0]!.url!;
+    const exp = Number(/[?&]e=(\d+)/.exec(url)![1]);
+    const left = exp - Math.floor(h.clock.now / 1000);
+    expect((await h.call("GET", url)).headers.get("cache-control")).toBe(`private, max-age=${left}, immutable`);
+    h.clock.now += 120_000;
+    expect((await h.call("GET", url)).headers.get("cache-control")).toBe(`private, max-age=${left - 120}, immutable`);
+  });
+
+  it("locked pages carry no alt text (it can describe the page)", async () => {
+    const src = chapter("premium");
+    src.pages = src.pages.map((p) => ({ ...p, alt_text: `Panel ${p.position}` }));
+    h.repo.manifests.set("premium", src);
+    const pages = (await manifest(h, "premium")).body.pages;
+    expect(pages.filter((p) => !p.locked).map((p) => p.alt)).toEqual(["Panel 1", "Panel 2"]);
+    expect(pages.filter((p) => p.locked).every((p) => p.alt === null)).toBe(true);
+  });
+
+  it("a malformed %-escape in the path is a 404, not a crash", async () => {
+    expect((await h.call("GET", "/media/s/%E0%A4%A")).status).toBe(404);
+    expect((await h.call("GET", "/api/chapters/%E0%A4%A/manifest")).status).toBe(404);
+  });
+
+  it("limits uncached public-asset lookups per client (random ids each cost a database call)", async () => {
+    const id = (n: number) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`;
+    for (let n = 1; n <= 120; n++) expect((await h.call("GET", `/media/p/${id(n)}`)).status).toBe(404);
+    expect((await h.call("GET", `/media/p/${id(121)}`)).status).toBe(429);
+    expect((await h.call("GET", `/media/p/${id(1)}`)).status).toBe(404); // cached verdict: not counted
+  });
+});
+
+describe("rate-limit keys", () => {
+  it("fold an IPv6 address into its /64 and leave IPv4 alone", async () => {
+    const { clientKeyFor } = await import("../src/app");
+    expect(clientKeyFor(null)).toBe("local");
+    expect(clientKeyFor("203.0.113.7")).toBe("203.0.113.7");
+    expect(clientKeyFor("2001:db8:85a3:0042:1000:8a2e:0370:7334")).toBe("2001:db8:85a3:42::/64");
+    expect(clientKeyFor("2001:DB8:85A3:42::1")).toBe("2001:db8:85a3:42::/64");
+    expect(clientKeyFor("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(clientKeyFor("::1")).toBe("0:0:0:0::/64");
   });
 });

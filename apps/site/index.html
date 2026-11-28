@@ -9,7 +9,13 @@
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
 
-      gtag('config', 'G-JNBW5RXKXJ');
+      // No one-time secrets in analytics: same rule as src/analyticsUrl.ts.
+      var gaUrl = new URL(location.href);
+      ['token', 'code', 'next', 'access_token', 'refresh_token', 'token_hash', 'email'].forEach(function (k) {
+        if (gaUrl.searchParams.has(k)) gaUrl.searchParams.set(k, 'redacted');
+      });
+      gaUrl.hash = '';
+      gtag('config', 'G-JNBW5RXKXJ', { page_location: gaUrl.toString() });
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Euphoria Universe</title>

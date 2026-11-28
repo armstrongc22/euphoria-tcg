@@ -7,8 +7,9 @@
  * /account/verify; that SPA page POSTs the token back (a GET would let mail
  * scanners that prefetch links consume it). Checkout requires a verified email.
  */
+import { entitlementLivemode } from "../config";
 import type { RequestContext } from "../app";
-import { HttpError, badRequest, json, notConfigured, readJson } from "../http";
+import { HttpError, badRequest, forbidden, json, notConfigured, readJson } from "../http";
 import { offeredPlans } from "../billing/provider";
 import { devOutbox, escapeHtml } from "../mailer";
 
@@ -28,9 +29,11 @@ const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
 
 export async function me(ctx: RequestContext): Promise<Response> {
   const user = await ctx.requireUser();
+  // Seven queries per call: generous for a reader, a wall for a script.
+  ctx.rateLimit("me", 120, 60_000, user.id);
   const repo = ctx.repo();
   const stripe = ctx.cfg.stripe;
-  const livemode = stripe?.livemode ?? false;
+  const livemode = entitlementLivemode(ctx.cfg);
   const [account, isAdmin, premiumEnabled, subs, entitled, customerId, grant] = await Promise.all([
     repo.getReaderAccount(user.id),
     repo.isAdmin(user.token),
@@ -125,13 +128,23 @@ export async function sendVerification(ctx: RequestContext): Promise<Response> {
   return json({ sent: true });
 }
 
+/**
+ * POST /api/account/verification/confirm { token }. The reader must be signed
+ * in as the account that asked for the link: whoever merely holds the mailbox
+ * can't verify (and claim grants for) an account someone else registered.
+ */
 export async function confirmVerification(ctx: RequestContext): Promise<Response> {
   ctx.rateLimit("verify-confirm", 20, 10 * 60 * 1000);
+  const user = await ctx.requireUser();
   const body = await readJson<{ token?: unknown }>(ctx.request);
   if (typeof body.token !== "string" || !/^[A-Za-z0-9_-]{20,100}$/.test(body.token)) {
     throw badRequest("invalid_token");
   }
-  const result = await ctx.repo().consumeVerificationToken(await sha256Hex(body.token));
+  const result = await ctx.repo().consumeVerificationToken(await sha256Hex(body.token), user.id);
+  if (!result.ok && result.reason === "wrong_account") {
+    throw forbidden("wrong_account",
+      "This link was sent for a different EUPHORIA account. Sign in to the account that asked for it, then open the link again.");
+  }
   if (!result.ok) {
     throw new HttpError(410, "invalid_or_expired", "This verification link is invalid or has expired.");
   }

@@ -55,8 +55,9 @@ export class RequestContext {
   }
 
   /** Client address for rate limiting (Cloudflare sets CF-Connecting-IP). */
+  /** Rate-limit key for the client: its IPv4 address, or its IPv6 /64. */
   clientKey(): string {
-    return this.request.headers.get("cf-connecting-ip") ?? "local";
+    return clientKeyFor(this.request.headers.get("cf-connecting-ip"));
   }
 
   country(): string | null {
@@ -90,6 +91,26 @@ export class RequestContext {
       throw new HttpError(429, "rate_limited", "Too many requests. Please wait a minute and try again.");
     }
   }
+}
+
+/**
+ * One home or phone gets a whole IPv6 /64, so keying by the full address lets
+ * a single client rotate past every limit. IPv4 addresses are used as they are.
+ */
+export function clientKeyFor(ip: string | null): string {
+  if (!ip) return "local";
+  if (!ip.includes(":")) return ip;
+  const lower = ip.toLowerCase();
+  let groups: string[];
+  if (lower.includes("::")) {
+    const [head = "", tail = ""] = lower.split("::", 2);
+    const left = head ? head.split(":") : [];
+    const right = tail ? tail.split(":") : [];
+    groups = [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  } else {
+    groups = lower.split(":");
+  }
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
 type Handler = (ctx: RequestContext, params: Record<string, string>) => Promise<Response>;
@@ -156,9 +177,13 @@ export function createApp(deps: AppDeps) {
           continue;
         }
         const params: Record<string, string> = {};
-        r.keys.forEach((k, i) => {
-          params[k] = decodeURIComponent(m[i + 1] ?? "");
-        });
+        try {
+          r.keys.forEach((k, i) => {
+            params[k] = decodeURIComponent(m[i + 1] ?? "");
+          });
+        } catch {
+          return json({ error: "not_found" }, 404); // malformed %-escape
+        }
         try {
           return await r.handler(ctx, params);
         } catch (e) {

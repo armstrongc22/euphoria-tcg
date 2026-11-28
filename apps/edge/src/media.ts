@@ -138,11 +138,20 @@ export function publicMediaUrl(assetId: string | null): string | null {
 export interface EdgeCache {
   match(request: Request): Promise<Response | undefined>;
   put(request: Request, response: Response): Promise<void>;
+  delete?(request: Request): Promise<boolean>;
+}
+
+/** The edge-cache key for an object (the same for public and signed reads). */
+export function mediaCacheKey(baseUrl: string, key: string): Request {
+  return new Request(new URL(`/__media-cache/${key}`, baseUrl).toString());
 }
 
 /**
  * Streams an object with safe headers. `scope` decides caching + embedding:
- *  - private: signed pages — browser-cacheable only, same-origin embedding only;
+ *  - private: signed pages — browser-cacheable only, same-origin embedding only,
+ *    and never for longer than the signature itself lasts (`browserMaxAge`), so
+ *    a lapsed reader or the next person on a shared device can't reopen pages
+ *    from the browser cache;
  *  - public: covers/roadmap art — shareable (social previews may embed them).
  */
 export async function serveObject(
@@ -152,8 +161,9 @@ export async function serveObject(
   scope: "private" | "public",
   cache: EdgeCache | null,
   waitUntil: (p: Promise<unknown>) => void,
+  browserMaxAge = 86_400,
 ): Promise<Response> {
-  const cacheKey = new Request(new URL(`/__media-cache/${key}`, request.url).toString());
+  const cacheKey = mediaCacheKey(request.url, key);
   let res = cache ? await cache.match(cacheKey) : undefined;
   if (!res) {
     const obj = await store.get(key);
@@ -170,7 +180,8 @@ export async function serveObject(
     if (cache) waitUntil(cache.put(cacheKey, res.clone()));
   }
   const headers = new Headers(res.headers);
-  headers.set("Cache-Control", scope === "private" ? "private, max-age=86400, immutable" : "public, max-age=86400");
+  const maxAge = Math.max(0, Math.min(86_400, Math.floor(browserMaxAge)));
+  headers.set("Cache-Control", scope === "private" ? `private, max-age=${maxAge}, immutable` : "public, max-age=86400");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Cross-Origin-Resource-Policy", scope === "private" ? "same-origin" : "cross-origin");
   const etag = headers.get("ETag");

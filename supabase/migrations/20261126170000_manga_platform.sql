@@ -45,9 +45,12 @@ revoke all on function public.manga_touch_updated_at() from public, anon, authen
 -- ============================================================================
 create table if not exists public.app_admins (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  -- When true (the default, and required in production) the admin must be in
-  -- an MFA-verified session (JWT aal = 'aal2') for is_admin() to return true.
-  mfa_required boolean not null default true,
+  -- Always true: an admin must be in an MFA-verified session (JWT aal =
+  -- 'aal2') for is_admin() to return true, in every environment. Admin writes
+  -- go straight to Postgres under RLS, so there is no other place to enforce
+  -- it, and an opt-out that exists for testing is an opt-out in production.
+  -- Supabase's TOTP MFA is free on every plan, staging and local included.
+  mfa_required boolean not null default true check (mfa_required),
   note text check (note is null or char_length(note) <= 200),
   granted_at timestamptz not null default now()
 );
@@ -157,7 +160,13 @@ revoke all on table public.email_verification_tokens from anon, authenticated;
 grant all on table public.email_verification_tokens to service_role;
 
 -- Atomically consumes a token and marks the account verified. service_role only.
-create or replace function public.consume_email_verification(p_token_hash text)
+-- p_user_id is the signed-in account pressing "Confirm". It must be the
+-- account that asked for the link: otherwise anyone could register someone
+-- else's address, wait for the owner to click the email, and take over both
+-- the verification and any grants waiting for that address. A mismatch leaves
+-- the token unspent.
+drop function if exists public.consume_email_verification(text);
+create or replace function public.consume_email_verification(p_token_hash text, p_user_id uuid)
 returns jsonb
 language plpgsql
 security definer
@@ -166,9 +175,19 @@ as $$
 declare
   t record;
 begin
+  if p_user_id is null then
+    return jsonb_build_object('ok', false, 'reason', 'wrong_account');
+  end if;
+  if exists (select 1 from public.email_verification_tokens v
+              where v.token_hash = p_token_hash and v.used_at is null and v.expires_at > now()
+                and v.user_id <> p_user_id) then
+    return jsonb_build_object('ok', false, 'reason', 'wrong_account');
+  end if;
+
   update public.email_verification_tokens
      set used_at = now()
    where token_hash = p_token_hash
+     and user_id = p_user_id
      and used_at is null
      and expires_at > now()
   returning user_id, email into t;
@@ -195,8 +214,8 @@ begin
   return jsonb_build_object('ok', true, 'user_id', t.user_id, 'email', lower(t.email));
 end;
 $$;
-revoke all on function public.consume_email_verification(text) from public, anon, authenticated;
-grant execute on function public.consume_email_verification(text) to service_role;
+revoke all on function public.consume_email_verification(text, uuid) from public, anon, authenticated;
+grant execute on function public.consume_email_verification(text, uuid) to service_role;
 
 -- ============================================================================
 -- C. Billing — a read-only mirror of Stripe, written only by the Worker

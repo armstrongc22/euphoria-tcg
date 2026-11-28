@@ -13,7 +13,7 @@ import { checkCatalog, type CatalogReport } from "../billing/catalog";
 import type { MediaAssetRow } from "../db";
 import { DbError } from "../db";
 import { HttpError, badRequest, forbidden, isUuid, json, notConfigured, readJson } from "../http";
-import { extensionFor, sniffMatches } from "../media";
+import { extensionFor, mediaCacheKey, sniffMatches } from "../media";
 
 const MAX_BYTES: Record<MediaAssetRow["kind"], number> = {
   cover: 15 * 1024 * 1024,
@@ -23,6 +23,8 @@ const MAX_BYTES: Record<MediaAssetRow["kind"], number> = {
 
 async function requireAdmin(ctx: RequestContext): Promise<AuthUser> {
   const user = await ctx.requireUser();
+  // Each check is a database call; bulk page uploads stay far below this.
+  ctx.rateLimit("admin", 600, 60_000, user.id);
   if (!(await ctx.repo().isAdmin(user.token))) {
     throw forbidden("admin_required", "Administrator access (with two-factor verification) is required.");
   }
@@ -143,6 +145,11 @@ export async function deleteAsset(ctx: RequestContext, params: Record<string, st
     throw e;
   }
   await store.delete(asset.r2_key);
+  // Drop this data centre's edge copy now. Elsewhere a copy is reachable only
+  // through a signature issued before the delete (minutes) or a cover's 60 s
+  // visibility verdict, and both run out on their own.
+  const cache = ctx.deps.cache;
+  if (cache?.delete) ctx.waitUntil(cache.delete(mediaCacheKey(ctx.request.url, asset.r2_key)).catch(() => false));
   return json({ deleted: true });
 }
 

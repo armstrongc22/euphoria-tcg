@@ -217,10 +217,11 @@ describe("administrator role", () => {
     expect(await scalar<boolean>(db, "select public.is_admin() v")).toBe(true);
   });
 
-  it("mfa_required=false (dev/staging only) accepts an aal1 session", async () => {
-    await seed(db, `update public.app_admins set mfa_required = false where user_id = '${ADMIN}'`);
+  it("MFA can't be switched off for an admin, even by the database owner", async () => {
+    expect(await attempt(db, `update public.app_admins set mfa_required = false where user_id = '${ADMIN}'`))
+      .toBe("23514");
     await asRole(db, "authenticated", { sub: ADMIN, aal: "aal1" });
-    expect(await scalar<boolean>(db, "select public.is_admin() v")).toBe(true);
+    expect(await scalar<boolean>(db, "select public.is_admin() v")).toBe(false);
   });
 
   it("ordinary users and anon are never admin", async () => {
@@ -275,14 +276,20 @@ describe("reader accounts + email verification", () => {
     `);
     await asRole(db, "authenticated", { sub: USER_A });
     expect(await attempt(db, "select * from public.email_verification_tokens")).toBe(INSUFFICIENT_PRIVILEGE);
-    expect(await attempt(db, `select public.consume_email_verification('${good}')`)).toBe(INSUFFICIENT_PRIVILEGE);
+    expect(await attempt(db, `select public.consume_email_verification('${good}', '${USER_A}')`)).toBe(INSUFFICIENT_PRIVILEGE);
 
     await asRole(db, "service_role");
-    expect(await scalar(db, `select public.consume_email_verification('${good}') v`))
+    // Another account (e.g. the real owner of the address, clicking a link an
+    // impostor requested) can't spend it, and the token survives for its owner.
+    expect(await scalar(db, `select public.consume_email_verification('${good}', '${USER_B}') v`))
+      .toMatchObject({ ok: false, reason: "wrong_account" });
+    expect(await scalar(db, `select public.consume_email_verification('${good}', null) v`))
+      .toMatchObject({ ok: false, reason: "wrong_account" });
+    expect(await scalar(db, `select public.consume_email_verification('${good}', '${USER_A}') v`))
       .toMatchObject({ ok: true, email: "a@example.com" });
-    expect(await scalar(db, `select public.consume_email_verification('${good}') v`))
+    expect(await scalar(db, `select public.consume_email_verification('${good}', '${USER_A}') v`))
       .toMatchObject({ ok: false });
-    expect(await scalar(db, `select public.consume_email_verification('${expired}') v`))
+    expect(await scalar(db, `select public.consume_email_verification('${expired}', '${USER_A}') v`))
       .toMatchObject({ ok: false });
     const row = await db.query<{ verified_email: string; email_verified_at: string | null }>(
       `select verified_email, email_verified_at from public.reader_accounts where user_id='${USER_A}'`,
@@ -396,7 +403,7 @@ describe("premium outside Stripe: grants, gifts, founding members, Substack migr
     await seed(db, `insert into public.email_verification_tokens (token_hash, user_id, email, expires_at)
                     values ('${hash}', '${user}', '${email}', now() + interval '1 day')`);
     await asRole(db, "service_role");
-    return scalar<{ ok: boolean }>(db, `select public.consume_email_verification('${hash}') v`);
+    return scalar<{ ok: boolean }>(db, `select public.consume_email_verification('${hash}', '${user}') v`);
   };
 
   it("an email grant waits, unlocking nothing, until an account verifies that address", async () => {

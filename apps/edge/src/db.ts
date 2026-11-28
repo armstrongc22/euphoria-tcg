@@ -185,7 +185,8 @@ export interface Repo {
   // Email verification
   countRecentVerificationTokens(userId: string, sinceIso: string): Promise<{ count: number; latest: string | null }>;
   insertVerificationToken(row: { token_hash: string; user_id: string; email: string; expires_at: string }): Promise<void>;
-  consumeVerificationToken(tokenHash: string): Promise<{ ok: boolean; user_id?: string; email?: string }>;
+  /** Spends a verification token, only for the account that requested it. */
+  consumeVerificationToken(tokenHash: string, userId: string): Promise<{ ok: boolean; reason?: string; user_id?: string; email?: string }>;
   purgeVerificationTokens(olderThanIso: string): Promise<void>;
 
   // Billing mirror
@@ -316,9 +317,9 @@ export class SupabaseRepo implements Repo {
     await this.pg.request("POST", "email_verification_tokens", row, { prefer: "return=minimal" });
   }
 
-  consumeVerificationToken(tokenHash: string) {
-    return this.pg.rpc<{ ok: boolean; user_id?: string; email?: string }>(
-      "consume_email_verification", { p_token_hash: tokenHash });
+  consumeVerificationToken(tokenHash: string, userId: string) {
+    return this.pg.rpc<{ ok: boolean; reason?: string; user_id?: string; email?: string }>(
+      "consume_email_verification", { p_token_hash: tokenHash, p_user_id: userId });
   }
 
   async purgeVerificationTokens(olderThanIso: string) {

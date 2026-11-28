@@ -93,16 +93,29 @@ function clean(v: string | undefined): string | null {
   return t ? t : null;
 }
 
+/** Minimum MEDIA_SIGNING_KEY length outside development (32 bytes of base64 is 44 characters). */
+export const MIN_SIGNING_KEY_LENGTH = 32;
+
+/**
+ * Which billing mode decides entitlement. With Stripe configured it's the
+ * configured mode; without it, production counts live rows only (a stray
+ * test-mode subscription must never unlock Premium there).
+ */
+export function entitlementLivemode(cfg: Pick<Config, "stripe" | "environment">): boolean {
+  return cfg.stripe ? cfg.stripe.livemode : cfg.environment === "production";
+}
+
 function intIn(v: string | undefined, fallback: number, min: number, max: number): number {
   const n = Number.parseInt(v ?? "", 10);
   return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 }
 
 export function loadConfig(env: Env): Config {
+  // Fail closed: only an explicit "development" or "staging" relaxes anything.
+  // A missing or mistyped ENVIRONMENT (e.g. "prod") is treated as production,
+  // so it can never expose the dev outbox or accept test payments by accident.
   const environment: Environment =
-    env.ENVIRONMENT === "production" || env.ENVIRONMENT === "staging"
-      ? env.ENVIRONMENT
-      : "development";
+    env.ENVIRONMENT === "development" || env.ENVIRONMENT === "staging" ? env.ENVIRONMENT : "production";
 
   const siteUrl = (clean(env.PUBLIC_SITE_URL) ?? "http://localhost:5173").replace(/\/+$/, "");
 
@@ -115,8 +128,9 @@ export function loadConfig(env: Env): Config {
       : null;
 
   // Stripe: test and live are kept apart by construction. The key prefix must
-  // agree with STRIPE_MODE, and production refuses test keys outright unless
-  // STRIPE_MODE explicitly says "test" (a deliberate dark-launch rehearsal).
+  // agree with STRIPE_MODE, and production takes live payments only: a test
+  // key there would let anyone unlock real Premium with a test card.
+  // Rehearsals belong on staging.
   let stripe: StripeConfig | null = null;
   let stripeProblem: string | null = null;
   const secretKey = clean(env.STRIPE_SECRET_KEY);
@@ -136,6 +150,8 @@ export function loadConfig(env: Env): Config {
     stripeProblem = "STRIPE_SECRET_KEY and STRIPE_PRICE_ID are required";
   } else if (mode !== "test" && mode !== "live") {
     stripeProblem = "STRIPE_MODE must be 'test' or 'live'";
+  } else if (environment === "production" && mode !== "live") {
+    stripeProblem = "production takes live payments only: set STRIPE_MODE=live with a live key (rehearse on staging)";
   } else if (mode === "live" && taxModeSet === null) {
     stripeProblem = "STRIPE_TAX_MODE must be set explicitly for live payments (managed_payments is the planned mode)";
   } else if (taxMode === null) {
@@ -169,12 +185,24 @@ export function loadConfig(env: Env): Config {
   const provider: EmailProvider = env.EMAIL_PROVIDER === "resend" ? "resend" : "log";
   const from = clean(env.EMAIL_FROM);
   const resendApiKey = clean(env.RESEND_API_KEY);
+  // The log mailer writes whole messages, verification links included, to the
+  // console (and the dev outbox): development only. Elsewhere email is either
+  // really sent (Resend) or not configured at all.
   const email: EmailConfig | null =
     provider === "log"
-      ? { provider, from: from ?? "EUPHORIA <dev@localhost>", replyTo: clean(env.EMAIL_REPLY_TO), resendApiKey: null }
+      ? environment === "development"
+        ? { provider, from: from ?? "EUPHORIA <dev@localhost>", replyTo: clean(env.EMAIL_REPLY_TO), resendApiKey: null }
+        : null
       : from && resendApiKey
         ? { provider, from, replyTo: clean(env.EMAIL_REPLY_TO), resendApiKey }
         : null;
+
+  // Signed media URLs are only as strong as this key: outside development it
+  // must be long (e.g. `openssl rand -base64 48`), or media signing stays off.
+  const signingKey = clean(env.MEDIA_SIGNING_KEY);
+  const mediaSigningKey = signingKey && (environment === "development" || signingKey.length >= MIN_SIGNING_KEY_LENGTH)
+    ? signingKey
+    : null;
 
   return {
     environment,
@@ -184,7 +212,7 @@ export function loadConfig(env: Env): Config {
     stripe,
     stripeProblem,
     email,
-    mediaSigningKey: clean(env.MEDIA_SIGNING_KEY),
+    mediaSigningKey,
     mediaUrlTtlSeconds: intIn(env.MEDIA_URL_TTL_SECONDS, 900, 60, 3600),
     pastDueGraceDays: intIn(env.PAST_DUE_GRACE_DAYS, 7, 0, 30),
   };

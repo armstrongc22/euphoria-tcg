@@ -78,8 +78,12 @@
         "STRIPE_PROMOTION_CODES": "off",
         "PAST_DUE_GRACE_DAYS": "7",
         "MEDIA_URL_TTL_SECONDS": "900",
-        // Staging must not send real mail until a sending domain is verified.
-        "EMAIL_PROVIDER": "log",
+        // Outside development the log mailer is refused (it would write
+        // verification links into Workers Logs). Staging sends through Resend's
+        // free plan: `wrangler secret put RESEND_API_KEY --env staging`, and set
+        // EMAIL_FROM to an address on a domain verified in Resend. Until then
+        // email reports "not configured" and verification can't be tested there.
+        "EMAIL_PROVIDER": "resend",
         "EMAIL_FROM": "EUPHORIA (staging) <noreply@localhost>"
       }
     }

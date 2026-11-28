@@ -59,9 +59,10 @@ export class FakeRepo implements Repo {
   async insertVerificationToken(row: { token_hash: string; user_id: string; email: string; expires_at: string }) {
     this.tokens.push({ ...row, created_at: this.now().toISOString(), used: false });
   }
-  async consumeVerificationToken(hash: string) {
+  async consumeVerificationToken(hash: string, userId: string) {
     const t = this.tokens.find((x) => x.token_hash === hash && !x.used && x.expires_at > this.now().toISOString());
-    if (!t) return { ok: false };
+    if (t && t.user_id !== userId) return { ok: false, reason: "wrong_account" };
+    if (!t) return { ok: false, reason: "invalid_or_expired" };
     t.used = true;
     this.accounts.set(t.user_id, { user_id: t.user_id, email_verified_at: this.now().toISOString(), verified_email: t.email });
     return { ok: true, user_id: t.user_id, email: t.email };
@@ -220,7 +221,7 @@ export const TEST_ENV: Env = {
   STRIPE_SECRET_KEY: "sk_test_123",
   STRIPE_PRICE_ID: "price_123",
   STRIPE_WEBHOOK_SECRET: "whsec_123",
-  MEDIA_SIGNING_KEY: "media-signing-secret-for-tests",
+  MEDIA_SIGNING_KEY: "media-signing-secret-for-tests-0123456789",
   EMAIL_PROVIDER: "log",
 };
 
@@ -236,7 +237,7 @@ export interface Harness {
 }
 
 export function harness(envOver: Partial<Env> = {}): Harness {
-  const cfg = loadConfig({ ...TEST_ENV, ...envOver });
+  const cfg = loadConfig({ ENVIRONMENT: "development", ...TEST_ENV, ...envOver });
   const repo = new FakeRepo();
   const store = new FakeStore();
   const billing = new FakeBilling(cfg.stripe?.livemode ?? false);

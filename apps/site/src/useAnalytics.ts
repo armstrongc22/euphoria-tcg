@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { redactForAnalytics, redactedPath } from "./analyticsUrl";
 
 declare global {
   interface Window {
@@ -35,9 +36,10 @@ export function usePageViews(): void {
       return;
     }
 
+    // Never hand GA a one-time secret (verification token, auth code).
     window.gtag?.("event", "page_view", {
-      page_path: location.pathname + location.search,
-      page_location: window.location.href,
+      page_path: redactedPath(window.location.href),
+      page_location: redactForAnalytics(window.location.href),
       page_title: document.title,
     });
   }, [location.pathname, location.search]);
