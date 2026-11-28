@@ -22,6 +22,8 @@ Browser (apps/site, React)                     Cloudflare (one Worker)
   only through short-lived HMAC-signed URLs. There is no client-side paywall.
 - **Admin** = a row in `app_admins` (granted only by SQL) **plus** an
   MFA-verified (aal2) session, checked by Postgres and re-checked by the Worker.
+  MFA is required in every environment: a database constraint means it can't be
+  switched off for any admin.
 - **Payments**: Stripe Checkout (monthly or yearly; Managed Payments planned, §8 of the launch checklist)
   and Customer Portal. Every session carries `integration_identifier`. Webhooks are
   signature-verified, mode-isolated, idempotent (`stripe_events`), and always
@@ -47,7 +49,8 @@ Browser (apps/site, React)                     Cloudflare (one Worker)
 ## Local development ($0)
 
 Everything below runs on your machine or on free tiers. Nothing touches
-production.
+production. The full staging guide (free-tier limits, the local-Supabase
+alternative, the browser test plan) is [`staging.md`](staging.md).
 
 ### 1. Free staging Supabase project (one-time)
 
@@ -57,6 +60,8 @@ production.
 3. Authentication → MFA: TOTP is on by default. Authentication → URL configuration: site URL `http://localhost:5173`, add redirect `http://localhost:5173/account/update-password`.
 4. Make yourself admin after signing up locally:
    `insert into public.app_admins (user_id) values ('<your staging user id>');`
+   Then open `/admin` and enrol a TOTP authenticator. Admin pages stay locked
+   until the session is MFA-verified.
 
 ### 2. Stripe sandbox (one-time)
 
@@ -171,7 +176,11 @@ npm run site:dev      # site on http://localhost:5173, proxies /api and /media t
 ```
 
 - **Email** is captured, not sent: watch the `edge:dev` terminal or open
-  `http://localhost:5173/api/dev/outbox` for verification links.
+  `http://localhost:5173/api/dev/outbox` for verification links. This works only
+  with `ENVIRONMENT=development` (the `wrangler.jsonc` default for `edge:dev`).
+  Staging and production refuse the log mailer and the outbox, and need Resend.
+- **Verify while signed in**: a verification link only works for the account
+  that asked for it. Signed out, the page asks you to sign in first.
 - **Cron**: `curl "http://127.0.0.1:8787/__scheduled?cron=17+7+*+*+*"`.
 - **Health**: `http://localhost:5173/api/health` shows what is configured (never secrets).
 - Turn premium on in Admin → Settings (`premium_enabled`) to test checkout with card `4242 4242 4242 4242`.

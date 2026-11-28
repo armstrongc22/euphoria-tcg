@@ -15,7 +15,12 @@ Contents: §1 Paid upgrades · §2 Monthly cost estimate · §3 External account
 production migration · §7 Stripe live configuration · §8 Managed Payments
 eligibility · §9 Transactional email domain · §10 Branded addresses ·
 §11 Production deployment procedure · §12 Final security and regression tests ·
-§13 Rollback procedures · §14 Premium outside Stripe · §15 Production readiness
+§13 Rollback procedures · §14 Premium outside Stripe · §15 Launch readiness (2026-11-29) ·
+§16 **Everything that needs you** (one checklist)
+
+Related docs: [`docs/staging.md`](docs/staging.md) (free staging and browser tests),
+[`docs/payment-methods.md`](docs/payment-methods.md), [`docs/premium-country-coverage.md`](docs/premium-country-coverage.md),
+[`docs/substack-migration.md`](docs/substack-migration.md).
 
 ---
 
@@ -25,7 +30,7 @@ eligibility · §9 Transactional email domain · §10 Branded addresses ·
 |---|---|---|---|
 | 1 | **Supabase Pro** on the production organization | Daily backups, no free-tier pausing, higher Auth/DB limits, before money depends on the database | ☐ |
 | 2 | **Cloudflare Workers Paid** | Each manga page image is a Worker request. The free plan's 100,000 requests/day is roughly 5,000 chapter reads/day. Paid includes 10M/month. Static pages stay free either way. | ☐ |
-| 3 | **Enable R2** on the Cloudflare account (metered; free tier below) | Private storage for chapter pages and covers | ☐ |
+| 3 | **Enable R2** on the Cloudflare account (metered; free tier below) | Private storage for chapter pages and covers. Enabling it means buying an "R2 subscription" through Cloudflare's checkout even at $0 usage; expect to add a card. Local testing doesn't need it (Miniflare). | ☐ |
 | 4 | **Stripe live mode** (no monthly fee; per-transaction fees) | Taking real payments | ☐ |
 | 5 | **Resend** (free tier at first) | Verification and transactional email from the brand domain | ☐ |
 
@@ -44,7 +49,7 @@ Fixed costs (verify current prices before purchase; sources at the end of this s
 | Cloudflare R2 | **$0.00** at launch scale | Free each month: 10 GB-month storage, 1M Class A (writes), 10M Class B (reads); egress is free. A 20-page chapter at ~400 KB/page ≈ 8 MB, so 100 chapters ≈ 0.8 GB. Above the free tier: $0.015/GB-month, $4.50/M writes, $0.36/M reads. |
 | Resend | **$0.00** | Free tier: 100 emails/day (Resend's blog states 3,000/month). Upgrade when signups outgrow it. |
 | Email receiving (Cloudflare Email Routing) | **$0.00** | Forwarding only; see §10. |
-| **Fixed total** | **≈ $30 / month** | |
+| **Fixed total** | **≈ $30 / month** | Costs at 1k, 10k and 100k subscribers: §15.5 |
 
 Variable costs per **$4.99** subscription payment (approximate; confirm on Stripe's pricing page):
 
@@ -87,7 +92,7 @@ Worker secrets and GitHub Actions secrets.
 
 | Var | Production value |
 |---|---|
-| `ENVIRONMENT` | `production` |
+| `ENVIRONMENT` | `production`. The Worker fails closed: a missing or misspelt value is also treated as production (live payments only, no dev outbox). Staging must say `staging`. |
 | `PUBLIC_SITE_URL` | `https://euphoriauniverse.com` |
 | `SUPABASE_URL` | production project URL (public) |
 | `SUPABASE_ANON_KEY` | production anon key (public; already shipped in the site bundle) |
@@ -98,7 +103,7 @@ Worker secrets and GitHub Actions secrets.
 | `STRIPE_PROMOTION_CODES` | `off` until a promotion is planned. `on` shows Checkout's promotion-code field (§14). |
 | `PAST_DUE_GRACE_DAYS` | `7` |
 | `MEDIA_URL_TTL_SECONDS` | `900` |
-| `EMAIL_PROVIDER` | `resend` |
+| `EMAIL_PROVIDER` | `resend`. The log mailer is refused outside development: email is then "not configured" and verification can't be sent. |
 | `EMAIL_FROM` | `EUPHORIA <noreply@euphoriauniverse.com>` |
 | `EMAIL_REPLY_TO` | `support@euphoriauniverse.com` |
 | `SUPPORT_EMAIL` | `support@euphoriauniverse.com` |
@@ -111,7 +116,7 @@ Worker secrets and GitHub Actions secrets.
 | `SUPABASE_JWT_SECRET` | Supabase → JWT settings. Needed only while the project signs with legacy HS256. **Do not migrate the production project's signing keys** for this launch; that is a protected auth change under ENGINE_LOCK. |
 | `STRIPE_SECRET_KEY` | live **restricted** key `rk_live_…` (§7) |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` of the live endpoint (§7) |
-| `MEDIA_SIGNING_KEY` | new random value: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. Never reuse the development value. |
+| `MEDIA_SIGNING_KEY` | new random value: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` (43 characters). Outside development the Worker refuses keys shorter than 32 characters. Never reuse the development value. |
 | `RESEND_API_KEY` | Resend → API keys (sending access, production domain only) |
 
 ### Site build (GitHub → Settings → Secrets and variables → Actions → Variables)
@@ -148,7 +153,7 @@ additive and idempotent. It creates new tables and functions only, never alters
 4. [ ] Apply. The normal path is the merge to `master` (§11), where `.github/workflows/supabase-migrations.yml` runs `supabase db push`. The manual alternative is `supabase db push --linked` with the CLI linked to production.
 5. [ ] Verify: the 21 new tables exist with RLS enabled; baseline counts are unchanged; a beta login and reward claim still work; a Founder List signup still inserts.
 6. [ ] Auth settings (Supabase → Authentication). **Keep "Confirm email" OFF** (ENGINE_LOCK). Add `https://euphoriauniverse.com/account/update-password` to Redirect URLs. Configure custom SMTP with Resend (§9) so password-reset emails reach real users; Supabase's built-in sender only delivers to project team addresses.
-7. [ ] Grant the first admin in the SQL editor: `insert into public.app_admins (user_id, note) values ('<your auth user id>', 'owner');`. Admin requires an MFA-verified session: enroll TOTP on first visit to `/admin`.
+7. [ ] Grant the first admin in the SQL editor: `insert into public.app_admins (user_id, note) values ('<your auth user id>', 'owner');`. Admin requires an MFA-verified session in every environment (a database constraint; it can't be switched off): enroll TOTP on first visit to `/admin`.
 8. [ ] In the repo, append `"20261126170000"` to `APPLIED_TO_PRODUCTION` in `packages/core/test/migration-order.test.ts`.
 
 ## 7. Stripe live configuration
@@ -191,7 +196,12 @@ The sandbox has all of this already (docs/manga-platform.md §2 lists the ids an
    Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
 4. [ ] **Restricted key** `rk_live_…` with only these permissions, and everything else **None**:
    - Customers **Write**, Checkout Sessions **Write** and Customer portal **Write**;
-   - Subscriptions **Read**, Invoices **Read** and Charges **Read**.
+   - Subscriptions **Read**, Invoices **Read** and Charges **Read**;
+   - Products **Read** and Prices **Read** (never Write): the Worker's catalogue check compares the real prices with
+     the advertised labels (Admin → Settings → Stripe prices, and the nightly cron).
+   - **Must be None**: Refunds, Payment Methods, Disputes, Balance, Payouts, Webhook Endpoints, and any write on
+     Products or Prices. The sandbox key currently grants **Refunds** and **Payment Methods**: set both to None
+     (§16).
 
    The product, prices and portal configuration are made once with the Stripe CLI, never by the Worker.
    - Create the sandbox twin first and check it with `node scripts/stripe-check-key.mjs`. Step-by-step
@@ -288,7 +298,8 @@ Pakistan (PK), Brazil (BR), Bangladesh (BD), Democratic Republic of the Congo (C
 Stripe Tax can calculate and collect in these countries once you record a registration. There's no extra Stripe Tax
 calculation fee on Managed Payments transactions.
 - [ ] **Decide with your accountant** whether to sell there and register, sell while below thresholds, or not sell
-  there yet. Not selling there would need a Worker change, which isn't built and won't be without approval.
+  there yet. **Not selling there is now the default** (`premium_countries` = Stripe-taxed countries, Admin →
+  Settings → "Where Premium is sold"). Free chapters stay open everywhere. Widening the list is your decision.
 
 ### 8.4 If Managed Payments is not approved (alternative, approval required)
 
@@ -385,7 +396,18 @@ Two phases. The UI stays hidden until the backend is verified in production.
 7. [ ] On merge: `supabase-migrations.yml` applies the migration (§6) and `deploy-cloudflare.yml` deploys the Worker plus assets. `VITE_MANGA_PLATFORM` is still unset, so visitors see the same site.
 8. [ ] Verify `https://euphoriauniverse.com/api/health` → `environment: production`, `supabase: true`, `stripe.configured: true`, `stripe.livemode: true`, `email: "resend"`, `mediaSigning: true`, `mediaBucket: true`.
 9. [ ] Verify the existing site: Home, Play, World/map, Cards, Shop (Fourthwall products load), Blog, `/beta/` (login and a match), Founder List signup, GA4 real-time page views.
-10. [ ] Cloudflare → Security → WAF: add rate-limiting rules for `/api/account/verification*`, `/api/billing/*` and `/api/events` (the Worker's own limits are per isolate only).
+10. [ ] Cloudflare → Security → WAF → Rate limiting. The Worker's own limits are per isolate only, so a global rule
+    is needed. The Free plan allows **one** rule (IP-based, 10 s period), so make it cover everything dynamic:
+    expression `(starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/media/"))`, more
+    than **300 requests per 10 s** per IP → block for 10 s. A chapter is about 25 requests. Add stricter rules for
+    `/api/account/verification*` and `/api/billing/*` if the plan is upgraded.
+10a. [ ] Security headers and analytics hygiene:
+    - `curl -sI https://euphoriauniverse.com/account | grep -iE "x-frame|content-security|strict-transport"` shows
+      the `public/_headers` values.
+    - GA4 → Admin → Data streams → (web) → Redact data: add the query parameters `token`, `code` and `next`. The site
+      already strips them before gtag sees a URL; this is a second guard.
+    - Keep "Page changes based on browser history events" off in Enhanced measurement (the site sends its own SPA
+      page views).
 
 ### Phase B: open to readers
 
@@ -404,13 +426,15 @@ Automated (must be green on the PR):
     fallback, uploads;
   - the **sandbox replay** (`apps/edge/test/stripe-sandbox-replay.test.ts`): real recorded Stripe events for
     payment, plan change, refund, renewals, cancellation, failed payment and dunning, duplicates and shuffled order;
-  - the Postgres RLS suite (37 cases, including grants and imports);
+  - the Postgres RLS suite (39 cases, including grants and imports, account-bound verification and admin MFA);
   - the rollback script, migration ordering and the site tests.
 - [ ] `npm run typecheck`; `npm run validate:cards`.
 - [ ] Flag-off build contains no platform code (`grep -l "/api/me" apps/site/dist/assets/*.js` is empty when `VITE_MANGA_PLATFORM` is unset).
 
 Staging E2E (Stripe sandbox, staging Supabase; cards from Stripe's testing docs):
-- [ ] Signup → verification email (dev outbox) → confirm → checkout `4242 4242 4242 4242` → webhook received → premium unlocks.
+- [ ] Signup → verification email (dev outbox locally; Resend on hosted staging) → confirm **while signed in** → checkout `4242 4242 4242 4242` → webhook received → premium unlocks.
+- [ ] Verification link opened signed out (asks to sign in) and signed in as another account (refused, link still works for its owner).
+- [ ] From a country outside `premium_countries`: the Premium page says so and links the free chapters; checkout is refused.
 - [ ] Re-send the same event from the Stripe dashboard: no duplicate effect (`stripe_events.attempts` increments).
 - [ ] Payment failure (`4000 0000 0000 0341`): subscription `past_due`; access continues through the grace window, then ends.
 - [ ] Cancel in the portal: `cancel_at_period_end`, access until period end. Refund and dispute test cards: rows recorded.
@@ -462,7 +486,7 @@ Procedures:
   recipient gets a grant, is **not built**. The schema is ready for it: a grant's `reference` is unique per kind, so
   a Checkout Session id would make it idempotent. It would be a one-off Checkout payment plus a webhook handler, and
   needs approval.
-- [ ] **Substack migration**:
+- [ ] **Substack migration** (full runbook, consent and an email template: [`docs/substack-migration.md`](docs/substack-migration.md)):
   1. Export your paid subscribers from Substack.
   2. Make sure each row has the subscriber's email and the **date their paid Substack time ends** (`ends_at`; a bare
      date means the end of that day, UTC). Add the column yourself if the export lacks it. Never guess dates: rows
@@ -478,53 +502,215 @@ Procedures:
   Managed Payments accepts promotion codes (verified in the sandbox).
 - **Complimentary access** works as before, from the account's "Grants" panel.
 
-## 15. Production readiness (2026-11-28)
+## 15. Launch readiness (2026-11-29)
 
-Branch `feat/manga-platform`, local commits only: **nothing is pushed, merged or deployed, and no live payments are
-on.** `feat/bwf-homepage` is a separate, untouched branch. Budget: $0.
+Branch `feat/manga-platform`, **local commits only**. Nothing is pushed, merged or deployed, no live payment has
+been made, and no paid service is active. `feat/bwf-homepage` is untouched. Budget: $0.
 
-### Completed and tested
+### 15.1 Completed and independently tested
 
-| Feature | Evidence |
+**In a real browser** (headless Chrome over the DevTools protocol, on Stripe's real hosted pages, 2026-11-28):
+- Stripe Checkout under Managed Payments for 24 simulated buyer countries: the methods and local prices shown.
+- Payments: a US test card paid; a declined card was refused; China and Russia were refused at payment.
+- **No EUPHORIA page has been tested in a real browser yet** (§15.2).
+
+**Against the real Stripe sandbox, by script:**
+- `node scripts/stripe-check-key.mjs` with the configured restricted key (2026-11-29):
+  - Every operation the Worker needs works: customers, Checkout Sessions with Managed Payments, the portal,
+    subscription, invoice and charge reads, and price reads.
+  - Both prices verified: $4.99/month and $49.99/year, USD, `tax_behavior` exclusive, one active product, tax code
+    `txcd_10303002` (provisional).
+  - Correctly refused: product and price writes, subscription, charge and dispute writes, balance, payouts and
+    webhook endpoints.
+  - **Two problems:** the key grants Refunds and Payment Methods. Set both to None (§16). The probes were built so
+    that they couldn't change anything.
+- Sandbox replay: real recorded events (payment, plan change, refund, renewals, cancellation, failed payment and
+  dunning, duplicates, shuffled order) through the webhook pipeline with real signatures.
+
+**Automated, no network** (465 tests: Worker 101, Postgres RLS in PGlite 39, site in jsdom 325; typecheck clean):
+
+| Area | Covered by |
 |---|---|
-| Monthly $4.99 / Annual $49.99 USD before tax; same access; "About two months free" | Sandbox prices (`tax_behavior` exclusive); site tests (plan names, savings note, tax note, terms) |
-| Checkout with Managed Payments, no forbidden parameters | Worker unit tests; sandbox Checkout paid with a US test card |
-| Tax mode is configuration; live needs it explicitly; no automatic fallback | `billing.test.ts` (config, 503 `checkout_unavailable`, a single attempt in the configured mode) |
-| Promotion codes switch (off by default) | `billing.test.ts`; sandbox accepted `allow_promotion_codes` with Managed Payments |
-| Local currency and country eligibility | Sandbox probes in 24 countries; China and Russia refused at payment ([coverage](docs/premium-country-coverage.md)) |
-| Successful payment, plan change, refund, renewals, cancellation, failed payment and dunning | Real sandbox events (test clocks) replayed through the webhook pipeline with real signatures |
-| Duplicate and out-of-order webhooks | Replay test (every event redelivered; shuffled order converges) and webhook unit tests |
-| Unauthorized premium chapter access | Manifest gating; signed, expiring, key-bound URLs; locked pages get no URL; **page images never public** (Worker and SQL) |
-| Grants: complimentary, gift, founding, Substack (by account or email; CSV import; withdraw) | Postgres RLS tests (admin-only, MFA, claim on verification, idempotent import); site and admin UI tests |
-| Deferred billing for granted readers | Worker tests (48 h / 730 d bounds); sandbox accepted `trial_end` under Managed Payments |
-| Secrets stay out of git | `apps/edge/.dev.vars` is ignored (`.gitignore` line 30) and has never been committed; the key check never prints the key |
+| Pricing | $4.99/month and $49.99/year USD before tax, the same access on both, "About two months free"; checked against the real Stripe prices by the catalogue check |
+| Checkout | Managed Payments with no forbidden parameters; tax mode is configuration, live needs it set explicitly, with no automatic fallback (503 `checkout_unavailable`); promotion codes off by default |
+| Secrets | `apps/edge/.dev.vars` is ignored and has never been committed; the key check never prints the key; the built site contains no service or secret keys |
+| Premium images can't be had by bypassing the reader | Locked pages get no URL **and no alt text**; signatures are bound to the key and expire; guessed, tampered, expired and cross-object URLs give 403; page images are never public (Worker and SQL); malformed paths give 404 |
+| Browser and CDN cache isolation | All JSON is `no-store`. A signed page is browser-cached for no longer than its signature. The edge cache is read only after the signature check, and is purged locally on delete |
+| Email ownership | Verification is bound to the account that asked for it (403 `wrong_account` otherwise, and the link survives for its owner) |
+| Fail-closed configuration | Missing ENVIRONMENT = production; production takes live payments only; log mailer and dev outbox are development-only; short signing keys are refused |
+| Admin access | Every admin route and table needs `app_admins` plus an aal2 session; MFA can't be switched off |
+| Country allowlist | Checkout refused outside `premium_countries` before any Stripe call; availability endpoint; invoices flagged by billing country, never auto-refunded |
+| Catalogue check | Prices against labels; archived, wrong interval or currency, untaxed, split products; admin-only; nightly cron logs problems |
+| Webhooks | Signatures, livemode isolation, an idempotent ledger, out-of-order convergence; `client_reference_id` can no longer create a customer link |
+| Grants and Substack import | Idempotent CSV import; revoked grants are never restored; email-bound claims; deferred billing (48 h / 730 d bounds); no double charge |
+| Analytics | Funnel, first-touch channels (Substack, WEBTOON), churn inputs, failed payments, gross/tax/refunds, MRR by interval, geography, completion rate |
+| Site | Premium page states incl. "not sold here"; end-of-chapter Subscribe after free chapters; GA never receives tokens; Overview rendering |
 
-### Completed, not yet tested end to end
+### 15.2 Completed, not yet tested end to end
 
-- [ ] **Restricted sandbox key**: you create it and run `node scripts/stripe-check-key.mjs`. Only its refusal paths
-  were tested, with fake keys.
-- [ ] **The Worker driving a sandbox checkout**, including the deferred-billing path, with `edge:dev`, `site:dev` and
-  `stripe listen`. It needs the restricted key and the staging Supabase project. The sandbox sessions so far were
-  created directly with the Worker's parameters.
-- [ ] Premium page and admin grant screens in a real browser. So far they are tested in jsdom only.
-- [ ] Staging E2E (§12). Hosted staging needs R2 enabled (metered), so it waits for your approval.
+- [ ] **Every EUPHORIA flow in a real browser**, desktop and phone-sized:
+  - registration, verification, login and password recovery;
+  - free and premium reading;
+  - monthly and annual checkout through the Worker, success and decline, immediate access;
+  - renewals and plan switches (test clocks), cancellation, refund, expiry;
+  - the billing portal; duplicate and out-of-order delivery via `stripe events resend`;
+  - mobile layout.
 
-### Pending (decisions or work on our side)
+  Stripe sandbox, the local Worker, Miniflare R2 and the Stripe CLI are ready. The only thing missing is a Supabase
+  backend: **your choice in §16** ([`docs/staging.md`](docs/staging.md)). "Phone-sized" means Chrome emulation;
+  real phones need the LAN step in that doc.
+- [ ] `public/_headers` and the GA redaction on a deployed host (§11.10a).
+- [ ] The country gate with Cloudflare's real `request.cf.country`. The logic is unit-tested; this needs a deployed
+  Worker.
+- [ ] The new Overview metrics on real data. The SQL is tested on PGlite and the page in jsdom.
 
-- [ ] Legal pages: refund policy, grace period, price-change notice, seller-of-record wording and the price-display
-  question (§7.1). Then remove the draft banner.
-- [ ] Decide on the {len(ct['no_tax'])} countries where the indirect tax would be EUPHORIA's (§8.3).
-- [ ] Substack: export, check the columns and end dates, import, then stop Substack renewals (§14).
-- [ ] Purchasable gift subscriptions (not built; needs approval) (§14).
-- [ ] Cloudflare WAF rate limits (§11.10). Live webhook endpoint and secrets (§7.3, §4).
+### 15.3 Publishing readiness for chapters 1 and 2
 
-### Externally dependent
+Present and tested:
+- **Chapters:** create and edit; bulk upload with ordering, retry and server-side file sniffing; reorder, replace
+  and remove pages; spreads; alt text.
+- **Release states:** draft, published and scheduled (no job needed); free or premium, with preview pages and an
+  optional free-from date.
+- **Reader:** RTL and LTR, paged and vertical, fullscreen (not on iPhone), reading progress, the mature gate, and
+  the mobile reader (tap, swipe, zoom, safe areas).
+- **Corrections:** unpublish and archive.
 
-- [ ] **Stripe**: account activation (your decision), **Managed Payments approval** (§8.1), live product/prices/
-  portal/webhook/restricted key, and the UPI and Pix check in live mode.
-- [ ] **Accountant**: final product tax code (launch requirement, §7.1), obligations in non-covered countries (§8.3),
-  and the Stripe Tax alternative (§8.4, needs your approval).
-- [ ] **Legal review** of `/terms`, `/privacy` and `/subscription-terms`.
-- [ ] **Paid upgrades in January** (§1): Supabase Pro, Workers Paid and R2. Resend domain verification (§9).
-- [ ] Amazon KDP Select exclusivity check for any volume sold as Premium (§3).
-- Merchandise: **Fourthwall, unchanged.** No merchandise checkout or fulfilment exists in this codebase.
+**No code blocker.** Owner actions:
+- [ ] Mark chapter 1 **Featured**, or the hub shows the newest (premium) chapter first.
+- [ ] Choose chapter 2's preview pages (default 3).
+- [ ] Export pages as WebP, about 1600 px wide, quality 80–85. Originals are served as uploaded, so a PNG chapter
+  can weigh 40–120 MB.
+
+Launch-quality gaps (ours, not built, prioritised):
+1. **Link previews and SEO.** Every chapter URL shares the generic site card, and the sitemap lists no chapters.
+   The fix: Worker-rendered meta tags for released chapters, plus sitemap entries.
+2. Return to the chapter after sign-up and checkout (`next` is lost).
+3. Admin "preview as a reader" (admin preview currently unlocks every page).
+4. Upload warnings for files over about 1.5 MB or wider than 2000 px.
+5. A "chapter withdrawn" screen when a chapter is unpublished mid-read.
+6. A series settings form (series fields are SQL-only today).
+
+Fixed in this pass: the Subscribe button was missing at the end of free chapters.
+
+### 15.4 Security review (independent audit, 2026-11-29)
+
+| # | Finding | Severity | Status |
+|---|---|---|---|
+| 1 | Email verification not tied to the account that asked for it, so a pending Substack, gift or founding grant could be captured by registering the victim's address | Medium | **Fixed** (`ce2ddfb`) |
+| 2 | Test-mode Stripe could sell real Premium in production; missing Stripe counted test rows | Medium | **Fixed** |
+| 3 | Unset or misspelt ENVIRONMENT exposed the dev outbox (verification tokens); the log mailer wrote tokens to Workers Logs | Medium | **Fixed** |
+| 4 | No HSTS, framing or nosniff headers; the verification token reached GA4 | Low | **Fixed**: `_headers`, GA redaction. **Open:** a full script CSP (post-launch, needs browser testing), and the GA4 redaction setting (§16) |
+| 5 | Rate limits per isolate only; several database-backed routes unlimited; IPv6 rotation | Low | **Partly fixed**: IPv6 keyed by /64; limits on uncached public-asset lookups, `/api/me` and admin checks. **Open:** the global WAF rule (§11.10). Accepted: `/api/events` can be spammed into the analytics, not into money or access |
+| 6 | Signed images browser-cached 24 h; no purge on delete | Low | **Fixed** (cache ≤ signature life; local purge). Accepted: other data centres' copies stay reachable only through signatures issued before the delete (≤ ~20 min) |
+| 7 | Admin MFA could be switched off per admin | Low | **Fixed** (constraint) |
+| 8 | Locked pages exposed alt text; volume and arc titles readable before release | Low | Alt text **fixed**. Accepted: don't create volume or arc rows with spoiler titles before announcing them |
+| 9 | Checkout `client_reference_id` trusted for linking; entitlement ignores price ids; stale refund rows; concurrent duplicate events | Low | `client_reference_id` **fixed**. Accepted: one product per Stripe account; refunds only affect metrics; effects are idempotent. **Procedure:** when you withdraw a grant from a reader whose subscription is deferred to it, also cancel that subscription in Stripe |
+| 10 | Malformed `%` escape crashed the request | Low | **Fixed** |
+| 11 | No minimum length for `MEDIA_SIGNING_KEY` | Low | **Fixed** |
+| — | Dependencies: react-router-dom 7.18.0 and zod 4.4.3 | High (npm) | **Fixed** (7.18.5, 4.6.7): `npm audit --omit=dev` reports 0. **Open:** 14 dev-tooling advisories (vitest, vite, esbuild, wrangler, sharp) that matter only on a dev machine or CI; update them in a separate change |
+
+Checked and sound: RLS on all 21 tables, security-definer functions with an empty `search_path`, cross-account
+isolation, webhook signatures, session validation, secrets (none tracked; `.dev.vars` ignored), input validation,
+CORS/CSRF. No DRM was added; readers are unaffected.
+
+### 15.5 Infrastructure costs
+
+The assumptions are deliberately rough, so re-estimate from Admin → Overview after a month.
+- Each subscriber reads 4 chapters a month (about 90 Worker requests), and each brings about 5 free readers
+  reading 1 chapter (about 25 requests each). That is **about 250 Worker requests per subscriber per month**.
+- Supabase MAU is 1.5 × subscribers, and there is about 1 transactional email per subscriber per month.
+- Stripe fees assume everyone is on the monthly plan with a US card (the worst case for fees).
+
+| | Launch (≤ 100) | 1,000 subscribers | 10,000 | 100,000 |
+|---|---|---|---|---|
+| Worker requests / month | ~25k | ~250k | ~2.5M | ~25M |
+| Cloudflare Workers Paid | $5 | $5 | $5 | ~$10 (15M over × $0.30/M, CPU within or just over 30M ms) |
+| Cloudflare R2 (≤ 1 GB, Class B mostly edge-cached) | $0 | $0 | $0 | ~$0–5 |
+| Supabase Pro | $25 | $25 | $25 + Small compute (~$5 after the $10 credit) | $25 + Medium compute (~$50 after credit) + 50k MAU over 100k × $0.00325 (~$163) ≈ **$238** |
+| Supabase PITR (optional) | — | — | — | ~$100 for 7 days |
+| Resend | $0 (Free: 3k/mo, 100/day) | $0 | $20 (Pro, 50k) | ~$65 (Pro + 50k × $0.90/1k) |
+| **Infrastructure / month** | **≈ $30** | **≈ $30** | **≈ $55** | **≈ $315** (≈ $415 with PITR) |
+| Gross (monthly plans) | ≤ $499 | $4,990 | $49,900 | $499,000 |
+| Stripe fees ≈ 13 % (2.9 % + 30¢, Billing 0.7 %, Managed Payments 3.5 %) | ≤ $66 | ~$655 | ~$6,550 | ~$65,500 |
+
+Per payment:
+- **$4.99 monthly:** about **$0.66** in fees, leaving about $4.33.
+- **$49.99 annual:** about $3.85, leaving about $46.14 (7.7 %).
+- **Adjustments:** add 1.5 % for international cards, and $15 per dispute. Managed Payments charges its 3.5 % on
+  the tax-inclusive total.
+
+Infrastructure stays under 1 % of gross at every scale. The step-ups are:
+- **Workers Paid:** recommended from launch. On the Free plan, a viral chapter would hit the 100k/day ceiling, and
+  `/media/*` would answer 429.
+- **Resend Pro:** once signups pass about 100 a day.
+- **Supabase compute and MAU:** they grow from about 10k subscribers.
+
+### 15.6 Launch blockers, by severity and dependency
+
+1. **Stripe Managed Payments approval** (external, longest lead; request now, §8.1). Live product, prices, portal,
+   webhook and restricted key follow it (§7).
+2. **Product tax code** confirmed by an accountant (`txcd_10303002` stays provisional; alternative
+   `txcd_10302003`).
+3. **Legal review** of `/terms`, `/privacy` and `/subscription-terms`, including the price-display decision. A
+   pre-tax "$4.99" headline is high-risk in the UK, EU and Australia (§15.7, `docs/premium-country-coverage.md`).
+   Safe $0 option: sell only where a pre-tax display is allowed (US, CA, SG, ZA, ID) until localized
+   tax-inclusive prices exist.
+4. **Real-browser E2E** (§15.2). It needs your Supabase backend choice and takes about 15 minutes of setup.
+5. **January approvals and setup:** Supabase Pro, Workers Paid, R2 (§1); Resend domain and Supabase SMTP (§9);
+   secrets (§4); WAF rule (§11.10).
+6. **Content:** chapters 1 and 2 uploaded and previewed; chapter 1 Featured; Amazon KDP Select check (§3).
+7. **Merge and deploy**, by you (§11).
+
+Merchandise stays on **Fourthwall**, unchanged. This codebase has no merchandise checkout or fulfilment.
+
+### 15.7 Nonessential improvements (after launch)
+
+- Localized, tax-inclusive price display per country, needed to sell in the UK, EU, Australia and Japan without
+  legal risk.
+- INR and BRL prices for UPI and Pix (`docs/payment-methods.md`).
+- The §15.3 gaps, chapter SEO first.
+- A full Content-Security-Policy; the global Workers Rate Limiting binding; the dev-tooling `npm audit fix`.
+- Purchasable gift subscriptions (§14).
+
+## 16. Everything that needs you
+
+Nothing below happens without you. The items are in the order that unblocks the most.
+
+**This week, at no cost**
+- [ ] **Stripe sandbox key** (Dashboard → Developers → API keys → `euphoria-edge-dev` → Edit): set **Refunds** and
+  **Payment Methods** to **None**. Then run `node scripts/stripe-check-key.mjs`, which should report no problems.
+  Apply the same list to the live key later (§7.4).
+- [ ] **Choose the database for the browser tests** (`docs/staging.md`):
+  - **(b)** create the free Supabase staging project, about 15 minutes, steps 1–8; or
+  - **(a)** allow the local Supabase CLI plus Docker in WSL. I was blocked from installing it, so either say so
+    explicitly or run it yourself.
+
+  Then tell me, and I'll run the browser E2E.
+- [ ] **Request Managed Payments review** in the live Dashboard (§8.1). Account activation is your decision.
+- [ ] **Send the Stripe Support questions** in `docs/payment-methods.md` (10), plus this one: if the Stripe account
+  is connected to Substack, does that affect Managed Payments eligibility?
+
+**Decisions**
+- [ ] **Where Premium is sold** (Admin → Settings): keep the default (Stripe-taxed countries), or narrow it to the
+  pre-tax-display-safe preset (US, CA, SG, ZA, ID) until tax-inclusive prices exist. Decide with the legal review.
+- [ ] Price display for the UK, EU, Australia and Japan: tax-inclusive local prices (needs building and new Stripe
+  prices) or not selling there yet.
+- [ ] INR and BRL prices for UPI and Pix: recommended later, not at launch.
+- [ ] Chapter 2's preview pages; chapter 1 Featured.
+
+**Accountant and legal**
+- [ ] Final tax code (`txcd_10303002` or `txcd_10302003`).
+- [ ] Obligations in the 48 countries where the indirect tax would be EUPHORIA's, if you ever widen past the Stripe-taxed list (§8.3).
+- [ ] Legal review of the three legal pages, the price display, and the Substack switch wording.
+
+**January (paid, each needs your approval)**
+- [ ] Supabase Pro, Cloudflare Workers Paid, R2 (§1): about $30/month.
+- [ ] Resend: account and domain verification (free tier), and Supabase SMTP (§9).
+- [ ] Production secrets (§4), the WAF rule (§11.10), and the GA4 redaction setting (§11.10a).
+
+**Substack** (after Premium is live; `docs/substack-migration.md`)
+- [ ] Export, prepare the CSV with end dates, import, stop Substack renewals, and email subscribers.
+
+**Launch**
+- [ ] Review the branch and approve the PR. Merging and deploying are yours (§11 Phase A and B).
+- [ ] Live smoke test with your own card (§11.13), then `premium_enabled` on.
