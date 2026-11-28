@@ -40,6 +40,7 @@ $$;
 -- tables cannot be dropped while they exist.
 drop function if exists public.admin_find_users(text, boolean);
 drop function if exists public.admin_metrics(boolean, timestamptz, timestamptz);
+drop function if exists public.manga_attributed_events(timestamptz, timestamptz);
 drop function if exists public.media_public_asset(uuid);
 drop function if exists public.manga_manifest_source(text);
 drop function if exists public.manga_upcoming_chapters();
@@ -53,7 +54,8 @@ drop function if exists public.active_access_grant(uuid);
 drop function if exists public.has_premium_access(uuid, boolean, integer);
 drop function if exists public.stripe_event_finish(text, text);
 drop function if exists public.stripe_event_begin(text, text, boolean, timestamptz);
-drop function if exists public.consume_email_verification(text);
+drop function if exists public.consume_email_verification(text, uuid);
+drop function if exists public.consume_email_verification(text); -- pre-2026-11-29 signature
 drop function if exists public.my_admin_status();
 
 -- Tables, reverse dependency order (their policies + triggers go with them).

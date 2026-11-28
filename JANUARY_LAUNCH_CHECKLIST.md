@@ -150,8 +150,12 @@ additive and idempotent. It creates new tables and functions only, never alters
 1. [ ] Rehearse on the staging project first: apply it, run the staging E2E list (§12), and confirm the beta still signs in against staging.
 2. [ ] Back up production. After the Pro upgrade, confirm a fresh daily backup exists, and also take a manual dump: `supabase db dump --linked -f backup-pre-manga.sql` (data: add `--data-only -f backup-pre-manga-data.sql`). Store it off-repo.
 3. [ ] Record baselines: `select count(*) from interest_signups;` plus counts for `profiles`, `owned_cards`, `reward_events`.
+3a. [ ] Run `supabase/verify/manga_preflight.sql` (read-only) in the production SQL editor and save the output.
+    Go ahead only with **no `STOP` rows** and step 7 "not applied yet". A `STOP` row is a hand-made object with a
+    manga name, which the migration would silently keep or replace. See `docs/unified-accounts.md`.
 4. [ ] Apply. The normal path is the merge to `master` (§11), where `.github/workflows/supabase-migrations.yml` runs `supabase db push`. The manual alternative is `supabase db push --linked` with the CLI linked to production.
-5. [ ] Verify: the 21 new tables exist with RLS enabled; baseline counts are unchanged; a beta login and reward claim still work; a Founder List signup still inserts.
+5. [ ] Verify: the 21 new tables exist with RLS enabled; baseline counts are unchanged; a beta login and reward claim still work; a Founder List signup still inserts. Run the preflight again: its "TCG fingerprint" rows must equal the saved output, and step 7 must say "already applied".
+5a. [ ] One account: sign in at `/beta/`, then open `/manga`. You should already be signed in, with no new sign-up.
 6. [ ] Auth settings (Supabase → Authentication). **Keep "Confirm email" OFF** (ENGINE_LOCK). Add `https://euphoriauniverse.com/account/update-password` to Redirect URLs. Configure custom SMTP with Resend (§9) so password-reset emails reach real users; Supabase's built-in sender only delivers to project team addresses.
 7. [ ] Grant the first admin in the SQL editor: `insert into public.app_admins (user_id, note) values ('<your auth user id>', 'owner');`. Admin requires an MFA-verified session in every environment (a database constraint; it can't be switched off): enroll TOTP on first visit to `/admin`.
 8. [ ] In the repo, append `"20261126170000"` to `APPLIED_TO_PRODUCTION` in `packages/core/test/migration-order.test.ts`.
@@ -689,6 +693,10 @@ Merchandise stays on **Fourthwall**, unchanged. This codebase has no merchandise
 Nothing below happens without you. The items are in the order that unblocks the most.
 
 **This week, at no cost**
+- [ ] **Supabase audit follow-ups** (`docs/unified-accounts.md`):
+  - In the dashboard, note which project is production, whether the feedback-preview project still exists, and
+    which organisation each one is in (names only).
+  - Run `supabase/verify/manga_preflight.sql` (read-only) in the production SQL editor and send me the output.
 - [ ] **Stripe sandbox key** (Dashboard → Developers → API keys → `euphoria-edge-dev` → Edit): set **Refunds** and
   **Payment Methods** to **None**. Then run `node scripts/stripe-check-key.mjs`, which should report no problems.
   Apply the same list to the live key later (§7.4).

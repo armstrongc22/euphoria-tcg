@@ -24,7 +24,13 @@ the real CDN cache, `request.cf.country` (the tests and `?country` handling cove
 ## Choose the database for the browser tests (owner decision)
 
 The real-browser tests need a Supabase backend: sign-up, sign-in, password recovery, RLS and the Worker's queries
-all go through it. There are two free options.
+all go through it. **Never the production project**: the one Supabase project in use today is production, shared
+with the live TCG beta (see [`unified-accounts.md`](unified-accounts.md)).
+
+**First check for an existing preview project.** The verification workflows were built around a disposable
+"feedback-preview" project. Supabase Free allows 2 active projects, so if that one still exists, reuse it as staging
+instead of creating a third. Give it the TCG schema first (`unified-accounts.md`, "Staging"). Otherwise there are
+two free options.
 
 | | (a) Local Supabase (Docker in WSL) | (b) Free hosted staging project |
 |---|---|---|
@@ -43,7 +49,8 @@ path; (a) is the better test bench.
    future Pro bill (every extra project in a Pro org costs at least $10/month).
 2. **New project** `euphoria-staging` in that org; pick the region nearest you; save the database password in your
    password manager.
-3. **SQL editor** → paste all of `supabase/migrations/20261126170000_manga_platform.sql` → **Run**. It is idempotent.
+3. **SQL editor**: set up the TCG schema and every migration in the order given in `unified-accounts.md`
+   ("Staging"), ending with the manga migration. Each step is idempotent.
    Do **not** `supabase link` this repo to staging: the CLI's linked project is easy to confuse with production.
 4. **Authentication → Sign In / Providers → Email**: keep **Confirm email OFF** (same as production, ENGINE_LOCK).
    The site's own verification email does the checking.
