@@ -260,6 +260,20 @@ describe("Premium", () => {
       expect(apiMock.checkout).toHaveBeenCalledWith("yearly");
     });
 
+    it("names the plans Monthly and Annual, with the savings note, the same-access line and the tax note", async () => {
+      signIn(["monthly", "yearly"]);
+      await settings({ ...labels, premium_yearly_savings_label: "About two months free" });
+      const host = await mount(<Premium />, "/premium");
+      const plans = host.querySelector(".pf-plans")?.textContent ?? "";
+      expect(plans).toContain("Monthly");
+      expect(plans).toContain("Annual");
+      expect(plans).toContain("About two months free");
+      expect(plans).toContain("Both plans unlock exactly the same Premium chapters.");
+      expect(host.querySelector(".pf-premium__save")?.textContent).toBe("About two months free");
+      expect(host.textContent).toContain("Prices are in US dollars, before any tax");
+      expect(host.textContent).toContain("What's the difference between Monthly and Annual?");
+    });
+
     it("shows no choice, and buys monthly, while only monthly is on sale", async () => {
       signIn(undefined);
       await settings(labels);
@@ -268,6 +282,42 @@ describe("Premium", () => {
       expect(subscribeButton(host)?.textContent).toBe("Subscribe · $4.99 / month");
       await act(async () => subscribeButton(host)?.click());
       expect(apiMock.checkout).toHaveBeenCalledWith("monthly");
+    });
+  });
+
+  describe("a reader who already has Premium outside Stripe", () => {
+    const granted = (grant: { kind: string; endsAt: string | null }) => {
+      fake.auth.session = { access_token: "t", user: { id: "11111111-1111-4111-8111-111111111111", email: "r@example.com" } };
+      apiMock.me.mockResolvedValue({
+        user: { id: "11111111-1111-4111-8111-111111111111", email: "r@example.com" },
+        emailVerified: true,
+        admin: { isAdmin: false, aal: "aal1" },
+        premium: { active: true, source: "grant", subscription: null, grant },
+        billing: { checkoutEnabled: true, livemode: false, hasCustomer: false, plans: ["monthly", "yearly"] },
+      });
+      apiMock.checkout.mockReturnValue(new Promise(() => undefined));
+    };
+    const labels = { premium_enabled: true, premium_price_label: "$4.99 / month", premium_price_label_yearly: "$49.99 / year" };
+    const buttons = (host: HTMLElement) => [...host.querySelectorAll("button")].map((b) => b.textContent ?? "");
+
+    it("a carried-over Substack reader can subscribe now and is told billing starts when that time ends", async () => {
+      granted({ kind: "substack_migration", endsAt: "2099-03-01T00:00:00Z" });
+      await settings(labels);
+      const host = await mount(<Premium />, "/premium");
+      expect(host.textContent).toMatch(/Carried over from Substack: EUPHORIA Premium is yours until .*2099/);
+      expect(host.textContent).toMatch(/Nothing is charged until .*2099/);
+      const subscribe = [...host.querySelectorAll("button")].find((b) => /^Subscribe/.test(b.textContent ?? ""));
+      expect(subscribe?.textContent).toMatch(/^Subscribe · \$4\.99 \/ month from .*2099/);
+      await act(async () => subscribe?.click());
+      expect(apiMock.checkout).toHaveBeenCalledWith("monthly");
+    });
+
+    it("a founding member with no end date has nothing to buy", async () => {
+      granted({ kind: "founding_member", endsAt: null });
+      await settings(labels);
+      const host = await mount(<Premium />, "/premium");
+      expect(host.textContent).toContain("Founding member: EUPHORIA Premium is yours, with nothing to pay.");
+      expect(buttons(host).some((t) => /^Subscribe/.test(t))).toBe(false);
     });
   });
 });

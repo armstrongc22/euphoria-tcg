@@ -5,9 +5,15 @@
  *   - Stripe configured for this environment AND site setting premium_enabled;
  *   - signed in with a VERIFIED email (see routes/account.ts);
  *   - no subscription that is already active / trialing / past_due
- *     (prevents accidental double billing).
+ *     (prevents accidental double billing);
+ *   - never charging for time the reader already has: an access grant with no
+ *     end refuses checkout; one that ends later starts billing when it ends.
  * The body may name a plan, {"plan": "monthly" | "yearly"}; monthly is the
  * default, and yearly is refused unless its price is configured.
+ *
+ * If Stripe refuses the session (for example Managed Payments not yet approved
+ * on the account) the reader gets a 503. It is never retried in another tax
+ * mode: leaving Managed Payments is an owner decision (STRIPE_TAX_MODE).
  */
 import type { RequestContext } from "../app";
 import { priceForPlan } from "../billing/provider";
@@ -16,6 +22,20 @@ import { HttpError, badRequest, forbidden, json, notConfigured, readJson } from 
 import { isVerifiedFor } from "./account";
 
 const BLOCKING_STATUSES = new Set(["active", "trialing", "past_due"]);
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Stripe needs a trial to end at least 48 hours ahead… */
+const DEFER_MIN_MS = 2 * DAY_MS;
+/** …and at most two years ahead. */
+const DEFER_MAX_MS = 730 * DAY_MS;
+
+/** A Stripe error's type/code/message for the log (they never contain keys). */
+function stripeErrorSummary(e: unknown): string {
+  if (e && typeof e === "object") {
+    const err = e as { type?: string; code?: string; message?: string };
+    return [err.type, err.code, err.message].filter(Boolean).join(" / ") || "unknown error";
+  }
+  return String(e);
+}
 
 function requireBilling(ctx: RequestContext) {
   const billing = ctx.deps.billing;
@@ -47,28 +67,48 @@ export async function checkout(ctx: RequestContext): Promise<Response> {
     throw new HttpError(409, "already_subscribed", "You already have an active subscription. Manage it from your account.");
   }
 
-  let customerId = await repo.getBillingCustomer(user.id, billing.livemode);
-  if (!customerId) {
-    const created = await billing.createCustomer(user.email, user.id);
-    await repo.insertBillingCustomer(user.id, billing.livemode, created);
-    // Re-read: if two requests raced, both converge on the stored mapping.
-    customerId = (await repo.getBillingCustomer(user.id, billing.livemode)) ?? created;
+  // Premium granted outside Stripe (gift, founding member, Substack migration…).
+  const grant = await repo.getActiveGrant(user.id);
+  let trialEnd: number | null = null;
+  if (grant) {
+    const remaining = (grant.ends_at ? Date.parse(grant.ends_at) : Number.POSITIVE_INFINITY) - ctx.nowMs();
+    if (remaining > DEFER_MAX_MS) {
+      throw new HttpError(409, "already_premium",
+        grant.ends_at ? "Your Premium access is already covered for more than two years." : "You already have Premium with no end date.");
+    }
+    if (remaining >= DEFER_MIN_MS) trialEnd = Math.floor(Date.parse(grant.ends_at!) / 1000);
   }
 
-  const session = await billing.createCheckoutSession({
-    customerId,
-    userId: user.id,
-    priceId,
-    successUrl: `${ctx.cfg.siteUrl}/account?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancelUrl: `${ctx.cfg.siteUrl}/premium?checkout=cancelled`,
-  });
+  let session: { id: string; url: string };
+  try {
+    let customerId = await repo.getBillingCustomer(user.id, billing.livemode);
+    if (!customerId) {
+      const created = await billing.createCustomer(user.email, user.id);
+      await repo.insertBillingCustomer(user.id, billing.livemode, created);
+      // Re-read: if two requests raced, both converge on the stored mapping.
+      customerId = (await repo.getBillingCustomer(user.id, billing.livemode)) ?? created;
+    }
+    session = await billing.createCheckoutSession({
+      customerId,
+      userId: user.id,
+      priceId,
+      trialEnd,
+      successUrl: `${ctx.cfg.siteUrl}/account?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${ctx.cfg.siteUrl}/premium?checkout=cancelled`,
+    });
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    console.error(`Checkout could not start (tax mode ${ctx.cfg.stripe!.taxMode}): ${stripeErrorSummary(e)}`);
+    throw new HttpError(503, "checkout_unavailable",
+      "Checkout is unavailable right now. You haven't been charged; please try again later.");
+  }
   ctx.waitUntil(
     repo.insertAnalyticsEvent({
       event: "checkout_start", chapter_id: null, page: null, visitor_id: null, user_id: user.id, cta: "subscribe",
       referrer_host: null, utm_source: null, utm_medium: null, utm_campaign: null, country: ctx.country(),
     }).catch(() => undefined),
   );
-  return json({ url: session.url });
+  return json({ url: session.url, billingStartsAt: trialEnd ? new Date(trialEnd * 1000).toISOString() : null });
 }
 
 export async function portal(ctx: RequestContext): Promise<Response> {

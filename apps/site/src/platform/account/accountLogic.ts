@@ -6,7 +6,7 @@
  * Display only: the Worker (GET /api/me) is the authority for verification and
  * premium access; nothing here grants anything.
  */
-import type { Me } from "../types";
+import type { GrantKind, Me } from "../types";
 
 // ── Validation ───────────────────────────────────────────────────────────────
 
@@ -205,6 +205,35 @@ export interface SubscriptionView {
 
 const BLOCKING = new Set(["active", "trialing", "past_due"]);
 
+/** How each kind of grant is named to the reader (and in the dashboard). */
+export const GRANT_KIND_LABEL: Record<GrantKind, string> = {
+  complimentary: "Complimentary access",
+  gift: "Gifted Premium",
+  founding_member: "Founding member",
+  substack_migration: "Carried over from Substack",
+};
+
+const DEFER_MIN_MS = 2 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a reader covered by a dated grant can subscribe now, and when their
+ * first payment would be taken (the Worker defers it to the grant's end; within
+ * 48 hours of that, Stripe charges today: startsAt null). Null = can't subscribe.
+ */
+export function deferredSubscription(
+  me: Pick<Me, "emailVerified" | "premium" | "billing">,
+  premiumEnabled: boolean,
+  now: number = Date.now(),
+): { startsAt: string | null } | null {
+  if (!premiumEnabled || !me.billing.checkoutEnabled || !me.emailVerified) return null;
+  if (!me.premium.active || me.premium.source !== "grant") return null;
+  const sub = me.premium.subscription;
+  if (sub && BLOCKING.has(sub.status)) return null;
+  const endsAt = me.premium.grant?.endsAt ?? null;
+  if (!endsAt) return null; // no end: nothing to buy
+  return { startsAt: Date.parse(endsAt) - now >= DEFER_MIN_MS ? endsAt : null };
+}
+
 /**
  * How the reader's premium state reads on the account page. `fmt` formats an
  * ISO date (injected so tests don't depend on the runtime locale).
@@ -214,12 +243,17 @@ export function subscriptionView(premium: Me["premium"], fmt: (iso: string | nul
   const blocking = sub !== null && BLOCKING.has(sub.status);
 
   if (premium.active && premium.source === "grant") {
+    const g = premium.grant ?? null;
+    const until = g?.endsAt ? fmt(g.endsAt) : "";
     return {
       kind: "grant",
-      title: "Complimentary access",
-      detail: "You have complimentary Premium access. Nothing to pay.",
+      title: (g && GRANT_KIND_LABEL[g.kind]) ?? "Complimentary access",
+      detail: g?.endsAt
+        ? `Premium is yours until ${until}, with nothing to pay. To keep reading after that, you can subscribe now: your first payment is taken when this access ends.`
+        : "Premium is yours, with nothing to pay.",
       tone: "success",
-      canSubscribe: false,
+      // A dated grant can be followed by a subscription that starts billing when it ends.
+      canSubscribe: Boolean(g?.endsAt),
     };
   }
 
@@ -363,6 +397,10 @@ export function checkoutErrorMessage(code: string, fallback: string): string {
       return "Subscriptions aren't open yet. Join the Founder List to hear when they are.";
     case "plan_unavailable":
       return "That plan isn't available right now. Please choose another.";
+    case "already_premium":
+      return "You already have Premium, so there's nothing to pay.";
+    case "checkout_unavailable":
+      return "Checkout is unavailable right now. You haven't been charged; please try again later.";
     case "rate_limited":
       return "Too many attempts. Please wait a minute and try again.";
     case "unauthorized":

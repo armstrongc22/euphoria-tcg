@@ -206,13 +206,13 @@ function subscription(ctx: LegalContext): LegalDocument {
       {
         heading: "The subscription",
         paragraphs: [
-          `${ctx.premiumName} is a ${yearly ? "monthly or yearly" : "monthly"} subscription that unlocks the premium chapters on the EUPHORIA site while it's active. It's part of your EUPHORIA account and is also covered by the Terms of Use.`,
+          `${ctx.premiumName} is a ${yearly ? "monthly or annual" : "monthly"} subscription that unlocks the premium chapters on the EUPHORIA site while it's active.${yearly ? " Both plans unlock exactly the same chapters; only how often you pay differs." : ""} It's part of your EUPHORIA account and is also covered by the Terms of Use.`,
         ],
       },
       {
         heading: "Price and taxes",
         paragraphs: [
-          `${price} Taxes may apply depending on where you live; any tax is shown at checkout.`,
+          `${price} Prices are set in US dollars before tax. Depending on where you live, tax may be added, and checkout may show the price in your local currency (including any currency-conversion cost). Checkout always shows the final amount, with any tax, before you confirm.`,
         ],
       },
       {
@@ -228,11 +228,18 @@ function subscription(ctx: LegalContext): LegalDocument {
             {
               heading: "Switching plans",
               paragraphs: [
-                "You can switch between monthly and yearly billing in Manage billing. Moving to yearly takes effect straight away: you're charged the yearly price, less a credit for the unused part of your current month. Moving to monthly takes effect when the year you've paid for ends.",
+                "You can switch between monthly and annual billing in Manage billing. Moving to annual takes effect straight away: you're charged the annual price, less a credit for the unused part of your current month. Moving to monthly takes effect when the year you've paid for ends.",
               ],
             },
           ]
         : []),
+      {
+        heading: "Premium without a subscription",
+        paragraphs: [
+          `We may give ${ctx.premiumName} access without a paid subscription: for example complimentary access, a gift, a founding membership, or time you already paid for elsewhere (such as a paid Substack subscription) carried over to your account. This access is never charged. It lasts until the end date we tell you, or has no end date, and it isn't a subscription, so nothing renews when it ends. Access given to an email address applies once an account with that verified address exists.`,
+          "If you subscribe while such access is running, your first payment is taken when that access ends, and the subscription then renews as described above; you can cancel before then without paying anything. Access given by mistake, or obtained through misuse, may be withdrawn. [confirm at launch]",
+        ],
+      },
       {
         heading: "Cancelling",
         paragraphs: [

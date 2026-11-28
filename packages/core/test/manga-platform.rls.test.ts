@@ -386,6 +386,118 @@ describe("billing mirror + entitlement", () => {
   });
 });
 
+describe("premium outside Stripe: grants, gifts, founding members, Substack migration", () => {
+  let db: PGlite;
+  beforeEach(async () => { db = await withMigration(); });
+
+  const entitled = (user: string) => scalar<boolean>(db, `select public.has_premium_access('${user}', false, 7) v`);
+  const verify = async (user: string, email: string) => {
+    const hash = (user.replace(/-/g, "") + "0".repeat(64)).slice(0, 64);
+    await seed(db, `insert into public.email_verification_tokens (token_hash, user_id, email, expires_at)
+                    values ('${hash}', '${user}', '${email}', now() + interval '1 day')`);
+    await asRole(db, "service_role");
+    return scalar<{ ok: boolean }>(db, `select public.consume_email_verification('${hash}') v`);
+  };
+
+  it("an email grant waits, unlocking nothing, until an account verifies that address", async () => {
+    await asRole(db, "authenticated", adminClaims);
+    const g = await scalar<{ user_id: string | null; email: string; kind: string }>(db,
+      `select to_jsonb(public.admin_grant_access(' A@Example.com ', 'gift', 'Gift from a friend',
+                                                  now() + interval '1 year')) v`);
+    expect(g).toMatchObject({ user_id: null, email: "a@example.com", kind: "gift" });
+    await asRole(db, "service_role");
+    expect(await entitled(USER_A)).toBe(false);
+
+    // Merely having that sign-up email isn't enough: B verifies a different address.
+    expect(await verify(USER_B, "b@example.com")).toMatchObject({ ok: true });
+    expect(await entitled(USER_B)).toBe(false);
+
+    expect(await verify(USER_A, "a@example.com")).toMatchObject({ ok: true });
+    expect(await entitled(USER_A)).toBe(true);
+    const claimed = await db.query<{ user_id: string; claimed_at: string | null }>(
+      "select user_id, claimed_at from public.access_grants");
+    expect(claimed.rows[0]).toMatchObject({ user_id: USER_A });
+    expect(claimed.rows[0]?.claimed_at).not.toBeNull();
+  });
+
+  it("an email grant for an already-verified reader is theirs at once", async () => {
+    await verify(USER_A, "a@example.com");
+    await asRole(db, "authenticated", adminClaims);
+    const g = await scalar<{ user_id: string | null }>(db,
+      `select to_jsonb(public.admin_grant_access('a@example.com', 'founding_member', 'Kickstarter backer #1')) v`);
+    expect(g.user_id).toBe(USER_A);
+    await asRole(db, "service_role");
+    expect(await entitled(USER_A)).toBe(true);
+    expect(await db.query("select * from public.active_access_grant($1)", [USER_A]).then((r) => r.rows))
+      .toEqual([{ kind: "founding_member", ends_at: null }]);
+  });
+
+  it("only MFA-verified admins can grant or import, and kinds are fixed", async () => {
+    await asRole(db, "authenticated", { sub: USER_A });
+    expect(await attempt(db, "select public.admin_grant_access('a@example.com', 'gift', 'x')")).toBe(INSUFFICIENT_PRIVILEGE);
+    expect(await attempt(db, `select public.admin_import_grants('substack_migration', 'x', '[]'::jsonb)`))
+      .toBe(INSUFFICIENT_PRIVILEGE);
+    expect(await attempt(db, `select * from public.active_access_grant('${USER_A}')`)).toBe(INSUFFICIENT_PRIVILEGE);
+    expect(await attempt(db, "select public.verified_user_for_email('a@example.com')")).toBe(INSUFFICIENT_PRIVILEGE);
+    await asRole(db, "authenticated", { sub: ADMIN, aal: "aal1" });
+    expect(await attempt(db, "select public.admin_grant_access('a@example.com', 'gift', 'x')")).toBe(INSUFFICIENT_PRIVILEGE);
+    await asRole(db, "authenticated", adminClaims);
+    expect(await attempt(db, "select public.admin_grant_access('a@example.com', 'lifetime_vip', 'x')")).toBe("23514");
+    expect(await attempt(db, "select public.admin_grant_access('not-an-email', 'gift', 'x')")).toBe("22023");
+  });
+
+  it("imports a Substack list idempotently and reports bad rows instead of failing", async () => {
+    await verify(USER_B, "b@example.com");
+    const rows = JSON.stringify([
+      { email: "a@example.com", ends_at: "2099-03-01T00:00:00Z", reference: "sub-1" },
+      { email: "B@example.com", ends_at: "2099-04-01T00:00:00Z" },
+      { email: "nobody", ends_at: "2099-01-01" },
+      { email: "c@example.com", ends_at: "yesterday-ish" },
+      { email: "d@example.com", ends_at: "2000-01-01" },
+    ]);
+    await asRole(db, "authenticated", adminClaims);
+    const first = await scalar<Record<string, unknown>>(db,
+      "select public.admin_import_grants('substack_migration', 'Paid on Substack', $1::jsonb) v", [rows]);
+    expect(first).toMatchObject({ created: 2, updated: 0, linked: 1 });
+    expect((first.problems as Array<{ row: number }>).map((p) => p.row)).toEqual([3, 4, 5]);
+
+    // Re-importing a newer export extends the end dates instead of duplicating.
+    const later = JSON.stringify([{ email: "a@example.com", ends_at: "2099-06-01T00:00:00Z", reference: "sub-1" }]);
+    const second = await scalar<Record<string, unknown>>(db,
+      "select public.admin_import_grants('substack_migration', 'Paid on Substack', $1::jsonb) v", [later]);
+    expect(second).toMatchObject({ created: 0, updated: 1 });
+    expect(await scalar<number>(db, "select count(*)::int v from public.access_grants")).toBe(2);
+
+    // A revoked grant is not silently restored by a later import.
+    await db.query("update public.access_grants set revoked_at = now() where reference = 'sub-1'");
+    const third = await scalar<Record<string, unknown>>(db,
+      "select public.admin_import_grants('substack_migration', 'Paid on Substack', $1::jsonb) v", [later]);
+    expect(third).toMatchObject({ created: 0, updated: 0, problems: [{ row: 1, error: "revoked earlier; not restored" }] });
+
+    await asRole(db, "service_role");
+    expect(await entitled(USER_B)).toBe(true);
+    expect(await db.query("select kind, ends_at from public.active_access_grant($1)", [USER_B]).then((r) => r.rows[0]))
+      .toMatchObject({ kind: "substack_migration" });
+  });
+
+  it("coverage reports the longest grant in force; expired, future and revoked ones don't count", async () => {
+    await seed(db, `insert into public.access_grants (user_id, kind, reason, starts_at, ends_at) values
+      ('${USER_A}', 'complimentary', 'old', now() - interval '2 days', now() - interval '1 day'),
+      ('${USER_A}', 'gift', 'later', now() + interval '1 day', now() + interval '400 days'),
+      ('${USER_A}', 'gift', 'short', now() - interval '1 day', now() + interval '10 days'),
+      ('${USER_A}', 'complimentary', 'long', now() - interval '1 day', now() + interval '90 days')`);
+    await asRole(db, "service_role");
+    const cover = await db.query<{ kind: string; days: number }>(
+      "select kind, round(extract(epoch from ends_at - now()) / 86400)::int days from public.active_access_grant($1)", [USER_A]);
+    expect(cover.rows).toEqual([{ kind: "complimentary", days: 90 }]);
+    await seed(db, "update public.access_grants set revoked_at = now() where reason = 'long'");
+    await asRole(db, "service_role");
+    expect((await db.query<{ kind: string }>("select kind from public.active_access_grant($1)", [USER_A])).rows)
+      .toEqual([{ kind: "gift" }]);
+    expect((await db.query("select * from public.active_access_grant($1)", [USER_B])).rows).toEqual([]);
+  });
+});
+
 describe("catalogue visibility", () => {
   let db: PGlite;
   beforeEach(async () => { db = await withMigration(); });
@@ -446,6 +558,17 @@ describe("catalogue visibility", () => {
     await db.query(`insert into public.manga_chapters (series_id, number, slug, title)
                     values ((select id from public.manga_series limit 1), 1, 'y', 'y')`);
     expect(await scalar<string>(db, "select access_level v from public.manga_chapters where slug='y'")).toBe("premium");
+  });
+
+  it("a page image is never public, even when (mistakenly) used as a cover", async () => {
+    const rel = await seedChapter(db, { slug: "one", number: 1, status: "published", publishAt: "2020-01-01", pages: 1 });
+    await seed(db, `update public.manga_chapters set cover_asset_id = '${rel.pageAssetIds[0]}' where id = '${rel.chapterId}'`);
+    await asRole(db, "service_role");
+    expect(await scalar(db, `select public.media_public_asset('${rel.pageAssetIds[0]}') v`)).toBeNull();
+    expect(await scalar(db, `select public.media_public_asset('${rel.coverId}') v`)).toBeNull(); // no longer used
+    await seed(db, `update public.manga_chapters set cover_asset_id = '${rel.coverId}' where id = '${rel.chapterId}'`);
+    await asRole(db, "service_role");
+    expect(await scalar(db, `select public.media_public_asset('${rel.coverId}') v`)).not.toBeNull();
   });
 
   it("manifest source and public-asset lookups are service-only and respect release state", async () => {

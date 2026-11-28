@@ -124,7 +124,7 @@ describe("chapter manifest — server-side premium enforcement", () => {
   });
 
   it("uses the live entitlement in a live deployment", async () => {
-    const live = harness({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_abc" });
+    const live = harness({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_abc", STRIPE_TAX_MODE: "managed_payments" });
     live.repo.manifests.set("premium", chapter("premium"));
     await manifest(live, "premium", tok(OTHER));
     expect(live.repo.entitlementCalls.at(-1)?.livemode).toBe(true);
@@ -188,5 +188,28 @@ describe("media delivery", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toContain("public");
     expect((await h.call("GET", "/media/p/not-a-uuid")).status).toBe(404);
+  });
+
+  it("paid page images have no public URL: unsigned, guessed, reused or cross-origin requests all fail", async () => {
+    h.repo.manifests.set("premium", chapter("premium"));
+    // An anonymous reader of a premium chapter gets no URL at all for locked pages.
+    const locked = (await manifest(h, "premium")).body.pages.filter((p) => p.locked);
+    expect(locked.length).toBeGreaterThan(0);
+    expect(locked.every((p) => p.url === null)).toBe(true);
+
+    // Knowing (or guessing) the storage key is useless without a signature.
+    expect((await h.call("GET", `/media/s/${KEY}`)).status).toBe(403);
+    expect((await h.call("HEAD", `/media/s/${KEY}`)).status).toBe(403);
+    expect((await h.call("GET", `/media/s/${KEY}?e=9999999999&s=forged`)).status).toBe(403);
+
+    // The public route never serves a page object, even if the database were to call it public.
+    const pageAssetId = "00000000-0000-4000-8000-000000000000";
+    clearPublicVerdictCache();
+    h.repo.publicAssets.set(pageAssetId, { r2_key: KEY, content_type: "image/webp" });
+    expect((await h.call("GET", `/media/p/${pageAssetId}`)).status).toBe(404);
+
+    // A signed URL for one reader's free chapter can't be re-pointed at another object.
+    const freeUrl = (await manifest(h, "free")).body.pages[0]!.url!;
+    expect((await h.call("GET", freeUrl.replace("page/0000", "page/0001"))).status).toBe(403);
   });
 });

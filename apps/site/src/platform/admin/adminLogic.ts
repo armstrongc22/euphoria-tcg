@@ -5,7 +5,7 @@
  * in apps/edge/src/routes/admin.ts. The database and Worker remain the
  * authority; these only give the admin earlier, friendlier feedback.
  */
-import type { AccessLevel, ChapterRow, ChapterStatus, MediaAsset, ReadingDirection, ViewMode } from "../types";
+import type { AccessLevel, ChapterRow, ChapterStatus, GrantKind, MediaAsset, ReadingDirection, ViewMode } from "../types";
 
 // ── Text ─────────────────────────────────────────────────────────────────────
 
@@ -550,6 +550,124 @@ export function validateGrant(
   if (!iso) return { ok: false, error: "Enter a valid end date, or leave it empty for no end." };
   if (Date.parse(iso) <= now) return { ok: false, error: "The end date must be in the future." };
   return { ok: true, reason: r, ends_at: iso };
+}
+
+export const GRANT_KINDS: ReadonlyArray<{ kind: GrantKind; label: string; hint: string }> = [
+  { kind: "complimentary", label: "Complimentary", hint: "Contributors, press, friends of the project." },
+  { kind: "founding_member", label: "Founding member", hint: "Kickstarter backers and Founder List perks; often no end date." },
+  { kind: "gift", label: "Gift", hint: "A subscription someone gave; set the end date." },
+  { kind: "substack_migration", label: "Substack subscriber", hint: "Time already paid for on Substack; always set the end date." },
+];
+
+export const grantKindLabel = (kind: string): string => GRANT_KINDS.find((k) => k.kind === kind)?.label ?? kind;
+
+export function validateEmailGrant(
+  email: string,
+  kind: GrantKind,
+  reason: string,
+  endsAtLocal: string,
+  now: number = Date.now(),
+): { ok: true; email: string; reason: string; ends_at: string | null } | { ok: false; error: string } {
+  const e = email.trim().toLowerCase();
+  if (!isValidEmail(e)) return { ok: false, error: "Enter a valid email address." };
+  const v = validateGrant(reason, endsAtLocal, now);
+  if (!v.ok) return v;
+  if (kind === "substack_migration" && v.ends_at === null) {
+    return { ok: false, error: "Substack subscribers need an end date: the day their paid Substack time runs out." };
+  }
+  return { ok: true, email: e, reason: v.reason, ends_at: v.ends_at };
+}
+
+/** Splits CSV text into rows of fields (RFC 4180 quoting, CRLF or LF). */
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  const src = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i]!;
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"' && field === "") quoted = true;
+    else if (ch === ",") { row.push(field); field = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      if (row.some((f) => f.trim() !== "")) rows.push(row);
+      row = [];
+    } else field += ch;
+  }
+  row.push(field);
+  if (row.some((f) => f.trim() !== "")) rows.push(row);
+  return rows;
+}
+
+// Header names are compared after lower-casing and treating _ - and spaces alike.
+const EMAIL_COLUMNS = ["email", "email address", "e mail", "subscriber email"];
+const END_COLUMNS = [
+  "ends at", "end", "end date", "expiry", "expiry date", "expires", "expires at", "expiration", "expiration date",
+  "paid until", "paid through", "current period end", "subscription expires at", "subscription end date",
+];
+const REFERENCE_COLUMNS = ["reference", "id", "subscriber id"];
+const headerKey = (h: string) => h.trim().toLowerCase().replace(/[_\-\s]+/g, " ");
+
+export interface GrantImportRow {
+  email: string;
+  ends_at: string | null;
+  reference: string | null;
+}
+
+/**
+ * Reads a grant list (a Substack export prepared as CSV, a backer list…): a
+ * header row with an email column and, optionally, an end-date column and a
+ * reference column. A bare date means the end of that day (UTC). Rows with
+ * problems are reported, never guessed at.
+ */
+export function parseGrantCsv(
+  text: string,
+  opts: { requireEnd: boolean; now?: number; maxRows?: number },
+): { rows: GrantImportRow[]; problems: Array<{ line: number; error: string }> } {
+  const now = opts.now ?? Date.now();
+  const max = opts.maxRows ?? 5000;
+  const table = parseCsv(text);
+  const problems: Array<{ line: number; error: string }> = [];
+  if (table.length === 0) return { rows: [], problems: [{ line: 1, error: "The file is empty." }] };
+  const header = table[0]!.map(headerKey);
+  const col = (names: string[]) => header.findIndex((h) => names.includes(h));
+  const emailCol = col(EMAIL_COLUMNS);
+  const endCol = col(END_COLUMNS);
+  const refCol = col(REFERENCE_COLUMNS);
+  if (emailCol < 0) return { rows: [], problems: [{ line: 1, error: "No email column (name it “email”)." }] };
+  if (opts.requireEnd && endCol < 0) {
+    return { rows: [], problems: [{ line: 1, error: "No end-date column (name it “ends_at”)." }] };
+  }
+  const rows: GrantImportRow[] = [];
+  const seen = new Set<string>();
+  table.slice(1).forEach((cells, i) => {
+    const line = i + 2;
+    const email = (cells[emailCol] ?? "").trim().toLowerCase();
+    if (!isValidEmail(email)) { problems.push({ line, error: "invalid email" }); return; }
+    const rawEnd = endCol >= 0 ? (cells[endCol] ?? "").trim() : "";
+    let ends_at: string | null = null;
+    if (rawEnd !== "") {
+      const t = /^\d{4}-\d{2}-\d{2}$/.test(rawEnd) ? Date.parse(`${rawEnd}T23:59:59Z`) : Date.parse(rawEnd);
+      if (Number.isNaN(t)) { problems.push({ line, error: `unreadable end date “${rawEnd}”` }); return; }
+      if (t <= now) { problems.push({ line, error: "end date has passed" }); return; }
+      ends_at = new Date(t).toISOString();
+    } else if (opts.requireEnd) { problems.push({ line, error: "missing end date" }); return; }
+    const reference = refCol >= 0 ? (cells[refCol] ?? "").trim() || null : null;
+    const key = reference ?? email;
+    if (seen.has(key)) { problems.push({ line, error: "duplicate of an earlier row" }); return; }
+    seen.add(key);
+    rows.push({ email, ends_at, reference });
+  });
+  if (rows.length > max) {
+    return { rows: [], problems: [{ line: 1, error: `Too many rows (${rows.length}); import at most ${max} at a time.` }] };
+  }
+  return { rows, problems };
 }
 
 /** Is a grant row in force right now? (mirrors has_premium_access) */

@@ -12,25 +12,45 @@ import { usePageTitle } from "../../usePageTitle";
 import { useAuth } from "../auth";
 import { usePublicSettings } from "../settings";
 import { track } from "../track";
-import { Loading, Notice } from "../ui";
-import { subscribeStep } from "../account/accountLogic";
+import { Loading, Notice, formatDate } from "../ui";
+import { GRANT_KIND_LABEL, deferredSubscription, subscribeStep } from "../account/accountLogic";
 import { SendVerificationButton, checkoutFailure, openBillingPortal, startCheckout } from "../account/components";
 import type { Plan } from "../types";
-import { missionText, planChoices, premiumInfo, type PremiumInfo } from "./hubLogic";
+import { missionText, planChoices, premiumInfo, type PlanChoice, type PremiumInfo } from "./hubLogic";
 import "./pages.css";
 
-const FAQ: ReadonlyArray<{ q: string; a: string }> = [
+/** Prices are set in USD before tax; Stripe Checkout localises and adds tax. */
+export const TAX_NOTE =
+  "Prices are in US dollars, before any tax that applies where you live. Checkout shows your final price, with tax, in your local currency where available, before you pay.";
+
+function faq(info: PremiumInfo): ReadonlyArray<{ q: string; a: string }> {
+  return [
   {
     q: "Can I cancel anytime?",
     a: "Yes. Cancel from Manage billing on your account page at any time. You won't be charged again, and your access continues to the end of the period you've already paid for.",
   },
+  ...(info.yearlyPriceLabel
+    ? [
+        {
+          q: "What's the difference between Monthly and Annual?",
+          a:
+            "Only how you pay: both unlock every Premium chapter. Annual is paid once a year" +
+            (info.yearlySavingsLabel ? ` (${info.yearlySavingsLabel.toLowerCase()} compared with paying monthly)` : "") +
+            ". You can switch between them in Manage billing.",
+        },
+      ]
+    : []),
   {
     q: "Who handles my payment?",
-    a: "Payments are handled by Stripe on its secure checkout page. Your card details go straight to Stripe and never touch our servers.",
+    a: "Payments are handled by Stripe on its secure checkout page. Your card details go straight to Stripe and never touch our servers. Your receipt names the seller of record for your purchase.",
+  },
+  {
+    q: "Can I pay in my own currency?",
+    a: "In many countries, yes: checkout shows the price converted from US dollars into your local currency, and says what the conversion includes. Elsewhere you pay in US dollars and your bank converts it.",
   },
   {
     q: "Will I pay tax?",
-    a: "Taxes may apply depending on where you live. Any tax is shown at checkout before you pay.",
+    a: "Prices are listed before tax. Depending on where you live, tax may be added; checkout shows it, in your local currency where available, before you pay.",
   },
   {
     q: "Is this the same account as the TCG beta?",
@@ -44,7 +64,8 @@ const FAQ: ReadonlyArray<{ q: string; a: string }> = [
     q: "What can I read without subscribing?",
     a: "Chapters marked Free are open to everyone, and premium chapters come with free preview pages.",
   },
-];
+  ];
+}
 
 export function Premium() {
   usePageTitle("Premium");
@@ -68,8 +89,13 @@ export function Premium() {
         </h1>
         {loaded && (info.priceLabel || info.yearlyPriceLabel) ? (
           <p className="pf-premium__price">
-            {[info.priceLabel, info.yearlyPriceLabel].filter(Boolean).join(" · ")}
-            <span className="pf-premium__price-note">Final price, including any tax, is shown at checkout.</span>
+            <span>
+              {[info.priceLabel, info.yearlyPriceLabel].filter(Boolean).join(" · ")}
+              {info.yearlyPriceLabel && info.yearlySavingsLabel ? (
+                <span className="pf-premium__save">{info.yearlySavingsLabel}</span>
+              ) : null}
+            </span>
+            <span className="pf-premium__price-note">{TAX_NOTE}</span>
           </p>
         ) : null}
         <p className="pf-lede">Read every EUPHORIA chapter in full, on any device, including subscriber-exclusive releases.</p>
@@ -120,7 +146,7 @@ export function Premium() {
       <section className="pf-section pf-medium" aria-labelledby="premium-faq">
         <h2 id="premium-faq">Questions</h2>
         <div className="pf-faq">
-          {FAQ.map((item) => (
+          {faq(info).map((item) => (
             <details key={item.q} className="pf-faq__item">
               <summary>{item.q}</summary>
               <p>{item.a}</p>
@@ -134,6 +160,40 @@ export function Premium() {
         <Link to="/terms">Terms of Use</Link> and the <Link to="/privacy">Privacy Policy</Link>.
       </p>
     </div>
+  );
+}
+
+function PlanPicker({
+  choices,
+  chosen,
+  onChoose,
+  disabled,
+}: {
+  choices: readonly PlanChoice[];
+  chosen: PlanChoice;
+  onChoose: (plan: Plan) => void;
+  disabled: boolean;
+}) {
+  if (choices.length < 2) return null;
+  return (
+    <fieldset className="pf-plans" disabled={disabled}>
+      <legend className="pf-plans__legend">Choose how you'd like to pay</legend>
+      {choices.map((c) => (
+        <label key={c.plan} className="pf-plan" data-selected={c.plan === chosen.plan}>
+          <input
+            type="radio"
+            name="premium-plan"
+            value={c.plan}
+            checked={c.plan === chosen.plan}
+            onChange={() => onChoose(c.plan)}
+          />
+          <span className="pf-plan__name">{c.name}</span>
+          {c.priceLabel ? <span className="pf-plan__price">{c.priceLabel}</span> : null}
+          {c.note ? <span className="pf-plan__note">{c.note}</span> : null}
+        </label>
+      ))}
+      <p className="pf-plans__same">Both plans unlock exactly the same Premium chapters.</p>
+    </fieldset>
   );
 }
 
@@ -162,7 +222,7 @@ function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsL
       const f = checkoutFailure(e);
       setError(f.message);
       setBusy(null);
-      if (f.code === "email_not_verified" || f.code === "already_subscribed") void refreshMe();
+      if (f.code === "email_not_verified" || f.code === "already_subscribed" || f.code === "already_premium") void refreshMe();
     }
   }
 
@@ -220,16 +280,43 @@ function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsL
       );
     case "active": {
       const grant = me?.premium.active && me.premium.source === "grant";
+      const g = grant ? (me?.premium.grant ?? null) : null;
+      const kindLabel = (g && GRANT_KIND_LABEL[g.kind]) ?? "Complimentary access";
+      const deferred = me && grant ? deferredSubscription(me, info.enabled) : null;
       const paymentIssue = !grant && me?.premium.subscription?.status === "past_due";
       return (
         <div className="pf-premium__state">
           <p className="pf-premium__subscribed">
             {grant
-              ? `You have complimentary ${info.name} access.`
+              ? g
+                ? g.endsAt
+                  ? `${kindLabel}: ${info.name} is yours until ${formatDate(g.endsAt)}.`
+                  : `${kindLabel}: ${info.name} is yours, with nothing to pay.`
+                : `You have complimentary ${info.name} access.`
               : paymentIssue
                 ? "You're subscribed, but your last payment didn't go through. Update your card in Manage billing."
                 : "You're subscribed. Thank you!"}
           </p>
+          {deferred ? (
+            <div className="pf-premium__later">
+              <p className="pf-muted">
+                {deferred.startsAt
+                  ? `To keep reading after that, you can subscribe now. Nothing is charged until ${formatDate(deferred.startsAt)}, when this access ends.`
+                  : "This access ends within two days, so subscribing now starts billing today."}
+              </p>
+              <PlanPicker choices={choices} chosen={chosen} onChoose={setPlan} disabled={busy !== null} />
+              <button
+                type="button"
+                className="eu-btn eu-btn--purple"
+                onClick={() => void subscribe()}
+                disabled={busy !== null}
+              >
+                {busy === "checkout"
+                  ? "Opening secure checkout…"
+                  : `Subscribe${chosen.priceLabel ? ` · ${chosen.priceLabel}` : ""}${deferred.startsAt ? ` from ${formatDate(deferred.startsAt)}` : ""}`}
+              </button>
+            </div>
+          ) : null}
           <div className="pf-actions">
             <Link to="/manga/chapters" className="eu-btn eu-btn--purple">
               Start reading
@@ -265,24 +352,7 @@ function SubscribePanel({ info, settingsLoaded }: { info: PremiumInfo; settingsL
     case "ready":
       return (
         <div className="pf-premium__state">
-          {choices.length > 1 ? (
-            <fieldset className="pf-plans" disabled={busy !== null}>
-              <legend className="pf-plans__legend">Choose how you'd like to pay</legend>
-              {choices.map((c) => (
-                <label key={c.plan} className="pf-plan" data-selected={c.plan === chosen.plan}>
-                  <input
-                    type="radio"
-                    name="premium-plan"
-                    value={c.plan}
-                    checked={c.plan === chosen.plan}
-                    onChange={() => setPlan(c.plan)}
-                  />
-                  <span className="pf-plan__name">{c.name}</span>
-                  {c.priceLabel ? <span className="pf-plan__price">{c.priceLabel}</span> : null}
-                </label>
-              ))}
-            </fieldset>
-          ) : null}
+          <PlanPicker choices={choices} chosen={chosen} onChoose={setPlan} disabled={busy !== null} />
           <button
             type="button"
             className="eu-btn eu-btn--purple"

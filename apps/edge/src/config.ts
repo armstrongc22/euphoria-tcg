@@ -25,6 +25,7 @@ export interface Env {
   STRIPE_PRICE_ID?: string;
   STRIPE_PRICE_ID_YEARLY?: string;
   STRIPE_TAX_MODE?: string;
+  STRIPE_PROMOTION_CODES?: string;
   PAST_DUE_GRACE_DAYS?: string;
   MEDIA_URL_TTL_SECONDS?: string;
   EMAIL_PROVIDER?: string;
@@ -62,6 +63,8 @@ export interface StripeConfig {
   yearlyPriceId: string | null;
   livemode: boolean;
   taxMode: TaxMode;
+  /** STRIPE_PROMOTION_CODES=on shows Checkout's promotion-code field (off by default). */
+  promotionCodes: boolean;
 }
 
 export interface EmailConfig {
@@ -120,7 +123,11 @@ export function loadConfig(env: Env): Config {
   const priceId = clean(env.STRIPE_PRICE_ID);
   const yearlyPriceId = clean(env.STRIPE_PRICE_ID_YEARLY);
   const mode = clean(env.STRIPE_MODE) ?? "test";
-  const taxModeRaw = clean(env.STRIPE_TAX_MODE) ?? "none";
+  // Live payments never fall back to a tax mode by default: managed_payments is
+  // the planned mode, and stripe_tax or none is an owner decision made in config.
+  const taxModeSet = clean(env.STRIPE_TAX_MODE);
+  const taxModeRaw = taxModeSet ?? "none";
+  const promotionCodes = clean(env.STRIPE_PROMOTION_CODES) ?? "off";
   const taxMode: TaxMode | null =
     taxModeRaw === "none" || taxModeRaw === "stripe_tax" || taxModeRaw === "managed_payments"
       ? taxModeRaw
@@ -129,8 +136,12 @@ export function loadConfig(env: Env): Config {
     stripeProblem = "STRIPE_SECRET_KEY and STRIPE_PRICE_ID are required";
   } else if (mode !== "test" && mode !== "live") {
     stripeProblem = "STRIPE_MODE must be 'test' or 'live'";
+  } else if (mode === "live" && taxModeSet === null) {
+    stripeProblem = "STRIPE_TAX_MODE must be set explicitly for live payments (managed_payments is the planned mode)";
   } else if (taxMode === null) {
     stripeProblem = "STRIPE_TAX_MODE must be none | stripe_tax | managed_payments";
+  } else if (promotionCodes !== "on" && promotionCodes !== "off") {
+    stripeProblem = "STRIPE_PROMOTION_CODES must be on or off";
   } else {
     const keyIsLive = /^(sk|rk)_live_/.test(secretKey);
     const keyIsTest = /^(sk|rk)_test_/.test(secretKey);
@@ -150,6 +161,7 @@ export function loadConfig(env: Env): Config {
         yearlyPriceId,
         livemode: mode === "live",
         taxMode,
+        promotionCodes: promotionCodes === "on",
       };
     }
   }
@@ -189,6 +201,7 @@ export function describeConfig(cfg: Config, hasMediaBucket: boolean): Record<str
           configured: true,
           livemode: cfg.stripe.livemode,
           taxMode: cfg.stripe.taxMode,
+          promotionCodes: cfg.stripe.promotionCodes,
           plans: cfg.stripe.yearlyPriceId ? ["monthly", "yearly"] : ["monthly"],
           webhook: cfg.stripe.webhookSecret !== null,
         },

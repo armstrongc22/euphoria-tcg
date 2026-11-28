@@ -679,6 +679,19 @@
 .adm-grant-form {
   max-width: 40rem;
 }
+.adm-gap-top {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--c-line);
+}
+.adm-problems {
+  margin: 0;
+  padding-left: 1.2rem;
+  max-height: 14rem;
+  overflow: auto;
+  font-size: 0.85rem;
+  color: var(--c-ink-dim);
+}
 
 .adm-inline-editor {
   margin: 0.75rem 0 1rem;

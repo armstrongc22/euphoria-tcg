@@ -5,7 +5,7 @@ import type { AuthUser, TokenVerifier } from "../src/auth";
 import type { BillingProvider, CheckoutRequest } from "../src/billing/provider";
 import { loadConfig, type Env } from "../src/config";
 import type {
-  AnalyticsEventRow, InvoiceRow, ManifestSource, MediaAssetRow, MoneyEventRow, ReaderAccountRow, Repo, SubscriptionRow,
+  ActiveGrant, AnalyticsEventRow, InvoiceRow, ManifestSource, MediaAssetRow, MoneyEventRow, ReaderAccountRow, Repo, SubscriptionRow,
 } from "../src/db";
 import { DbError } from "../src/db";
 import { LogMailer, type MailMessage, type Mailer } from "../src/mailer";
@@ -21,6 +21,7 @@ export class FakeRepo implements Repo {
   settings = new Map<string, unknown>([["premium_enabled", true]]);
   manifests = new Map<string, ManifestSource>();
   entitled = new Set<string>();
+  grants = new Map<string, ActiveGrant>();
   entitlementCalls: Array<{ userId: string; livemode: boolean; grace: number }> = [];
   accounts = new Map<string, ReaderAccountRow>();
   tokens: Array<{ token_hash: string; user_id: string; email: string; expires_at: string; created_at: string; used: boolean }> = [];
@@ -48,6 +49,7 @@ export class FakeRepo implements Repo {
     this.entitlementCalls.push({ userId, livemode, grace });
     return this.entitled.has(userId);
   }
+  async getActiveGrant(userId: string) { return this.grants.get(userId) ?? null; }
   async getReaderAccount(userId: string) { return this.accounts.get(userId) ?? null; }
   async countRecentVerificationTokens(userId: string, sinceIso: string) {
     const rows = this.tokens.filter((t) => t.user_id === userId && t.created_at >= sinceIso)
@@ -144,9 +146,15 @@ export class FakeBilling implements BillingProvider {
   invoices = new Map<string, Stripe.Invoice>();
   charges = new Map<string, Stripe.Charge>();
   nextEvent: Stripe.Event | null = null;
+  /** When set, Checkout Session creation fails with this error (e.g. Managed Payments not enabled). */
+  checkoutError: Error | null = null;
   constructor(readonly livemode = false) {}
   async createCustomer() { this.customersCreated++; return `cus_${this.customersCreated}`; }
-  async createCheckoutSession(req: CheckoutRequest) { this.sessions.push(req); return { id: "cs_1", url: "https://checkout.stripe.test/cs_1" }; }
+  async createCheckoutSession(req: CheckoutRequest) {
+    this.sessions.push(req);
+    if (this.checkoutError) throw this.checkoutError;
+    return { id: "cs_1", url: "https://checkout.stripe.test/cs_1" };
+  }
   async createPortalSession(customerId: string) { return `https://billing.stripe.test/${customerId}`; }
   async retrieveSubscription(id: string) {
     const s = this.subs.get(id);

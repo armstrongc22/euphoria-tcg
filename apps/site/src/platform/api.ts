@@ -105,7 +105,7 @@ export const api = {
       auth: false,
     }),
   checkout: (plan: Plan = "monthly") =>
-    apiFetch<{ url: string }>("/api/billing/checkout", { method: "POST", body: { plan } }),
+    apiFetch<{ url: string; billingStartsAt?: string | null }>("/api/billing/checkout", { method: "POST", body: { plan } }),
   portal: () => apiFetch<{ url: string }>("/api/billing/portal", { method: "POST" }),
   syncBilling: () =>
     apiFetch<{ synced: boolean; premium: { active: boolean } }>("/api/billing/sync", { method: "POST" }),

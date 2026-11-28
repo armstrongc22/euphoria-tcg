@@ -13,6 +13,7 @@ import {
   emptyChapterForm,
   gateFromStatus,
   grantActive,
+  grantKindLabel,
   isHttpsUrl,
   isValidEmail,
   isValidSlug,
@@ -24,7 +25,9 @@ import {
   naturalCompare,
   naturalSortByName,
   normalizeChapterNumber,
+  parseCsv,
   parseDollarsToCents,
+  parseGrantCsv,
   rangeForDays,
   runPool,
   scheduleError,
@@ -32,6 +35,7 @@ import {
   suggestChapterSlug,
   validateArcForm,
   validateChapterForm,
+  validateEmailGrant,
   validateGrant,
   validateImageFile,
   validateRoadmapForm,
@@ -370,5 +374,65 @@ describe("misc", () => {
     expect(gateFromStatus({ is_admin_account: true, mfa_required: false, aal: "aal1", is_admin: true })).toBe("admin");
     // Admin row present but is_admin false for a reason other than MFA: no access.
     expect(gateFromStatus({ is_admin_account: true, mfa_required: true, aal: "aal2", is_admin: false })).toBe("denied");
+  });
+});
+
+describe("premium grants by email and imports", () => {
+  const now = Date.parse("2026-12-01T12:00:00Z");
+
+  it("validates an email grant; Substack carry-overs must end", () => {
+    expect(validateEmailGrant(" Reader@Example.com ", "gift", "Birthday", "2027-01-01T00:00", now)).toMatchObject({
+      ok: true, email: "reader@example.com", reason: "Birthday",
+    });
+    expect(validateEmailGrant("nope", "gift", "x", "", now)).toEqual({ ok: false, error: "Enter a valid email address." });
+    expect(validateEmailGrant("a@b.co", "gift", "", "", now).ok).toBe(false);
+    expect(validateEmailGrant("a@b.co", "substack_migration", "Paid on Substack", "", now)).toMatchObject({ ok: false });
+    expect(validateEmailGrant("a@b.co", "founding_member", "Kickstarter", "", now)).toMatchObject({ ok: true, ends_at: null });
+    expect(grantKindLabel("founding_member")).toBe("Founding member");
+    expect(grantKindLabel("legacy")).toBe("legacy");
+  });
+
+  it("parses CSV with quotes, CRLF, a BOM and blank lines", () => {
+    expect(parseCsv('\uFEFFemail,note\r\n"a@b.co","says ""hi"", twice"\r\n\r\nc@d.co,\n')).toEqual([
+      ["email", "note"],
+      ["a@b.co", 'says "hi", twice'],
+      ["c@d.co", ""],
+    ]);
+  });
+
+  it("reads a Substack-style export and reports, never guesses", () => {
+    const csv = [
+      "Email,Subscription expires at,Subscriber ID",
+      "A@Example.com,2027-03-01,s1",
+      "b@example.com,2027-04-15T10:00:00Z,s2",
+      "not-an-email,2027-03-01,s3",
+      "c@example.com,someday,s4",
+      "d@example.com,2026-01-01,s5",
+      "e@example.com,,s6",
+      "f@example.com,2027-03-01,s1",
+    ].join("\n");
+    const { rows, problems } = parseGrantCsv(csv, { requireEnd: true, now });
+    expect(rows).toEqual([
+      { email: "a@example.com", ends_at: "2027-03-01T23:59:59.000Z", reference: "s1" },
+      { email: "b@example.com", ends_at: "2027-04-15T10:00:00.000Z", reference: "s2" },
+    ]);
+    expect(problems).toEqual([
+      { line: 4, error: "invalid email" },
+      { line: 5, error: "unreadable end date \u201csomeday\u201d" },
+      { line: 6, error: "end date has passed" },
+      { line: 7, error: "missing end date" },
+      { line: 8, error: "duplicate of an earlier row" },
+    ]);
+  });
+
+  it("needs the columns it relies on, and caps the batch", () => {
+    expect(parseGrantCsv("name\nAda", { requireEnd: false, now }).problems[0]?.error).toMatch(/No email column/);
+    expect(parseGrantCsv("email\na@b.co", { requireEnd: true, now }).problems[0]?.error).toMatch(/No end-date column/);
+    expect(parseGrantCsv("email\na@b.co", { requireEnd: false, now }).rows).toEqual([
+      { email: "a@b.co", ends_at: null, reference: null },
+    ]);
+    const many = ["email", ...Array.from({ length: 3 }, (_, i) => `r${i}@b.co`)].join("\n");
+    expect(parseGrantCsv(many, { requireEnd: false, now, maxRows: 2 }).problems[0]?.error).toMatch(/Too many rows \(3\)/);
+    expect(parseGrantCsv("", { requireEnd: false, now }).problems[0]?.error).toBe("The file is empty.");
   });
 });

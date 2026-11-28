@@ -109,8 +109,10 @@ export interface PremiumInfo {
   name: string;
   /** Display-only label exactly as the admin set it; null when unset (never invented). */
   priceLabel: string | null;
-  /** The yearly plan's label, likewise. */
+  /** The annual plan's label, likewise. */
   yearlyPriceLabel: string | null;
+  /** The note beside the annual plan ("About two months free"), likewise. */
+  yearlySavingsLabel: string | null;
   benefits: string[];
 }
 
@@ -126,6 +128,7 @@ export function premiumInfo(settings: PublicSettings): PremiumInfo {
     name,
     priceLabel: label(settings.premium_price_label),
     yearlyPriceLabel: label(settings.premium_price_label_yearly),
+    yearlySavingsLabel: label(settings.premium_yearly_savings_label),
     benefits,
   };
 }
@@ -134,14 +137,19 @@ export interface PlanChoice {
   plan: Plan;
   name: string;
   priceLabel: string | null;
+  /** A short note shown with the plan (the annual savings), or null. */
+  note: string | null;
 }
 
-/** The plans to offer: what the Worker sells (monthly if it doesn't say), labelled from the settings. */
+/**
+ * The plans to offer: what the Worker sells (monthly if it doesn't say),
+ * labelled from the settings. Both plans give exactly the same Premium access.
+ */
 export function planChoices(info: PremiumInfo, offered: readonly Plan[] | undefined): [PlanChoice, ...PlanChoice[]] {
   const choice = (plan: Plan): PlanChoice =>
     plan === "yearly"
-      ? { plan, name: "Yearly", priceLabel: info.yearlyPriceLabel }
-      : { plan, name: "Monthly", priceLabel: info.priceLabel };
+      ? { plan, name: "Annual", priceLabel: info.yearlyPriceLabel, note: info.yearlySavingsLabel }
+      : { plan, name: "Monthly", priceLabel: info.priceLabel, note: null };
   const [first = "monthly", ...rest] = offered ?? [];
   return [choice(first), ...rest.map(choice)];
 }

@@ -171,6 +171,7 @@ export async function publicMedia(ctx: RequestContext, params: Record<string, st
     publicVerdicts.set(assetId, cached);
   }
   const asset = cached.value;
-  if (!asset || !MEDIA_KEY_RE.test(asset.r2_key)) throw notFound();
+  // Defence in depth: page images are only ever served through signed URLs.
+  if (!asset || !MEDIA_KEY_RE.test(asset.r2_key) || asset.r2_key.startsWith("page/")) throw notFound();
   return serveObject(ctx.request, store, asset.r2_key, "public", ctx.deps.cache, ctx.waitUntil);
 }

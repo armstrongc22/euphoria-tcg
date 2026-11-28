@@ -64,6 +64,15 @@ export interface ManifestSource {
   next: { slug: string; title: string; number: number | string } | null;
 }
 
+/** Premium granted outside Stripe (public.access_grants.kind). */
+export type GrantKind = "complimentary" | "gift" | "founding_member" | "substack_migration";
+
+/** The longest grant in force for a reader (public.active_access_grant). ends_at null = no end. */
+export interface ActiveGrant {
+  kind: GrantKind;
+  ends_at: string | null;
+}
+
 export interface ReaderAccountRow {
   user_id: string;
   email_verified_at: string | null;
@@ -166,6 +175,7 @@ export interface Repo {
   getSetting<T>(key: string): Promise<T | null>;
   getManifestSource(slug: string): Promise<ManifestSource | null>;
   hasPremiumAccess(userId: string, livemode: boolean, graceDays: number): Promise<boolean>;
+  getActiveGrant(userId: string): Promise<ActiveGrant | null>;
   getReaderAccount(userId: string): Promise<ReaderAccountRow | null>;
 
   // Email verification
@@ -277,6 +287,11 @@ export class SupabaseRepo implements Repo {
   async hasPremiumAccess(userId: string, livemode: boolean, graceDays: number): Promise<boolean> {
     return (await this.pg.rpc<boolean>("has_premium_access",
       { p_user: userId, p_livemode: livemode, p_grace_days: graceDays })) === true;
+  }
+
+  async getActiveGrant(userId: string): Promise<ActiveGrant | null> {
+    const rows = await this.pg.rpc<ActiveGrant[]>("active_access_grant", { p_user: userId });
+    return rows[0] ?? null;
   }
 
   async getReaderAccount(userId: string): Promise<ReaderAccountRow | null> {

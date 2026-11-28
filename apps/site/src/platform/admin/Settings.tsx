@@ -25,6 +25,7 @@ const KNOWN = [
   "premium_name",
   "premium_price_label",
   "premium_price_label_yearly",
+  "premium_yearly_savings_label",
   "premium_benefits",
   "kickstarter",
   "amazon",
@@ -38,7 +39,8 @@ const TITLES: Record<KnownKey, string> = {
   mission_message: "Mission message",
   premium_name: "Subscription name",
   premium_price_label: "Monthly price label",
-  premium_price_label_yearly: "Yearly price label",
+  premium_price_label_yearly: "Annual price label",
+  premium_yearly_savings_label: "Annual savings note",
   premium_benefits: "Subscription benefits",
   kickstarter: "Kickstarter",
   amazon: "Amazon",
@@ -100,7 +102,12 @@ export function AdminSettings() {
       <TextSetting
         {...common("premium_price_label_yearly")}
         max={60}
-        hint="Display text only, for the yearly plan (the server's yearly Stripe Price). Keep it in sync with that price, and leave it empty while yearly isn't on sale: it also switches the Subscription Terms to mention yearly billing."
+        hint="Display text only, for the annual plan (the server's yearly Stripe Price). Keep it in sync with that price, and leave it empty while annual isn't on sale: it also switches the Subscription Terms to mention yearly billing."
+      />
+      <TextSetting
+        {...common("premium_yearly_savings_label")}
+        max={60}
+        hint="Shown beside the annual plan and in the FAQ. Keep it true: $49.99 a year against 12 × $4.99 = $59.88 saves $9.89, about two months. Empty hides it."
       />
       <BenefitsSetting {...common("premium_benefits")} />
       <KickstarterSetting {...common("kickstarter")} />

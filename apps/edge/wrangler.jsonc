@@ -37,7 +37,13 @@
     "ENVIRONMENT": "development",
     "PUBLIC_SITE_URL": "http://localhost:5173",
     "STRIPE_MODE": "test",
-    "STRIPE_TAX_MODE": "none",
+    // The planned production architecture (Stripe as merchant of record). The
+    // sandbox accepts it; live use needs Stripe's approval. stripe_tax is the
+    // approved-only alternative; none skips tax (development only). Live mode
+    // refuses to start unless this is set explicitly.
+    "STRIPE_TAX_MODE": "managed_payments",
+    // The promotion-code field on Checkout. Off until a promotion is planned.
+    "STRIPE_PROMOTION_CODES": "off",
     "PAST_DUE_GRACE_DAYS": "7",
     "MEDIA_URL_TTL_SECONDS": "900",
     // Development captures mail locally (Worker log + GET /api/dev/outbox).
@@ -68,7 +74,8 @@
         // Set to the staging workers.dev URL once it exists.
         "PUBLIC_SITE_URL": "",
         "STRIPE_MODE": "test",
-        "STRIPE_TAX_MODE": "none",
+        "STRIPE_TAX_MODE": "managed_payments",
+        "STRIPE_PROMOTION_CODES": "off",
         "PAST_DUE_GRACE_DAYS": "7",
         "MEDIA_URL_TTL_SECONDS": "900",
         // Staging must not send real mail until a sending domain is verified.

@@ -31,13 +31,14 @@ export async function me(ctx: RequestContext): Promise<Response> {
   const repo = ctx.repo();
   const stripe = ctx.cfg.stripe;
   const livemode = stripe?.livemode ?? false;
-  const [account, isAdmin, premiumEnabled, subs, entitled, customerId] = await Promise.all([
+  const [account, isAdmin, premiumEnabled, subs, entitled, customerId, grant] = await Promise.all([
     repo.getReaderAccount(user.id),
     repo.isAdmin(user.token),
     repo.getSetting<boolean>("premium_enabled"),
     repo.getSubscriptionsForUser(user.id, livemode),
     repo.hasPremiumAccess(user.id, livemode, ctx.cfg.pastDueGraceDays),
     repo.getBillingCustomer(user.id, livemode),
+    repo.getActiveGrant(user.id),
   ]);
   const current = subs.find((s) => ACTIVE_STATUSES.has(s.status)) ?? subs[0] ?? null;
   return json({
@@ -47,6 +48,8 @@ export async function me(ctx: RequestContext): Promise<Response> {
     premium: {
       active: entitled,
       source: entitled ? (current && ACTIVE_STATUSES.has(current.status) ? "subscription" : "grant") : null,
+      /** Premium granted outside Stripe, whether or not a subscription also exists. */
+      grant: grant ? { kind: grant.kind, endsAt: grant.ends_at } : null,
       subscription: current
         ? {
             status: current.status,

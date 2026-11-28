@@ -66,12 +66,41 @@ Stripe CLI (`npm install -g @stripe/cli`, then `stripe login`):
 | Object | Sandbox id |
 |---|---|
 | Product "EUPHORIA Premium" (tax code `txcd_10303002`, provisional) | `prod_ViDAJu7uGdTBwq` |
-| $4.99 monthly, lookup key `euphoria_premium_monthly` → `STRIPE_PRICE_ID` | `price_1Ugmjx2212bxuTMObD7HuFnJ` |
-| $49.99 yearly, lookup key `euphoria_premium_yearly` → `STRIPE_PRICE_ID_YEARLY` | `price_1Ugmjy2212bxuTMOZPtCDZJU` |
+| Monthly, $4.99 before tax (`tax_behavior` exclusive), lookup key `euphoria_premium_monthly` → `STRIPE_PRICE_ID` | `price_1Ugmjx2212bxuTMObD7HuFnJ` |
+| Annual, $49.99 before tax (exclusive), lookup key `euphoria_premium_yearly` → `STRIPE_PRICE_ID_YEARLY` | `price_1Ugmjy2212bxuTMOZPtCDZJU` |
 | Customer portal configuration (the default) | `bpc_1Ugmkm2212bxuTMOWfWxDjh9` |
 
-1. In the sandbox Dashboard, create a restricted key `rk_test_…` with the permissions in the launch
-   checklist §7.4. Put it in `apps/edge/.dev.vars` as `STRIPE_SECRET_KEY`, with the two price ids above.
+The product's **tax code** is Stripe data, not code: change it in the Dashboard (Product catalogue → EUPHORIA
+Premium → Tax code) or with `stripe products update <prod> -d tax_code=…`, and Checkout uses the new code from the
+next session. `txcd_10303002` is provisional: confirming it is a launch requirement (launch checklist §7.1).
+
+1. **Restricted test key.** Create it yourself and paste it into the file yourself. Never paste it into a chat, an
+   issue or a commit.
+   1. Open the sandbox Dashboard, then Developers → API keys → **Create restricted key**, and choose "Building your
+      own integration". Name it `euphoria-edge-dev`.
+   2. Set these permissions and leave **every other resource at None**:
+
+      | Resource | Permission | Used for |
+      |---|---|---|
+      | Customers | **Write** | one Stripe customer per reader, created before checkout |
+      | Checkout Sessions | **Write** | starting checkout |
+      | Customer portal | **Write** | the Manage billing link |
+      | Subscriptions | **Read** | webhook re-reads, Refresh status, nightly reconciliation |
+      | Invoices | **Read** | invoice events |
+      | Charges | **Read** | refund and dispute events |
+
+      The Worker never creates products, prices, refunds or webhook endpoints. Those are made once with the CLI
+      (below) or in the Dashboard.
+   3. Create the key, copy it once, and paste it into `apps/edge/.dev.vars` as `STRIPE_SECRET_KEY=rk_test_…`, with
+      the two price ids above. `.dev.vars` is git-ignored (`.gitignore` line 30) and has never been committed.
+   4. Check it: `node scripts/stripe-check-key.mjs`.
+      - It refuses live and full-access keys.
+      - It confirms each call the Worker makes, then confirms that the balance, products, payouts and webhook
+        endpoints are refused.
+      - It prints only HTTP status codes, never the key.
+      - It creates and deletes a throwaway customer, and expires the one Checkout Session it opens.
+   5. For production in January, create the same key in live mode (`rk_live_…`). It goes only into
+      `wrangler secret put STRIPE_SECRET_KEY` (launch checklist §4), never into a file.
 2. Run `stripe listen --forward-to http://127.0.0.1:8787/api/stripe/webhook`. It prints the `whsec_…` for
    `STRIPE_WEBHOOK_SECRET`.
 3. Pay with test card `4242 4242 4242 4242` (any CVC, any future date). Link's test passcode is `000000`.
@@ -83,9 +112,9 @@ Windows needs `export MSYS_NO_PATHCONV=1` so URLs pass through untouched):
 stripe products create -d name="EUPHORIA Premium" -d tax_code=txcd_10303002 \
   -d description="Weekly EUPHORIA manga: every chapter in full in the web reader, including subscriber-exclusive releases."
 stripe prices create -d product=<prod> -d unit_amount=499  -d currency=usd -d "recurring[interval]=month" \
-  -d lookup_key=euphoria_premium_monthly -d nickname=Monthly
+  -d lookup_key=euphoria_premium_monthly -d nickname=Monthly -d tax_behavior=exclusive
 stripe prices create -d product=<prod> -d unit_amount=4999 -d currency=usd -d "recurring[interval]=year" \
-  -d lookup_key=euphoria_premium_yearly -d nickname=Yearly
+  -d lookup_key=euphoria_premium_yearly -d nickname=Annual -d tax_behavior=exclusive
 stripe billing_portal configurations create \
   -d "business_profile[headline]=Manage your EUPHORIA Premium subscription" \
   -d "business_profile[privacy_policy_url]=https://euphoriauniverse.com/privacy" \
@@ -113,7 +142,7 @@ sessions use. If one already exists, update the default instead of creating anot
 ### 3. Configure and run
 
 ```bash
-cp apps/edge/.dev.vars.example apps/edge/.dev.vars   # then fill in staging + sk_test_ values
+cp apps/edge/.dev.vars.example apps/edge/.dev.vars   # then fill in staging + rk_test_ values
 # apps/site/.env.local (git-ignored):
 #   VITE_SUPABASE_URL=<staging url>
 #   VITE_SUPABASE_ANON_KEY=<staging anon key>

@@ -15,7 +15,7 @@ Contents: §1 Paid upgrades · §2 Monthly cost estimate · §3 External account
 production migration · §7 Stripe live configuration · §8 Managed Payments
 eligibility · §9 Transactional email domain · §10 Branded addresses ·
 §11 Production deployment procedure · §12 Final security and regression tests ·
-§13 Rollback procedures
+§13 Rollback procedures · §14 Premium outside Stripe · §15 Production readiness
 
 ---
 
@@ -30,7 +30,8 @@ eligibility · §9 Transactional email domain · §10 Branded addresses ·
 | 5 | **Resend** (free tier at first) | Verification and transactional email from the brand domain | ☐ |
 
 Not needed: business email mailboxes (§10 uses free forwarding), any
-Fourthwall change, any new framework or host.
+Fourthwall change, any new framework or host. **Merchandise stays on
+Fourthwall**: nothing here sells or fulfils merchandise.
 
 ## 2. Estimated monthly expenses
 
@@ -92,8 +93,9 @@ Worker secrets and GitHub Actions secrets.
 | `SUPABASE_ANON_KEY` | production anon key (public; already shipped in the site bundle) |
 | `STRIPE_MODE` | `live` (the Worker rejects a test key in live mode and vice versa) |
 | `STRIPE_PRICE_ID` | live `price_…` for EUPHORIA Premium monthly |
-| `STRIPE_PRICE_ID_YEARLY` | live `price_…` for EUPHORIA Premium yearly (leave unset to sell monthly only) |
-| `STRIPE_TAX_MODE` | `managed_payments` if approved (§8), else `stripe_tax` or `none` |
+| `STRIPE_PRICE_ID_YEARLY` | live `price_…` for EUPHORIA Premium Annual (leave unset to sell monthly only) |
+| `STRIPE_TAX_MODE` | `managed_payments` (§8). It must be set explicitly: a live Worker with no value treats Stripe as unconfigured and sells nothing. `stripe_tax` **only with your written approval**. `none` is never for production. |
+| `STRIPE_PROMOTION_CODES` | `off` until a promotion is planned. `on` shows Checkout's promotion-code field (§14). |
 | `PAST_DUE_GRACE_DAYS` | `7` |
 | `MEDIA_URL_TTL_SECONDS` | `900` |
 | `EMAIL_PROVIDER` | `resend` |
@@ -153,11 +155,27 @@ additive and idempotent. It creates new tables and functions only, never alters
 
 The sandbox has all of this already (docs/manga-platform.md §2 lists the ids and the CLI commands; rerun them with `--live`).
 
-1. [ ] **Product**: "EUPHORIA Premium", with two prices on the same product:
-   - **$4.99 USD monthly**, lookup key `euphoria_premium_monthly`;
-   - **$49.99 USD yearly**, lookup key `euphoria_premium_yearly`. [yearly amount to be confirmed]
-   - **Product tax code**, to confirm with your accountant. Both candidates are eligible for Managed Payments: `txcd_10303002` Digital Magazines/Periodicals, viewable only, subscription (the sandbox uses it), or `txcd_10302003` Digital Books, viewable only, subscription. ([Stripe tax codes](https://docs.stripe.com/tax/tax-codes))
-   - **Tax behaviour**: decide whether the listed prices include tax (Tax settings → *Include tax in prices*). Unless set, Managed Payments adds tax on top of $4.99 / $49.99. [decision pending]
+1. [ ] **Product**: "EUPHORIA Premium", with two prices on the same product. Both give exactly the same Premium access.
+   Amounts confirmed by the owner on 2026-11-28:
+   - **Monthly, $4.99 USD**, lookup key `euphoria_premium_monthly`, nickname `Monthly`.
+   - **Annual, $49.99 USD**, lookup key `euphoria_premium_yearly`, nickname `Annual`.
+     - Advertised as "About two months free" (Admin → Settings → `premium_yearly_savings_label`).
+     - The arithmetic: 12 × $4.99 = $59.88, so the annual plan saves $9.89, about 1.98 months.
+   - **Tax behaviour: exclusive** (decided 2026-11-28). $4.99 and $49.99 are base prices before tax, and Checkout
+     adds tax where it applies. Create both live prices with `tax_behavior=exclusive`, as the sandbox prices are.
+   - **Product tax code (LAUNCH REQUIREMENT): confirm the final classification with your accountant before taking
+     live payments.**
+     - Provisional: `txcd_10303002` Digital Magazines/Periodicals, viewable only, subscription. The sandbox uses it.
+     - Alternative: `txcd_10302003` Digital Books, viewable only, subscription.
+     - Both are eligible for Managed Payments. ([Stripe tax codes](https://docs.stripe.com/tax/tax-codes))
+     - The code is set on the product in the Dashboard and needs no code change.
+   - **Price display (legal review)**. The Premium page shows US-dollar prices "before any tax", and Checkout
+     shows the final price, with tax, in the reader's currency before they pay.
+     - The EU, the UK, Australia and some other places generally expect consumer prices to be shown with tax
+       included.
+     - Ask the legal review whether the checkout display is enough for where you sell. If it isn't, the options are
+       tax-inclusive prices (`tax_behavior=inclusive`, so EUPHORIA absorbs the tax) or per-region price labels
+       (not built). Both need your decision.
 2. [ ] **Customer portal**:
    - cancellations **at period end**, with a cancellation reason;
    - payment-method updates and invoice history;
@@ -171,28 +189,118 @@ The sandbox has all of this already (docs/manga-platform.md §2 lists the ids an
    `refund.created`, `refund.updated`, `refund.failed`, `charge.refund.updated`,
    `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`.
    Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
-4. [ ] **Restricted key** `rk_live_…` with only: Customers **Write**, Checkout Sessions **Write**, Customer portal **Write**, Subscriptions **Read**, Invoices **Read**, Charges **Read**. Everything else **None**. (The product, prices and portal configuration are made once with the Stripe CLI, never by the Worker.)
+4. [ ] **Restricted key** `rk_live_…` with only these permissions, and everything else **None**:
+   - Customers **Write**, Checkout Sessions **Write** and Customer portal **Write**;
+   - Subscriptions **Read**, Invoices **Read** and Charges **Read**.
+
+   The product, prices and portal configuration are made once with the Stripe CLI, never by the Worker.
+   - Create the sandbox twin first and check it with `node scripts/stripe-check-key.mjs`. Step-by-step
+     instructions are in docs/manga-platform.md §2. The script refuses live keys and never prints the key.
+   - The live key goes only into `wrangler secret put STRIPE_SECRET_KEY`. It is checked by `/api/health` and the
+     Phase B live smoke test.
 5. [ ] **Revenue recovery**: Smart Retries on; retry window ≤ 7 days to match `PAST_DUE_GRACE_DAYS`; after all retries fail, **cancel the subscription**. Send emails for failed payments and expiring cards.
 6. [ ] Statement descriptor `EUPHORIA`; email receipts on; Radar default rules.
 7. [ ] Keep test and live strictly separate: the staging/dev Worker uses only `sk_test_…`/`rk_test_…`. The Worker ignores webhook events whose `livemode` differs from its own, and entitlement checks are scoped by livemode.
 
-## 8. Managed Payments eligibility (Stripe as merchant of record)
+## 8. Managed Payments (preferred; Stripe as merchant of record, subject to approval)
 
-Per Stripe's documentation ([eligibility](https://docs.stripe.com/payments/managed-payments/eligibility), [overview](https://docs.stripe.com/payments/managed-payments)):
+Managed Payments is the planned architecture, and **it depends on Stripe's approval**.
+- Development, staging and the production block in §11 all set `STRIPE_TAX_MODE=managed_payments`.
+- **Nothing falls back automatically.** If Stripe refuses a Managed Payments session (for example because the
+  account isn't approved), the reader sees "Checkout is unavailable right now. You haven't been charged". The
+  Worker logs the reason, and no other tax mode is tried (unit-tested).
+- Moving to Stripe Tax is a one-line config change that **needs your approval** (end of this section).
 
-- [ ] Eligibility is decided by a **Stripe review** of business type and geography; request it from the Dashboard early in January.
-- [ ] **Direct integration only**: no Connect platforms, Express accounts or platform-controlled accounts. (EUPHORIA's integration is direct.)
-- [ ] Sells **digital products** (SaaS, software, digital content/downloads) with an **eligible product tax code**. Ineligible codes fail at checkout.
-- [ ] Uses **Stripe Checkout**. The Worker already omits the parameters Managed Payments forbids (`automatic_tax`, `customer_update`, `tax_id_collection`, `payment_method_types`, `invoice_creation`); this is unit-tested.
-- [ ] Fee: **3.5%** of each successful transaction including indirect tax, on top of processing. Stripe handles global indirect tax and dispute submissions; the dispute fee itself remains EUPHORIA's.
-- **Where readers can buy**: customers in any country except Stripe's restricted list: Ascension Island, China, Cuba, Iran, Kosovo, North Korea, Russia, Syria and Tristan da Cunha. Of the 100 most populous countries, China, Russia, Iran, North Korea and Syria can't buy. Stripe enforces this at checkout; no code is involved.
-- **Local currencies**: Adaptive Pricing is always on with Managed Payments, so readers see and pay in their own currency while the prices stay in USD. The Worker must not send `adaptive_pricing`.
-- [ ] **Link is the seller of record**. Checkout and receipts say "Sold through Link"; Link sends the receipts, invoices and renewal emails, and gives readers subscription management and payment support. Before launch, update the Premium FAQ ("Who handles my payment?") and the Subscription Terms draft to say so.
-- Stripe can refund within 60 days, and may ask you product questions. If you don't answer within 48 hours, it may refund without your approval.
-- Verified in the sandbox on 2026-11-28: Stripe accepted a subscription Checkout Session with `managed_payments[enabled]=true`, a Customer created beforehand, our metadata and the `integration_identifier`.
-- If not approved: set `STRIPE_TAX_MODE=stripe_tax` (Stripe calculates and collects; registrations and filings are yours) or `none` while below nexus thresholds, **after consulting an accountant**. No code change either way.
-  - Selling digital subscriptions abroad can create VAT/GST registration duties in many countries. Use Stripe Tax's threshold monitoring and your accountant to decide where to register, and record each registration in Stripe (Tax → Locations). Stripe collects nothing where no registration is recorded.
-  - Without Managed Payments, fraud and disputes are yours: also subscribe to `radar.early_fraud_warning.created` and decide how to act on it (Stripe recommends handling it). The Worker doesn't handle it yet.
+### 8.1 Request approval now (there's no need to wait for January)
+
+Requesting review costs nothing, takes no payments and changes nothing on the site. The Worker stays in test mode
+until §11.
+
+1. [ ] Sign in to the Stripe Dashboard in **live** mode: your real account, not the "Euphoria Universe sandbox".
+2. [ ] If the account isn't activated, Stripe first asks for business details. The form is usually "Activate
+   payments", or Settings → Business:
+   - legal entity and a US address (the US is a supported business location);
+   - the website `https://euphoriauniverse.com` and a product description;
+   - the statement descriptor `EUPHORIA`, a payout bank account and identity verification.
+
+   Activation is **your decision**. It's free, and no money moves until a live key is used.
+3. [ ] Open **Settings → Managed Payments** (`https://dashboard.stripe.com/settings/managed-payments`) and request
+   or activate it. Stripe reviews business type, geography and product.
+4. [ ] Describe the product consistently with the tax code, for example: "A subscription to EUPHORIA, an original
+   manga published in weekly chapters and read in the web browser only (no downloads). Access is fully automated,
+   and we hold all rights. US$4.99 a month or US$49.99 a year."
+5. [ ] Reviewers may look at the site, but the Premium page and checkout are hidden in production until launch
+   (`VITE_MANGA_PLATFORM` is unset).
+   - Offer screenshots of the local build and the draft Subscription Terms instead.
+   - A hosted staging copy needs R2 enabled (metered, §1.3). Ask for it to be set up only if you approve that.
+6. [ ] Answer Stripe's follow-up questions in the Dashboard. Note the outcome and date here: ____________.
+7. [ ] Once approved: create the live product and prices with the confirmed tax code (§7.1). No code changes.
+
+I haven't been able to see the live Dashboard, so screen names may differ slightly. Stripe's setup guide links the
+settings page above.
+
+### 8.2 Eligibility (from Stripe's docs)
+
+Sources: [eligibility](https://docs.stripe.com/payments/managed-payments/eligibility),
+[overview](https://docs.stripe.com/payments/managed-payments),
+[tax compliance](https://docs.stripe.com/payments/managed-payments/tax-compliance).
+
+- [ ] **Direct integration only**: no Connect platforms, Express accounts or platform-controlled accounts.
+  EUPHORIA's integration is direct.
+- [ ] **Digital products only**, each with an **eligible product tax code**. The product must be fully automated
+  and sold directly, and you must hold the rights to it. Ineligible codes fail at checkout.
+- [ ] **Stripe Checkout only.** The Worker already omits the parameters Managed Payments forbids
+  (`automatic_tax`, `customer_update`, `tax_id_collection`, `payment_method_types`, `invoice_creation`,
+  `adaptive_pricing`). This is unit-tested.
+- [ ] **Fee: 3.5%** of each successful transaction including indirect tax, on top of processing. Stripe handles
+  indirect tax where covered, and submits disputes. The dispute fee itself remains EUPHORIA's.
+- **Who can buy**: customers anywhere except Stripe's restricted list (Ascension Island, China, Cuba, Iran, Kosovo,
+  North Korea, Russia, Syria and Tristan da Cunha). Of the 100 most populous countries, 94
+  can buy. Stripe enforces this: in the sandbox, Chinese and Russian buyers were refused at payment.
+- **Local currencies and payment methods**: Adaptive Pricing is always on, so readers in supported markets see and
+  pay a converted price. The base prices stay in USD.
+  - Stripe chooses the payment methods; their configurations are Stripe-owned under Managed Payments.
+  - Sandbox probes showed local prices in 17 countries and USD in Nigeria, Egypt, Argentina and Ethiopia, as
+    Stripe's list predicts.
+  - [ ] UPI (India) and Pix (Brazil) are on in the Managed Payments configurations, but the sandbox didn't offer
+    them to simulated buyers. Check in live mode after approval.
+- [ ] **Link is the seller of record** where Stripe covers the tax. Checkout and receipts say "Sold through Link",
+  and Link sends receipts and renewal emails and supports readers.
+  - The Premium FAQ says "Your receipt names the seller of record".
+  - The Subscription Terms draft keeps a `[confirm at launch]` marker for the final wording.
+- Stripe can refund within 60 days, and may ask you product questions. If you don't answer within 48 hours, it may
+  refund without your approval.
+- Verified in the sandbox on 2026-11-28, all with `managed_payments[enabled]=true`:
+  - Stripe accepted subscription Checkout Sessions with a Customer created beforehand, our metadata,
+    `trial_end` (deferred billing, §14) and `allow_promotion_codes`.
+  - A US test card paid; a declined card and restricted countries were refused.
+
+### 8.3 Where Managed Payments does NOT take on indirect tax
+
+Full table: [`docs/premium-country-coverage.md`](docs/premium-country-coverage.md).
+
+Of the 94 countries in the top 100 that can buy, Stripe covers 46.
+In the other **48**, sales still go through Managed Payments (payments, fraud, disputes and support),
+but **registering, collecting, filing and remitting the tax are EUPHORIA's**:
+
+Pakistan (PK), Brazil (BR), Bangladesh (BD), Democratic Republic of the Congo (CD), Ethiopia (ET), Tanzania (TZ), Colombia (CO), Sudan (SD), Myanmar (MM), Algeria (DZ), Argentina (AR), Iraq (IQ), Afghanistan (AF), Uzbekistan (UZ), Angola (AO), Morocco (MA), Mozambique (MZ), Peru (PE), Ivory Coast (CI), Yemen (YE), Madagascar (MG), Venezuela (VE), Niger (NE), Burkina Faso (BF), Mali (ML), Sri Lanka (LK), Malawi (MW), Somalia (SO), Chile (CL), Chad (TD), Senegal (SN), Guatemala (GT), Ecuador (EC), Cambodia (KH), Guinea (GN), South Sudan (SS), Rwanda (RW), Benin (BJ), Burundi (BI), United Arab Emirates (AE), Tunisia (TN), Jordan (JO), Haiti (HT), Bolivia (BO), Dominican Republic (DO), Honduras (HN), Papua New Guinea (PG), Sierra Leone (SL).
+
+Stripe Tax can calculate and collect in these countries once you record a registration. There's no extra Stripe Tax
+calculation fee on Managed Payments transactions.
+- [ ] **Decide with your accountant** whether to sell there and register, sell while below thresholds, or not sell
+  there yet. Not selling there would need a Worker change, which isn't built and won't be without approval.
+
+### 8.4 If Managed Payments is not approved (alternative, approval required)
+
+- `STRIPE_TAX_MODE=stripe_tax` makes Stripe calculate and collect, but registrations and filings are yours. **Use it
+  only with your written approval, after consulting an accountant.** It's one Worker var and needs no code change.
+- Selling digital subscriptions abroad can create VAT/GST registration duties in many countries.
+  - Use Stripe Tax's threshold monitoring and your accountant to decide where to register.
+  - Record each registration in Stripe (Tax → Locations). Stripe collects nothing where no registration is
+    recorded.
+- Without Managed Payments, fraud and disputes are yours. Also subscribe to `radar.early_fraud_warning.created`
+  and decide how to act on it (Stripe recommends handling it). The Worker doesn't handle it yet.
+- `none` (no tax at all) is never acceptable in production.
 
 ## 9. Transactional email domain verification
 
@@ -261,6 +369,7 @@ Two phases. The UI stays hidden until the backend is verified in production.
     "STRIPE_PRICE_ID": "<price_… live>",
     "STRIPE_PRICE_ID_YEARLY": "<price_… live yearly>",
     "STRIPE_TAX_MODE": "managed_payments",
+    "STRIPE_PROMOTION_CODES": "off",
     "PAST_DUE_GRACE_DAYS": "7",
     "MEDIA_URL_TTL_SECONDS": "900",
     "EMAIL_PROVIDER": "resend",
@@ -289,7 +398,14 @@ Two phases. The UI stays hidden until the backend is verified in production.
 ## 12. Final security and regression tests
 
 Automated (must be green on the PR):
-- [ ] `npm test`: Worker suite (manifest gating, signed media, webhook signature/idempotency/mode isolation/out-of-order, checkout guards, uploads), Postgres RLS suite (31 cases), rollback script, migration ordering, site tests.
+- [ ] `npm test`, which covers:
+  - the Worker suite: manifest gating, signed media, no public URL for page images, webhook
+    signature/idempotency/mode isolation/out-of-order, checkout guards, grants and deferred billing, no tax-mode
+    fallback, uploads;
+  - the **sandbox replay** (`apps/edge/test/stripe-sandbox-replay.test.ts`): real recorded Stripe events for
+    payment, plan change, refund, renewals, cancellation, failed payment and dunning, duplicates and shuffled order;
+  - the Postgres RLS suite (37 cases, including grants and imports);
+  - the rollback script, migration ordering and the site tests.
 - [ ] `npm run typecheck`; `npm run validate:cards`.
 - [ ] Flag-off build contains no platform code (`grep -l "/api/me" apps/site/dist/assets/*.js` is empty when `VITE_MANGA_PLATFORM` is unset).
 
@@ -321,3 +437,94 @@ From least to most drastic:
 
 Before any database rollback, cancel or pause live subscriptions in Stripe and
 tell subscribers. Refunds go through Stripe.
+
+## 14. Premium outside Stripe: grants, gifts, founding members, Substack, promotions
+
+A reader has Premium if they hold a paid subscription **or** a grant in force (`public.access_grants`).
+- Grants are free, never renew and are managed in **Admin → Subscribers**. They need no paid service and no new
+  infrastructure.
+- Each grant has a kind: `complimentary`, `gift`, `founding_member` or `substack_migration`.
+- Each grant has an optional end date. No end date means it never ends.
+- **A grant can target an email address** that hasn't signed up yet.
+  - It waits until an account verifies that exact address, then attaches itself. Until then it unlocks nothing.
+  - Unclaimed grants are listed under "Waiting for sign-up", and can be withdrawn there.
+- **Nobody pays twice.**
+  - With an open-ended grant, checkout refuses (`already_premium`).
+  - With a dated grant, the reader can subscribe at any time, and Stripe takes the first payment when the grant ends
+    (`trial_end`). Checkout shows the time until then as a free period.
+  - If the grant ends within 48 hours (Stripe's minimum), billing starts today.
+  - Grants more than two years out can't be followed by a subscription yet (Stripe's 730-day limit).
+
+Procedures:
+- [ ] **Founding members / Kickstarter backers**: Admin → Subscribers → Import a list, kind "Founding member", using
+  a CSV with an `email` column. An end date is optional.
+- [ ] **Gifts** are granted by an admin with an end date. A purchasable gift, where the buyer pays and the
+  recipient gets a grant, is **not built**. The schema is ready for it: a grant's `reference` is unique per kind, so
+  a Checkout Session id would make it idempotent. It would be a one-off Checkout payment plus a webhook handler, and
+  needs approval.
+- [ ] **Substack migration**:
+  1. Export your paid subscribers from Substack.
+  2. Make sure each row has the subscriber's email and the **date their paid Substack time ends** (`ends_at`; a bare
+     date means the end of that day, UTC). Add the column yourself if the export lacks it. Never guess dates: rows
+     without one are rejected.
+  3. Import with kind "Substack subscriber". Importing again updates end dates and never restores a revoked grant.
+  4. **Stop Substack renewals** for migrated subscribers, so they aren't charged there as well. That happens on
+     Substack's side, outside this system.
+  5. Tell them to sign up with the same email and verify it.
+- [ ] **Promotion codes**:
+  1. Create the coupon and promotion code in the Stripe Dashboard.
+  2. Set `STRIPE_PROMOTION_CODES=on` on the Worker. That is a config change, not a deploy of new code.
+
+  Managed Payments accepts promotion codes (verified in the sandbox).
+- **Complimentary access** works as before, from the account's "Grants" panel.
+
+## 15. Production readiness (2026-11-28)
+
+Branch `feat/manga-platform`, local commits only: **nothing is pushed, merged or deployed, and no live payments are
+on.** `feat/bwf-homepage` is a separate, untouched branch. Budget: $0.
+
+### Completed and tested
+
+| Feature | Evidence |
+|---|---|
+| Monthly $4.99 / Annual $49.99 USD before tax; same access; "About two months free" | Sandbox prices (`tax_behavior` exclusive); site tests (plan names, savings note, tax note, terms) |
+| Checkout with Managed Payments, no forbidden parameters | Worker unit tests; sandbox Checkout paid with a US test card |
+| Tax mode is configuration; live needs it explicitly; no automatic fallback | `billing.test.ts` (config, 503 `checkout_unavailable`, a single attempt in the configured mode) |
+| Promotion codes switch (off by default) | `billing.test.ts`; sandbox accepted `allow_promotion_codes` with Managed Payments |
+| Local currency and country eligibility | Sandbox probes in 24 countries; China and Russia refused at payment ([coverage](docs/premium-country-coverage.md)) |
+| Successful payment, plan change, refund, renewals, cancellation, failed payment and dunning | Real sandbox events (test clocks) replayed through the webhook pipeline with real signatures |
+| Duplicate and out-of-order webhooks | Replay test (every event redelivered; shuffled order converges) and webhook unit tests |
+| Unauthorized premium chapter access | Manifest gating; signed, expiring, key-bound URLs; locked pages get no URL; **page images never public** (Worker and SQL) |
+| Grants: complimentary, gift, founding, Substack (by account or email; CSV import; withdraw) | Postgres RLS tests (admin-only, MFA, claim on verification, idempotent import); site and admin UI tests |
+| Deferred billing for granted readers | Worker tests (48 h / 730 d bounds); sandbox accepted `trial_end` under Managed Payments |
+| Secrets stay out of git | `apps/edge/.dev.vars` is ignored (`.gitignore` line 30) and has never been committed; the key check never prints the key |
+
+### Completed, not yet tested end to end
+
+- [ ] **Restricted sandbox key**: you create it and run `node scripts/stripe-check-key.mjs`. Only its refusal paths
+  were tested, with fake keys.
+- [ ] **The Worker driving a sandbox checkout**, including the deferred-billing path, with `edge:dev`, `site:dev` and
+  `stripe listen`. It needs the restricted key and the staging Supabase project. The sandbox sessions so far were
+  created directly with the Worker's parameters.
+- [ ] Premium page and admin grant screens in a real browser. So far they are tested in jsdom only.
+- [ ] Staging E2E (§12). Hosted staging needs R2 enabled (metered), so it waits for your approval.
+
+### Pending (decisions or work on our side)
+
+- [ ] Legal pages: refund policy, grace period, price-change notice, seller-of-record wording and the price-display
+  question (§7.1). Then remove the draft banner.
+- [ ] Decide on the {len(ct['no_tax'])} countries where the indirect tax would be EUPHORIA's (§8.3).
+- [ ] Substack: export, check the columns and end dates, import, then stop Substack renewals (§14).
+- [ ] Purchasable gift subscriptions (not built; needs approval) (§14).
+- [ ] Cloudflare WAF rate limits (§11.10). Live webhook endpoint and secrets (§7.3, §4).
+
+### Externally dependent
+
+- [ ] **Stripe**: account activation (your decision), **Managed Payments approval** (§8.1), live product/prices/
+  portal/webhook/restricted key, and the UPI and Pix check in live mode.
+- [ ] **Accountant**: final product tax code (launch requirement, §7.1), obligations in non-covered countries (§8.3),
+  and the Stripe Tax alternative (§8.4, needs your approval).
+- [ ] **Legal review** of `/terms`, `/privacy` and `/subscription-terms`.
+- [ ] **Paid upgrades in January** (§1): Supabase Pro, Workers Paid and R2. Resend domain verification (§9).
+- [ ] Amazon KDP Select exclusivity check for any volume sold as Premium (§3).
+- Merchandise: **Fourthwall, unchanged.** No merchandise checkout or fulfilment exists in this codebase.

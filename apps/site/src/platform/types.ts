@@ -111,6 +111,7 @@ export interface PublicSettings {
   premium_name?: string;
   premium_price_label?: string;
   premium_price_label_yearly?: string;
+  premium_yearly_savings_label?: string;
   premium_benefits?: string[];
   kickstarter?: { url: string | null; status: string };
   amazon?: { store_url: string | null };
@@ -132,13 +133,18 @@ export interface Me {
       cancelAtPeriodEnd: boolean;
       canceledAt: string | null;
     } | null;
+    /** Premium granted outside Stripe (absent from older Workers). endsAt null = no end. */
+    grant?: { kind: GrantKind; endsAt: string | null } | null;
   };
   /** plans: what the Worker sells (absent from older Workers: treat as monthly only). */
   billing: { checkoutEnabled: boolean; livemode: boolean; hasCustomer: boolean; plans?: Plan[] };
 }
 
-/** A subscription plan (POST /api/billing/checkout {plan}). */
+/** A subscription plan (POST /api/billing/checkout {plan}). "yearly" is sold as Annual. */
 export type Plan = "monthly" | "yearly";
+
+/** Premium granted outside Stripe (public.access_grants.kind). */
+export type GrantKind = "complimentary" | "gift" | "founding_member" | "substack_migration";
 
 export type AccessReason =
   | "free"

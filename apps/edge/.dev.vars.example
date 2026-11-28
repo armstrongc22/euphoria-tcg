@@ -11,15 +11,20 @@ SUPABASE_SERVICE_ROLE_KEY=
 # Projects on asymmetric signing keys are verified via JWKS; leave blank.
 SUPABASE_JWT_SECRET=
 
-# ── Stripe: SANDBOX / TEST MODE ONLY (sk_test_… / rk_test_…) ──────────────────
-# The Worker refuses a live key while STRIPE_MODE=test.
+# ── Stripe: SANDBOX / TEST MODE ONLY ─────────────────────────────────────────
+# A RESTRICTED sandbox key (rk_test_…); docs/manga-platform.md §2 lists its
+# permissions. Check it with `node scripts/stripe-check-key.mjs` (never prints
+# it). The Worker refuses a live key while STRIPE_MODE=test.
 STRIPE_SECRET_KEY=
 # The monthly price, and optionally the yearly one (empty = monthly only).
 # Sandbox ids are listed in docs/manga-platform.md §2.
 STRIPE_PRICE_ID=
 STRIPE_PRICE_ID_YEARLY=
-# Uncomment to rehearse the planned production mode (wrangler.jsonc says none):
-# STRIPE_TAX_MODE=managed_payments
+# wrangler.jsonc uses managed_payments (the planned production mode). To try
+# checkout without it: STRIPE_TAX_MODE=none (or stripe_tax).
+# STRIPE_TAX_MODE=none
+# Show the promotion-code field on Checkout (wrangler.jsonc: off).
+# STRIPE_PROMOTION_CODES=on
 # From `stripe listen --forward-to http://127.0.0.1:8787/api/stripe/webhook`
 STRIPE_WEBHOOK_SECRET=
 

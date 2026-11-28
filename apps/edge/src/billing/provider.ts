@@ -34,6 +34,12 @@ export interface CheckoutRequest {
   priceId: string;
   successUrl: string;
   cancelUrl: string;
+  /**
+   * Unix seconds when the first payment is due, when an access grant (gift,
+   * founding member, Substack migration…) already covers the reader until then.
+   * Stripe shows the time before it as a free trial. Null/absent = pay today.
+   */
+  trialEnd?: number | null;
 }
 
 export interface BillingProvider {
@@ -57,8 +63,12 @@ export function buildCheckoutParams(cfg: StripeConfig, req: CheckoutRequest): St
     client_reference_id: req.userId,
     line_items: [{ price: req.priceId, quantity: 1 }],
     metadata: { user_id: req.userId },
-    subscription_data: { metadata: { user_id: req.userId } },
-    allow_promotion_codes: true,
+    subscription_data: {
+      metadata: { user_id: req.userId },
+      ...(req.trialEnd ? { trial_end: req.trialEnd } : {}),
+    },
+    // Off unless a promotion is running, so readers aren't sent hunting for codes.
+    ...(cfg.promotionCodes ? { allow_promotion_codes: true } : {}),
     success_url: req.successUrl,
     cancel_url: req.cancelUrl,
     integration_identifier: CHECKOUT_INTEGRATION_ID,

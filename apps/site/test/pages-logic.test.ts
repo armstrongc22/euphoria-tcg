@@ -118,7 +118,8 @@ describe("settings", () => {
 
   it("premium info never invents a price or benefits", () => {
     expect(premiumInfo({})).toEqual({
-      enabled: false, name: "EUPHORIA Premium", priceLabel: null, yearlyPriceLabel: null, benefits: [],
+      enabled: false, name: "EUPHORIA Premium", priceLabel: null, yearlyPriceLabel: null, yearlySavingsLabel: null,
+      benefits: [],
     });
     expect(
       premiumInfo({
@@ -126,19 +127,27 @@ describe("settings", () => {
         premium_name: "Inner Circle",
         premium_price_label: "$4.99 / month",
         premium_price_label_yearly: " $49.99 / year ",
+        premium_yearly_savings_label: "About two months free",
         premium_benefits: ["A", "", "B"],
       }),
     ).toEqual({
-      enabled: true, name: "Inner Circle", priceLabel: "$4.99 / month", yearlyPriceLabel: "$49.99 / year", benefits: ["A", "B"],
+      enabled: true, name: "Inner Circle", priceLabel: "$4.99 / month", yearlyPriceLabel: "$49.99 / year",
+      yearlySavingsLabel: "About two months free", benefits: ["A", "B"],
     });
   });
 
   it("offers the plans the Worker sells, labelled from the settings", () => {
-    const info = premiumInfo({ premium_price_label: "$4.99 / month", premium_price_label_yearly: "$49.99 / year" });
+    const info = premiumInfo({
+      premium_price_label: "$4.99 / month",
+      premium_price_label_yearly: "$49.99 / year",
+      premium_yearly_savings_label: "About two months free",
+    });
     expect(planChoices(info, ["monthly", "yearly"])).toEqual([
-      { plan: "monthly", name: "Monthly", priceLabel: "$4.99 / month" },
-      { plan: "yearly", name: "Yearly", priceLabel: "$49.99 / year" },
+      { plan: "monthly", name: "Monthly", priceLabel: "$4.99 / month", note: null },
+      { plan: "yearly", name: "Annual", priceLabel: "$49.99 / year", note: "About two months free" },
     ]);
+    // The savings note is the admin's to set (or clear), never computed here.
+    expect(planChoices(premiumInfo({ premium_price_label_yearly: "$49.99 / year" }), ["monthly", "yearly"])[1]?.note).toBeNull();
     // A yearly label alone doesn't put yearly on sale: the Worker decides.
     expect(planChoices(info, ["monthly"]).map((c) => c.plan)).toEqual(["monthly"]);
     // An older Worker that doesn't list plans sells monthly only.
@@ -221,6 +230,9 @@ describe("legal copy", () => {
     expect(text).toContain("[confirm at launch]");
     expect(text).toMatch(/renews automatically every month/);
     expect(text).not.toContain("Switching plans");
+    expect(text).toContain("US dollars before tax");
+    expect(text).toContain("Premium without a subscription");
+    expect(text).toContain("your first payment is taken when that access ends");
     const noPrice = JSON.stringify(legalDocument("subscription", { premiumName: "EUPHORIA Premium", priceLabel: null }));
     expect(noPrice).not.toContain("currently");
   });
@@ -232,7 +244,8 @@ describe("legal copy", () => {
       }),
     );
     expect(text).toContain("currently $4.99 / month or $49.99 / year");
-    expect(text).toContain("a monthly or yearly subscription");
+    expect(text).toContain("a monthly or annual subscription");
+    expect(text).toContain("Both plans unlock exactly the same chapters");
     expect(text).toContain("every month or every year");
     expect(text).toContain("Switching plans");
     expect(text).not.toMatch(/renews automatically every month,/);

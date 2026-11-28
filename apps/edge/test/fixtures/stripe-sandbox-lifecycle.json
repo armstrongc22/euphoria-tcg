@@ -1,0 +1,4712 @@
+[
+ {
+  "id": "evt_3UgnMN2212bxuTMO1iQoNs5n",
+  "type": "charge.succeeded",
+  "created": 1795878981,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": false,
+  "data": {
+   "object": {
+    "id": "ch_3UgnMN2212bxuTMO1tLoKPnd",
+    "object": "charge",
+    "amount": 499,
+    "amount_captured": 499,
+    "amount_refunded": 0,
+    "balance_transaction": "txn_3UgnMN2212bxuTMO1TUaBx4M",
+    "billing_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeA+location_US@example.com",
+     "name": "Sandbox Reader"
+    },
+    "captured": true,
+    "created": 1795878980,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "description": "Subscription creation",
+    "disputed": false,
+    "livemode": false,
+    "metadata": {},
+    "paid": true,
+    "payment_intent": "pi_3UgnMN2212bxuTMO1EMzAepu",
+    "payment_method": "pm_1UgnMK2212bxuTMO9zwPSkxF",
+    "payment_method_details": {
+     "card": {
+      "amount_authorized": 499,
+      "authorization_code": "110290",
+      "brand": "visa",
+      "country": "US",
+      "electronic_commerce_indicator": "07",
+      "exp_month": 12,
+      "exp_year": 2034,
+      "extended_authorization": {
+       "status": "disabled"
+      },
+      "funding": "credit",
+      "incremental_authorization": {
+       "status": "unavailable"
+      },
+      "last4": "4242",
+      "multicapture": {
+       "status": "unavailable"
+      },
+      "network": "visa",
+      "overcapture": {
+       "maximum_amount_capturable": 499,
+       "status": "unavailable"
+      },
+      "regulated_status": "unregulated"
+     },
+     "type": "card"
+    },
+    "refunded": false,
+    "status": "succeeded"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnMU2212bxuTMOdStHRAxX",
+  "type": "invoice.finalized",
+  "created": 1795878984,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnMM2212bxuTMO5pgeF1MM",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_create",
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeA+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795878947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0002",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "11111111-1111-4111-8111-11111111aaaa"
+      },
+      "subscription": "sub_1UgnMQ2212bxuTMOC1BMX39L"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795878947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795878947,
+     "paid_at": 1795878947
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1795878947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnMU2212bxuTMOa3P7sEGX",
+  "type": "invoice.paid",
+  "created": 1795878984,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnMM2212bxuTMO5pgeF1MM",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_create",
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeA+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795878947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0002",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "11111111-1111-4111-8111-11111111aaaa"
+      },
+      "subscription": "sub_1UgnMQ2212bxuTMOC1BMX39L"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795878947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795878947,
+     "paid_at": 1795878947
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1795878947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnMU2212bxuTMOXl8l6GOW",
+  "type": "customer.subscription.created",
+  "created": 1795878985,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnMQ2212bxuTMOC1BMX39L",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795878947,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795878950
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "default_payment_method": "pm_1UgnMK2212bxuTMO9zwPSkxF",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDooc7DH7PwuU",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1798470947,
+       "current_period_start": 1795878947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnMQ2212bxuTMOC1BMX39L",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnMM2212bxuTMO5pgeF1MM",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "11111111-1111-4111-8111-11111111aaaa"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795878947,
+    "status": "active",
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnMU2212bxuTMOwduHA7Qo",
+  "type": "checkout.session.completed",
+  "created": 1795878985,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "cs_test_b0DuhUCGWQZpVIZq9ummJt4xa8UvScgehEgdUau3bNrCPjfQHAsxOA4FyN",
+    "object": "checkout.session",
+    "adaptive_pricing": {
+     "enabled": true
+    },
+    "allow_promotion_codes": true,
+    "amount_subtotal": 499,
+    "amount_total": 499,
+    "branding_settings": {
+     "background_color": "#ffffff",
+     "border_style": "rounded",
+     "button_color": "#0074d4",
+     "display_name": "Euphoria Universe sandbox",
+     "font_family": "default"
+    },
+    "client_reference_id": "11111111-1111-4111-8111-11111111aaaa",
+    "collected_information": {},
+    "created": 1795878951,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "customer_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeA+location_US@example.com",
+     "name": "Sandbox Reader",
+     "tax_exempt": "none",
+     "tax_ids": []
+    },
+    "discounts": [],
+    "expires_at": 1795965350,
+    "integration_identifier": "euphoria_premium_hosted_cuhuexdl",
+    "invoice": "in_1UgnMM2212bxuTMO5pgeF1MM",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "11111111-1111-4111-8111-11111111aaaa"
+    },
+    "mode": "subscription",
+    "payment_method_collection": "always",
+    "payment_method_types": [
+     "card",
+     "cashapp"
+    ],
+    "payment_status": "paid",
+    "phone_number_collection": {
+     "enabled": false
+    },
+    "saved_payment_method_options": {
+     "allow_redisplay_filters": [
+      "always"
+     ],
+     "payment_method_remove": "disabled"
+    },
+    "status": "complete",
+    "subscription": "sub_1UgnMQ2212bxuTMOC1BMX39L",
+    "tax_id_collection": {
+     "enabled": true,
+     "required": "never"
+    },
+    "total_details": {
+     "amount_discount": 0,
+     "amount_shipping": 0,
+     "amount_tax": 0
+    },
+    "ui_mode": "hosted_page"
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnMz2212bxuTMO0pRwmjhj",
+  "type": "charge.succeeded",
+  "created": 1795879018,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": false,
+  "data": {
+   "object": {
+    "id": "ch_3UgnMz2212bxuTMO0Gn5tqvf",
+    "object": "charge",
+    "amount": 499,
+    "amount_captured": 499,
+    "amount_refunded": 0,
+    "balance_transaction": "txn_3UgnMz2212bxuTMO0DirmlCY",
+    "billing_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeB+location_US@example.com",
+     "name": "Sandbox Reader"
+    },
+    "captured": true,
+    "created": 1795879018,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "description": "Subscription creation",
+    "disputed": false,
+    "livemode": false,
+    "metadata": {},
+    "paid": true,
+    "payment_intent": "pi_3UgnMz2212bxuTMO0gduTbAO",
+    "payment_method": "pm_1UgnMw2212bxuTMOzZ1KqBmq",
+    "payment_method_details": {
+     "card": {
+      "amount_authorized": 499,
+      "authorization_code": "828445",
+      "brand": "visa",
+      "country": "US",
+      "electronic_commerce_indicator": "07",
+      "exp_month": 12,
+      "exp_year": 2034,
+      "extended_authorization": {
+       "status": "disabled"
+      },
+      "funding": "credit",
+      "incremental_authorization": {
+       "status": "unavailable"
+      },
+      "last4": "4242",
+      "multicapture": {
+       "status": "unavailable"
+      },
+      "network": "visa",
+      "overcapture": {
+       "maximum_amount_capturable": 499,
+       "status": "unavailable"
+      },
+      "regulated_status": "unregulated"
+     },
+     "type": "card"
+    },
+    "refunded": false,
+    "status": "succeeded"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnN32212bxuTMOwUASTGZf",
+  "type": "invoice.finalized",
+  "created": 1795879020,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnMx2212bxuTMOr6gAEcmh",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_create",
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeB+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795878947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0003",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "22222222-2222-4222-8222-22222222bbbb"
+      },
+      "subscription": "sub_1UgnN12212bxuTMOog3KKGmz"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795878947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795878947,
+     "paid_at": 1795878947
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1795878947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnN32212bxuTMON96ebBpd",
+  "type": "invoice.paid",
+  "created": 1795879020,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnMx2212bxuTMOr6gAEcmh",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_create",
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeB+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795878947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0003",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "22222222-2222-4222-8222-22222222bbbb"
+      },
+      "subscription": "sub_1UgnN12212bxuTMOog3KKGmz"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795878947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795878947,
+     "paid_at": 1795878947
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1795878947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnN32212bxuTMOHUKxRyjk",
+  "type": "customer.subscription.created",
+  "created": 1795879020,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnN12212bxuTMOog3KKGmz",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795878947,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795878990
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "default_payment_method": "pm_1UgnMw2212bxuTMOzZ1KqBmq",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDohBtNRy0kXn",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1798470947,
+       "current_period_start": 1795878947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnN12212bxuTMOog3KKGmz",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnMx2212bxuTMOr6gAEcmh",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "22222222-2222-4222-8222-22222222bbbb"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795878947,
+    "status": "active",
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnN32212bxuTMOr83jTaVp",
+  "type": "checkout.session.completed",
+  "created": 1795879021,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "cs_test_b0PZsdjDzcjTES9d6H8wQ95xsIWJ0u57fDNX4DReThuFMcolzeNTVPX7uW",
+    "object": "checkout.session",
+    "adaptive_pricing": {
+     "enabled": true
+    },
+    "allow_promotion_codes": true,
+    "amount_subtotal": 499,
+    "amount_total": 499,
+    "branding_settings": {
+     "background_color": "#ffffff",
+     "border_style": "rounded",
+     "button_color": "#0074d4",
+     "display_name": "Euphoria Universe sandbox",
+     "font_family": "default"
+    },
+    "client_reference_id": "22222222-2222-4222-8222-22222222bbbb",
+    "collected_information": {},
+    "created": 1795878991,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "customer_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeB+location_US@example.com",
+     "name": "Sandbox Reader",
+     "tax_exempt": "none",
+     "tax_ids": []
+    },
+    "discounts": [],
+    "expires_at": 1795965390,
+    "integration_identifier": "euphoria_premium_hosted_cuhuexdl",
+    "invoice": "in_1UgnMx2212bxuTMOr6gAEcmh",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "22222222-2222-4222-8222-22222222bbbb"
+    },
+    "mode": "subscription",
+    "payment_method_collection": "always",
+    "payment_method_types": [
+     "card",
+     "cashapp"
+    ],
+    "payment_status": "paid",
+    "phone_number_collection": {
+     "enabled": false
+    },
+    "saved_payment_method_options": {
+     "allow_redisplay_filters": [
+      "always"
+     ],
+     "payment_method_remove": "disabled"
+    },
+    "status": "complete",
+    "subscription": "sub_1UgnN12212bxuTMOog3KKGmz",
+    "tax_id_collection": {
+     "enabled": true,
+     "required": "never"
+    },
+    "total_details": {
+     "amount_discount": 0,
+     "amount_shipping": 0,
+     "amount_tax": 0
+    },
+    "ui_mode": "hosted_page"
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnNL2212bxuTMO0bfhhTaQ",
+  "type": "charge.succeeded",
+  "created": 1795879041,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": false,
+  "data": {
+   "object": {
+    "id": "ch_3UgnNL2212bxuTMO0ZEQXhFG",
+    "object": "charge",
+    "amount": 4500,
+    "amount_captured": 4500,
+    "amount_refunded": 0,
+    "balance_transaction": "txn_3UgnNL2212bxuTMO0P5JRGvD",
+    "billing_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeA+location_US@example.com",
+     "name": "Sandbox Reader"
+    },
+    "captured": true,
+    "created": 1795879041,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "description": "Subscription update",
+    "disputed": false,
+    "livemode": false,
+    "metadata": {},
+    "paid": true,
+    "payment_intent": "pi_3UgnNL2212bxuTMO0X0aUjRQ",
+    "payment_method": "pm_1UgnMK2212bxuTMO9zwPSkxF",
+    "payment_method_details": {
+     "card": {
+      "amount_authorized": 4500,
+      "authorization_code": "761779",
+      "brand": "visa",
+      "country": "US",
+      "electronic_commerce_indicator": "07",
+      "exp_month": 12,
+      "exp_year": 2034,
+      "extended_authorization": {
+       "status": "disabled"
+      },
+      "funding": "credit",
+      "incremental_authorization": {
+       "status": "unavailable"
+      },
+      "last4": "4242",
+      "multicapture": {
+       "status": "unavailable"
+      },
+      "network": "visa",
+      "overcapture": {
+       "maximum_amount_capturable": 4500,
+       "status": "unavailable"
+      },
+      "regulated_status": "unregulated"
+     },
+     "type": "card"
+    },
+    "refunded": false,
+    "status": "succeeded"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnNP2212bxuTMO54EXIw1d",
+  "type": "invoice.finalized",
+  "created": 1795879043,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnNK2212bxuTMOoBh0UR6z",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 4500,
+    "amount_overpaid": 0,
+    "amount_paid": 4500,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 1,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_update",
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeA+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795878947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0004",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "11111111-1111-4111-8111-11111111aaaa"
+      },
+      "subscription": "sub_1UgnMQ2212bxuTMOC1BMX39L"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795878947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795878947,
+     "paid_at": 1795878947
+    },
+    "subtotal": 4500,
+    "subtotal_excluding_tax": 4500,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 4500,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 4500,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1795878947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnNP2212bxuTMOV82n5Cri",
+  "type": "invoice.paid",
+  "created": 1795879043,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnNK2212bxuTMOoBh0UR6z",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 4500,
+    "amount_overpaid": 0,
+    "amount_paid": 4500,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 1,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_update",
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeA+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795878947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0004",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "11111111-1111-4111-8111-11111111aaaa"
+      },
+      "subscription": "sub_1UgnMQ2212bxuTMOC1BMX39L"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795878947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795878947,
+     "paid_at": 1795878947
+    },
+    "subtotal": 4500,
+    "subtotal_excluding_tax": 4500,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 4500,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 4500,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1795878947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnNP2212bxuTMOkx0UVHUH",
+  "type": "customer.subscription.updated",
+  "created": 1795879043,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnMQ2212bxuTMOC1BMX39L",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795878947,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795878950
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "default_payment_method": "pm_1UgnMK2212bxuTMO9zwPSkxF",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDooc7DH7PwuU",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1827414947,
+       "current_period_start": 1795878947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjy2212bxuTMOZPtCDZJU",
+        "object": "plan",
+        "active": true,
+        "amount": 4999,
+        "amount_decimal": "4999",
+        "billing_scheme": "per_unit",
+        "created": 1795876598,
+        "currency": "usd",
+        "interval": "year",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Yearly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjy2212bxuTMOZPtCDZJU",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876598,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_yearly",
+        "metadata": {},
+        "nickname": "Yearly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "year",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 4999,
+        "unit_amount_decimal": "4999"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnMQ2212bxuTMOC1BMX39L",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnNK2212bxuTMOoBh0UR6z",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "11111111-1111-4111-8111-11111111aaaa"
+    },
+    "plan": {
+     "id": "price_1Ugmjy2212bxuTMOZPtCDZJU",
+     "object": "plan",
+     "active": true,
+     "amount": 4999,
+     "amount_decimal": "4999",
+     "billing_scheme": "per_unit",
+     "created": 1795876598,
+     "currency": "usd",
+     "interval": "year",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Yearly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795878947,
+    "status": "active",
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   },
+   "previous_attributes": {
+    "items": {
+     "data": [
+      {
+       "id": "si_ViDooc7DH7PwuU",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1798470947,
+       "current_period_start": 1795878947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnMQ2212bxuTMOC1BMX39L",
+       "tax_rates": []
+      }
+     ]
+    },
+    "latest_invoice": "in_1UgnMM2212bxuTMO5pgeF1MM",
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "amount": 499,
+     "amount_decimal": "499",
+     "created": 1795876597,
+     "interval": "month",
+     "nickname": "Monthly"
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnNL2212bxuTMO0e4cK3xT",
+  "type": "refund.created",
+  "created": 1795879067,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "re_3UgnNL2212bxuTMO0S9MPCR0",
+    "object": "refund",
+    "amount": 4500,
+    "balance_transaction": "txn_3UgnNL2212bxuTMO0CEEcbDc",
+    "charge": "ch_3UgnNL2212bxuTMO0ZEQXhFG",
+    "created": 1795879066,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "destination_details": {
+     "card": {
+      "reference_status": "pending",
+      "reference_type": "acquirer_reference_number",
+      "type": "refund"
+     },
+     "type": "card"
+    },
+    "metadata": {},
+    "payment_intent": "pi_3UgnNL2212bxuTMO0X0aUjRQ",
+    "payment_method": "pm_1UgnMK2212bxuTMO9zwPSkxF",
+    "reason": "requested_by_customer",
+    "status": "succeeded"
+   },
+   "previous_attributes": {}
+  }
+ },
+ {
+  "id": "evt_3UgnNL2212bxuTMO0IlYjNKJ",
+  "type": "charge.refunded",
+  "created": 1795879067,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": false,
+  "data": {
+   "object": {
+    "id": "ch_3UgnNL2212bxuTMO0ZEQXhFG",
+    "object": "charge",
+    "amount": 4500,
+    "amount_captured": 4500,
+    "amount_refunded": 4500,
+    "balance_transaction": "txn_3UgnNL2212bxuTMO0P5JRGvD",
+    "billing_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeA+location_US@example.com",
+     "name": "Sandbox Reader"
+    },
+    "captured": true,
+    "created": 1795879041,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "description": "Subscription update",
+    "disputed": false,
+    "livemode": false,
+    "metadata": {},
+    "paid": true,
+    "payment_intent": "pi_3UgnNL2212bxuTMO0X0aUjRQ",
+    "payment_method": "pm_1UgnMK2212bxuTMO9zwPSkxF",
+    "payment_method_details": {
+     "card": {
+      "amount_authorized": 4500,
+      "authorization_code": "761779",
+      "brand": "visa",
+      "country": "US",
+      "electronic_commerce_indicator": "07",
+      "exp_month": 12,
+      "exp_year": 2034,
+      "extended_authorization": {
+       "status": "disabled"
+      },
+      "funding": "credit",
+      "incremental_authorization": {
+       "status": "unavailable"
+      },
+      "last4": "4242",
+      "multicapture": {
+       "status": "unavailable"
+      },
+      "network": "visa",
+      "overcapture": {
+       "maximum_amount_capturable": 4500,
+       "status": "unavailable"
+      },
+      "regulated_status": "unregulated"
+     },
+     "type": "card"
+    },
+    "refunded": true,
+    "status": "succeeded"
+   },
+   "previous_attributes": {
+    "amount_refunded": 0,
+    "refunded": false
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnNL2212bxuTMO0qEtrrmA",
+  "type": "refund.updated",
+  "created": 1795879069,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "re_3UgnNL2212bxuTMO0S9MPCR0",
+    "object": "refund",
+    "amount": 4500,
+    "balance_transaction": "txn_3UgnNL2212bxuTMO0CEEcbDc",
+    "charge": "ch_3UgnNL2212bxuTMO0ZEQXhFG",
+    "created": 1795879066,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "destination_details": {
+     "card": {
+      "reference": "8446428296870210",
+      "reference_status": "available",
+      "reference_type": "acquirer_reference_number",
+      "type": "refund"
+     },
+     "type": "card"
+    },
+    "metadata": {},
+    "payment_intent": "pi_3UgnNL2212bxuTMO0X0aUjRQ",
+    "payment_method": "pm_1UgnMK2212bxuTMO9zwPSkxF",
+    "reason": "requested_by_customer",
+    "status": "succeeded"
+   },
+   "previous_attributes": {
+    "destination_details": {
+     "card": {
+      "reference_status": "pending"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnNL2212bxuTMO0essofp7",
+  "type": "charge.refund.updated",
+  "created": 1795879070,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "re_3UgnNL2212bxuTMO0S9MPCR0",
+    "object": "refund",
+    "amount": 4500,
+    "balance_transaction": "txn_3UgnNL2212bxuTMO0CEEcbDc",
+    "charge": "ch_3UgnNL2212bxuTMO0ZEQXhFG",
+    "created": 1795879066,
+    "currency": "usd",
+    "customer": "cus_ViDn2OsAZVvRmp",
+    "destination_details": {
+     "card": {
+      "reference": "8446428296870210",
+      "reference_status": "available",
+      "reference_type": "acquirer_reference_number",
+      "type": "refund"
+     },
+     "type": "card"
+    },
+    "metadata": {},
+    "payment_intent": "pi_3UgnNL2212bxuTMO0X0aUjRQ",
+    "payment_method": "pm_1UgnMK2212bxuTMO9zwPSkxF",
+    "reason": "requested_by_customer",
+    "status": "succeeded"
+   },
+   "previous_attributes": {
+    "destination_details": {
+     "card": {
+      "reference_status": "pending"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnOI2212bxuTMO1ejPLKeD",
+  "type": "charge.succeeded",
+  "created": 1795879099,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": false,
+  "data": {
+   "object": {
+    "id": "ch_3UgnOI2212bxuTMO1xYVglKD",
+    "object": "charge",
+    "amount": 499,
+    "amount_captured": 499,
+    "amount_refunded": 0,
+    "balance_transaction": "txn_3UgnOI2212bxuTMO1bKwKrUV",
+    "billing_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeC+location_US@example.com",
+     "name": "Sandbox Reader"
+    },
+    "captured": true,
+    "created": 1795879098,
+    "currency": "usd",
+    "customer": "cus_ViDpfZAlPwYab5",
+    "description": "Subscription creation",
+    "disputed": false,
+    "livemode": false,
+    "metadata": {},
+    "paid": true,
+    "payment_intent": "pi_3UgnOI2212bxuTMO1BlK0Q16",
+    "payment_method": "pm_1UgnOF2212bxuTMO4GwiU4rz",
+    "payment_method_details": {
+     "card": {
+      "amount_authorized": 499,
+      "authorization_code": "930356",
+      "brand": "visa",
+      "country": "US",
+      "electronic_commerce_indicator": "07",
+      "exp_month": 12,
+      "exp_year": 2034,
+      "extended_authorization": {
+       "status": "disabled"
+      },
+      "funding": "credit",
+      "incremental_authorization": {
+       "status": "unavailable"
+      },
+      "last4": "4242",
+      "multicapture": {
+       "status": "unavailable"
+      },
+      "network": "visa",
+      "overcapture": {
+       "maximum_amount_capturable": 499,
+       "status": "unavailable"
+      },
+      "regulated_status": "unregulated"
+     },
+     "type": "card"
+    },
+    "refunded": false,
+    "status": "succeeded"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnOL2212bxuTMO5Y2bZ5jp",
+  "type": "invoice.finalized",
+  "created": 1795879100,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnOH2212bxuTMOOjuWrOui",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_create",
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDpfZAlPwYab5",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeC+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795878947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0005",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "33333333-3333-4333-8333-33333333cccc"
+      },
+      "subscription": "sub_1UgnOJ2212bxuTMOKYaImM3B"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795878947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795878947,
+     "paid_at": 1795878947
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1795878947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnOL2212bxuTMOsvecYKCl",
+  "type": "invoice.paid",
+  "created": 1795879100,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnOH2212bxuTMOOjuWrOui",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_create",
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDpfZAlPwYab5",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeC+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795878947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0005",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "33333333-3333-4333-8333-33333333cccc"
+      },
+      "subscription": "sub_1UgnOJ2212bxuTMOKYaImM3B"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795878947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795878947,
+     "paid_at": 1795878947
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1795878947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnOM2212bxuTMOo1TAVyxO",
+  "type": "customer.subscription.created",
+  "created": 1795879101,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnOJ2212bxuTMOKYaImM3B",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795878947,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795879070
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDpfZAlPwYab5",
+    "default_payment_method": "pm_1UgnOF2212bxuTMO4GwiU4rz",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDpjTqayESbfb",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1798470947,
+       "current_period_start": 1795878947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnOJ2212bxuTMOKYaImM3B",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnOH2212bxuTMOOjuWrOui",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "33333333-3333-4333-8333-33333333cccc"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795878947,
+    "status": "active",
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnOL2212bxuTMOATlvUaon",
+  "type": "checkout.session.completed",
+  "created": 1795879101,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "cs_test_b0bGZotYwP26GPoJPX0PI3ZmjxJaH9dv5iie1lM1Oy0w2xZx2FPDCxRB4R",
+    "object": "checkout.session",
+    "adaptive_pricing": {
+     "enabled": true
+    },
+    "allow_promotion_codes": true,
+    "amount_subtotal": 499,
+    "amount_total": 499,
+    "branding_settings": {
+     "background_color": "#ffffff",
+     "border_style": "rounded",
+     "button_color": "#0074d4",
+     "display_name": "Euphoria Universe sandbox",
+     "font_family": "default"
+    },
+    "client_reference_id": "33333333-3333-4333-8333-33333333cccc",
+    "collected_information": {},
+    "created": 1795879071,
+    "currency": "usd",
+    "customer": "cus_ViDpfZAlPwYab5",
+    "customer_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeC+location_US@example.com",
+     "name": "Sandbox Reader",
+     "tax_exempt": "none",
+     "tax_ids": []
+    },
+    "discounts": [],
+    "expires_at": 1795965470,
+    "integration_identifier": "euphoria_premium_hosted_cuhuexdl",
+    "invoice": "in_1UgnOH2212bxuTMOOjuWrOui",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "33333333-3333-4333-8333-33333333cccc"
+    },
+    "mode": "subscription",
+    "payment_method_collection": "always",
+    "payment_method_types": [
+     "card",
+     "cashapp"
+    ],
+    "payment_status": "paid",
+    "phone_number_collection": {
+     "enabled": false
+    },
+    "saved_payment_method_options": {
+     "allow_redisplay_filters": [
+      "always"
+     ],
+     "payment_method_remove": "disabled"
+    },
+    "status": "complete",
+    "subscription": "sub_1UgnOJ2212bxuTMOKYaImM3B",
+    "tax_id_collection": {
+     "enabled": true,
+     "required": "never"
+    },
+    "total_details": {
+     "amount_discount": 0,
+     "amount_shipping": 0,
+     "amount_tax": 0
+    },
+    "ui_mode": "hosted_page"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnOd2212bxuTMO1l1z82PK",
+  "type": "customer.subscription.updated",
+  "created": 1795879119,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnOJ2212bxuTMOKYaImM3B",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795878947,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795879070
+    },
+    "billing_schedules": [],
+    "cancel_at": 1798470947,
+    "cancel_at_period_end": true,
+    "canceled_at": 1795878947,
+    "cancellation_details": {
+     "reason": "cancellation_requested"
+    },
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDpfZAlPwYab5",
+    "default_payment_method": "pm_1UgnOF2212bxuTMO4GwiU4rz",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDpjTqayESbfb",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1798470947,
+       "current_period_start": 1795878947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnOJ2212bxuTMOKYaImM3B",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnOH2212bxuTMOOjuWrOui",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "33333333-3333-4333-8333-33333333cccc"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795878947,
+    "status": "active",
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   },
+   "previous_attributes": {
+    "cancel_at_period_end": false,
+    "cancellation_details": {}
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnOm2212bxuTMOtOJsSize",
+  "type": "customer.subscription.updated",
+  "created": 1795879127,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnN12212bxuTMOog3KKGmz",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795878947,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795878990
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "default_payment_method": "pm_1UgnMw2212bxuTMOzZ1KqBmq",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDohBtNRy0kXn",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1801149347,
+       "current_period_start": 1798470947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnN12212bxuTMOog3KKGmz",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnOk2212bxuTMO5yj7JeJw",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "22222222-2222-4222-8222-22222222bbbb"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795878947,
+    "status": "active",
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   },
+   "previous_attributes": {
+    "items": {
+     "data": [
+      {
+       "id": "si_ViDohBtNRy0kXn",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1798470947,
+       "current_period_start": 1795878947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnN12212bxuTMOog3KKGmz",
+       "tax_rates": []
+      }
+     ]
+    },
+    "latest_invoice": "in_1UgnMx2212bxuTMOr6gAEcmh"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnOo2212bxuTMO7RvepEF4",
+  "type": "customer.subscription.deleted",
+  "created": 1795879129,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnOJ2212bxuTMOKYaImM3B",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795878947,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795879070
+    },
+    "billing_schedules": [],
+    "cancel_at": 1798470947,
+    "cancel_at_period_end": true,
+    "canceled_at": 1795878947,
+    "cancellation_details": {
+     "reason": "cancellation_requested"
+    },
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDpfZAlPwYab5",
+    "default_payment_method": "pm_1UgnOF2212bxuTMO4GwiU4rz",
+    "default_tax_rates": [],
+    "discounts": [],
+    "ended_at": 1798470947,
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDpjTqayESbfb",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1798470947,
+       "current_period_start": 1795878947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnOJ2212bxuTMOKYaImM3B",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnOH2212bxuTMOOjuWrOui",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "33333333-3333-4333-8333-33333333cccc"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795878947,
+    "status": "canceled",
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnOu2212bxuTMO1WGlQCQw",
+  "type": "charge.succeeded",
+  "created": 1795879139,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": false,
+  "data": {
+   "object": {
+    "id": "ch_3UgnOu2212bxuTMO12K5mQfT",
+    "object": "charge",
+    "amount": 499,
+    "amount_captured": 499,
+    "amount_refunded": 0,
+    "balance_transaction": "txn_3UgnOu2212bxuTMO1elJ7LUl",
+    "billing_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeB+location_US@example.com",
+     "name": "Sandbox Reader"
+    },
+    "captured": true,
+    "created": 1795879139,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "description": "Subscription update",
+    "disputed": false,
+    "livemode": false,
+    "metadata": {},
+    "paid": true,
+    "payment_intent": "pi_3UgnOu2212bxuTMO1BrvOKC0",
+    "payment_method": "pm_1UgnMw2212bxuTMOzZ1KqBmq",
+    "payment_method_details": {
+     "card": {
+      "amount_authorized": 499,
+      "authorization_code": "085884",
+      "brand": "visa",
+      "country": "US",
+      "electronic_commerce_indicator": "02",
+      "exp_month": 12,
+      "exp_year": 2034,
+      "extended_authorization": {
+       "status": "disabled"
+      },
+      "funding": "credit",
+      "incremental_authorization": {
+       "status": "unavailable"
+      },
+      "last4": "4242",
+      "multicapture": {
+       "status": "unavailable"
+      },
+      "network": "visa",
+      "overcapture": {
+       "maximum_amount_capturable": 499,
+       "status": "unavailable"
+      },
+      "regulated_status": "unregulated",
+      "stored_credential_usage": "recurring"
+     },
+     "type": "card"
+    },
+    "refunded": false,
+    "status": "succeeded"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnP02212bxuTMOCVMlBn7E",
+  "type": "invoice.finalized",
+  "created": 1795879140,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnOk2212bxuTMO5yj7JeJw",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 0,
+    "amount_remaining": 499,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": false,
+    "auto_advance": true,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1798470947,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeB+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1798474547,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "next_payment_attempt": 1798474547,
+    "number": "H16XB1D3-0006",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "22222222-2222-4222-8222-22222222bbbb"
+      },
+      "subscription": "sub_1UgnN12212bxuTMOog3KKGmz"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1798470947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "open",
+    "status_transitions": {
+     "finalized_at": 1798474547
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1798470947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnP02212bxuTMOXKa13ZcI",
+  "type": "invoice.paid",
+  "created": 1795879140,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnOk2212bxuTMO5yj7JeJw",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 1,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1798470947,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeB+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1798474547,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0006",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "22222222-2222-4222-8222-22222222bbbb"
+      },
+      "subscription": "sub_1UgnN12212bxuTMOog3KKGmz"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1798470947,
+    "period_start": 1795878947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1798474547,
+     "paid_at": 1798474547
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1798470947
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnPQ2212bxuTMOcjtXLSgT",
+  "type": "customer.subscription.updated",
+  "created": 1795879167,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnN12212bxuTMOog3KKGmz",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795878947,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795878990
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "default_payment_method": "pm_1UgnMw2212bxuTMOzZ1KqBmq",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDohBtNRy0kXn",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1803827747,
+       "current_period_start": 1801149347,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnN12212bxuTMOog3KKGmz",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnPO2212bxuTMOfqIWjX4e",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "22222222-2222-4222-8222-22222222bbbb"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795878947,
+    "status": "active",
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   },
+   "previous_attributes": {
+    "items": {
+     "data": [
+      {
+       "id": "si_ViDohBtNRy0kXn",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1801149347,
+       "current_period_start": 1798470947,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnN12212bxuTMOog3KKGmz",
+       "tax_rates": []
+      }
+     ]
+    },
+    "latest_invoice": "in_1UgnOk2212bxuTMO5yj7JeJw"
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnPX2212bxuTMO01Fg5MfP",
+  "type": "charge.succeeded",
+  "created": 1795879179,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": false,
+  "data": {
+   "object": {
+    "id": "ch_3UgnPX2212bxuTMO0Qbs8FyG",
+    "object": "charge",
+    "amount": 499,
+    "amount_captured": 499,
+    "amount_refunded": 0,
+    "balance_transaction": "txn_3UgnPX2212bxuTMO04PE7JXO",
+    "billing_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeB+location_US@example.com",
+     "name": "Sandbox Reader"
+    },
+    "captured": true,
+    "created": 1795879178,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "description": "Subscription update",
+    "disputed": false,
+    "livemode": false,
+    "metadata": {},
+    "paid": true,
+    "payment_intent": "pi_3UgnPX2212bxuTMO0WN4jTVu",
+    "payment_method": "pm_1UgnMw2212bxuTMOzZ1KqBmq",
+    "payment_method_details": {
+     "card": {
+      "amount_authorized": 499,
+      "authorization_code": "919627",
+      "brand": "visa",
+      "country": "US",
+      "electronic_commerce_indicator": "02",
+      "exp_month": 12,
+      "exp_year": 2034,
+      "extended_authorization": {
+       "status": "disabled"
+      },
+      "funding": "credit",
+      "incremental_authorization": {
+       "status": "unavailable"
+      },
+      "last4": "4242",
+      "multicapture": {
+       "status": "unavailable"
+      },
+      "network": "visa",
+      "overcapture": {
+       "maximum_amount_capturable": 499,
+       "status": "unavailable"
+      },
+      "regulated_status": "unregulated",
+      "stored_credential_usage": "recurring"
+     },
+     "type": "card"
+    },
+    "refunded": false,
+    "status": "succeeded"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnPe2212bxuTMO9pn21p4O",
+  "type": "invoice.finalized",
+  "created": 1795879180,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnPO2212bxuTMOfqIWjX4e",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 0,
+    "amount_remaining": 499,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": false,
+    "auto_advance": true,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1801149347,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeB+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1801152947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "next_payment_attempt": 1801152947,
+    "number": "H16XB1D3-0007",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "22222222-2222-4222-8222-22222222bbbb"
+      },
+      "subscription": "sub_1UgnN12212bxuTMOog3KKGmz"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1801149347,
+    "period_start": 1798470947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "open",
+    "status_transitions": {
+     "finalized_at": 1801152947
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1801149347
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnPe2212bxuTMOnyGiLc4g",
+  "type": "invoice.paid",
+  "created": 1795879180,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnPO2212bxuTMOfqIWjX4e",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 1,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1801149347,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeB+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1801152947,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0007",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "22222222-2222-4222-8222-22222222bbbb"
+      },
+      "subscription": "sub_1UgnN12212bxuTMOog3KKGmz"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1801149347,
+    "period_start": 1798470947,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1801152947,
+     "paid_at": 1801152947
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1801149347
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnQG2212bxuTMOjYToRQwF",
+  "type": "customer.subscription.updated",
+  "created": 1795879220,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnN12212bxuTMOog3KKGmz",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795878947,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795878990
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795878947,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "default_payment_method": "pm_1UgnMw2212bxuTMOzZ1KqBmq",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDohBtNRy0kXn",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1806246947,
+       "current_period_start": 1803827747,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnN12212bxuTMOog3KKGmz",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnQE2212bxuTMOZwbN5ilv",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": true
+    },
+    "metadata": {
+     "user_id": "22222222-2222-4222-8222-22222222bbbb"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795878947,
+    "status": "active",
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   },
+   "previous_attributes": {
+    "items": {
+     "data": [
+      {
+       "id": "si_ViDohBtNRy0kXn",
+       "object": "subscription_item",
+       "created": 1795878947,
+       "current_period_end": 1803827747,
+       "current_period_start": 1801149347,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnN12212bxuTMOog3KKGmz",
+       "tax_rates": []
+      }
+     ]
+    },
+    "latest_invoice": "in_1UgnPO2212bxuTMOfqIWjX4e"
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnQO2212bxuTMO14Imtu6m",
+  "type": "charge.succeeded",
+  "created": 1795879232,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": false,
+  "data": {
+   "object": {
+    "id": "ch_3UgnQO2212bxuTMO1DYC3Eqw",
+    "object": "charge",
+    "amount": 499,
+    "amount_captured": 499,
+    "amount_refunded": 0,
+    "balance_transaction": "txn_3UgnQO2212bxuTMO1SMUfjA3",
+    "billing_details": {
+     "address": {
+      "city": "Testville",
+      "country": "US",
+      "line1": "1 Test Street",
+      "postal_code": "10001",
+      "state": "NY"
+     },
+     "email": "euphoria-sandbox-lifeB+location_US@example.com",
+     "name": "Sandbox Reader"
+    },
+    "captured": true,
+    "created": 1795879231,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "description": "Subscription update",
+    "disputed": false,
+    "livemode": false,
+    "metadata": {},
+    "paid": true,
+    "payment_intent": "pi_3UgnQO2212bxuTMO1KYPb9dk",
+    "payment_method": "pm_1UgnMw2212bxuTMOzZ1KqBmq",
+    "payment_method_details": {
+     "card": {
+      "amount_authorized": 499,
+      "authorization_code": "222321",
+      "brand": "visa",
+      "country": "US",
+      "electronic_commerce_indicator": "02",
+      "exp_month": 12,
+      "exp_year": 2034,
+      "extended_authorization": {
+       "status": "disabled"
+      },
+      "funding": "credit",
+      "incremental_authorization": {
+       "status": "unavailable"
+      },
+      "last4": "4242",
+      "multicapture": {
+       "status": "unavailable"
+      },
+      "network": "visa",
+      "overcapture": {
+       "maximum_amount_capturable": 499,
+       "status": "unavailable"
+      },
+      "regulated_status": "unregulated",
+      "stored_credential_usage": "recurring"
+     },
+     "type": "card"
+    },
+    "refunded": false,
+    "status": "succeeded"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnQU2212bxuTMOuey9TncI",
+  "type": "invoice.finalized",
+  "created": 1795879233,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnQE2212bxuTMOZwbN5ilv",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 0,
+    "amount_remaining": 499,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": false,
+    "auto_advance": true,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1803827747,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeB+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1803831347,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "next_payment_attempt": 1803831347,
+    "number": "H16XB1D3-0008",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "22222222-2222-4222-8222-22222222bbbb"
+      },
+      "subscription": "sub_1UgnN12212bxuTMOog3KKGmz"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1803827747,
+    "period_start": 1801149347,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "open",
+    "status_transitions": {
+     "finalized_at": 1803831347
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1803827747
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnQV2212bxuTMOp4lsFy6X",
+  "type": "invoice.paid",
+  "created": 1795879233,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnQE2212bxuTMOZwbN5ilv",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Link",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 1,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1803827747,
+    "currency": "usd",
+    "customer": "cus_ViDoEMV821rWRy",
+    "customer_address": {
+     "city": "Testville",
+     "country": "US",
+     "line1": "1 Test Street",
+     "postal_code": "10001",
+     "state": "NY"
+    },
+    "customer_email": "euphoria-sandbox-lifeB+location_US@example.com",
+    "customer_name": "Sandbox Reader",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1803831347,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "H16XB1D3-0008",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "22222222-2222-4222-8222-22222222bbbb"
+      },
+      "subscription": "sub_1UgnN12212bxuTMOog3KKGmz"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1803827747,
+    "period_start": 1801149347,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "rendering": {},
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1803831347,
+     "paid_at": 1803831347
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnLs2212bxuTMO39tj7vlL",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [
+     {
+      "amount": 0,
+      "tax_behavior": "exclusive",
+      "tax_rate_details": {
+       "tax_rate": "txr_1UgnHt2212bxuTMOmdvA76MZ"
+      },
+      "taxability_reason": "product_exempt",
+      "taxable_amount": 0,
+      "type": "tax_rate_details"
+     }
+    ],
+    "webhooks_delivered_at": 1803827747
+   }
+  }
+ },
+ {
+  "id": "evt_3UgnR12212bxuTMO1dck9LnM",
+  "type": "charge.succeeded",
+  "created": 1795879268,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": false,
+  "data": {
+   "object": {
+    "id": "ch_3UgnR12212bxuTMO1OfDbdmy",
+    "object": "charge",
+    "amount": 499,
+    "amount_captured": 499,
+    "amount_refunded": 0,
+    "balance_transaction": "txn_3UgnR12212bxuTMO1hxa7YEZ",
+    "billing_details": {
+     "address": {}
+    },
+    "captured": true,
+    "created": 1795879267,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "description": "Subscription creation",
+    "disputed": false,
+    "livemode": false,
+    "metadata": {},
+    "paid": true,
+    "payment_intent": "pi_3UgnR12212bxuTMO1Lv4YTMi",
+    "payment_method": "pm_1UgnQz2212bxuTMO2D1W8FYk",
+    "payment_method_details": {
+     "card": {
+      "amount_authorized": 499,
+      "authorization_code": "469534",
+      "brand": "visa",
+      "country": "US",
+      "electronic_commerce_indicator": "07",
+      "exp_month": 11,
+      "exp_year": 2027,
+      "extended_authorization": {
+       "status": "disabled"
+      },
+      "funding": "credit",
+      "incremental_authorization": {
+       "status": "unavailable"
+      },
+      "last4": "4242",
+      "multicapture": {
+       "status": "unavailable"
+      },
+      "network": "visa",
+      "overcapture": {
+       "maximum_amount_capturable": 499,
+       "status": "unavailable"
+      },
+      "regulated_status": "unregulated"
+     },
+     "type": "card"
+    },
+    "refunded": false,
+    "status": "succeeded"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnR22212bxuTMOpVSUIi5F",
+  "type": "invoice.finalized",
+  "created": 1795879268,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnR02212bxuTMOKptY96lX",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Euphoria Universe sandbox",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 1,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_create",
+    "collection_method": "charge_automatically",
+    "created": 1795879262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "customer_email": "euphoria-sandbox-lifeD+location_US@example.com",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795879262,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "RNVOOFTO-0001",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "44444444-4444-4444-8444-44444444dddd"
+      },
+      "subscription": "sub_1UgnR02212bxuTMOox0rtRkl"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795879262,
+    "period_start": 1795879262,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795879262,
+     "paid_at": 1795879262
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [],
+    "webhooks_delivered_at": 1795879262
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnR22212bxuTMO4sRqsA73",
+  "type": "invoice.paid",
+  "created": 1795879268,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnR02212bxuTMOKptY96lX",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Euphoria Universe sandbox",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 499,
+    "amount_remaining": 0,
+    "amount_shipping": 0,
+    "attempt_count": 1,
+    "attempted": true,
+    "auto_advance": false,
+    "billing_reason": "subscription_create",
+    "collection_method": "charge_automatically",
+    "created": 1795879262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "customer_email": "euphoria-sandbox-lifeD+location_US@example.com",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1795879262,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "RNVOOFTO-0001",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "44444444-4444-4444-8444-44444444dddd"
+      },
+      "subscription": "sub_1UgnR02212bxuTMOox0rtRkl"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1795879262,
+    "period_start": 1795879262,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "starting_balance": 0,
+    "status": "paid",
+    "status_transitions": {
+     "finalized_at": 1795879262,
+     "paid_at": 1795879262
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [],
+    "webhooks_delivered_at": 1795879262
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnR32212bxuTMO9Gfrihvv",
+  "type": "customer.subscription.created",
+  "created": 1795879268,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnR02212bxuTMOox0rtRkl",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795879262,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795879262
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795879262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "default_payment_method": "pm_1UgnQz2212bxuTMO2D1W8FYk",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDsOrbH6b7H45",
+       "object": "subscription_item",
+       "created": 1795879262,
+       "current_period_end": 1798471262,
+       "current_period_start": 1795879262,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnR02212bxuTMOox0rtRkl",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnR02212bxuTMOKptY96lX",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": false
+    },
+    "metadata": {
+     "user_id": "44444444-4444-4444-8444-44444444dddd"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795879262,
+    "status": "active",
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnR62212bxuTMOxgRZBVhM",
+  "type": "customer.subscription.updated",
+  "created": 1795879272,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnR02212bxuTMOox0rtRkl",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795879262,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795879262
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795879262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "default_payment_method": "pm_1UgnR32212bxuTMOa8rTaBWF",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDsOrbH6b7H45",
+       "object": "subscription_item",
+       "created": 1795879262,
+       "current_period_end": 1798471262,
+       "current_period_start": 1795879262,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnR02212bxuTMOox0rtRkl",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnR02212bxuTMOKptY96lX",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": false
+    },
+    "metadata": {
+     "user_id": "44444444-4444-4444-8444-44444444dddd"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795879262,
+    "status": "active",
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   },
+   "previous_attributes": {
+    "default_payment_method": "pm_1UgnQz2212bxuTMO2D1W8FYk"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnRB2212bxuTMOgdVctHNo",
+  "type": "customer.subscription.updated",
+  "created": 1795879277,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnR02212bxuTMOox0rtRkl",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795879262,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795879262
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795879262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "default_payment_method": "pm_1UgnR32212bxuTMOa8rTaBWF",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDsOrbH6b7H45",
+       "object": "subscription_item",
+       "created": 1795879262,
+       "current_period_end": 1801149662,
+       "current_period_start": 1798471262,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnR02212bxuTMOox0rtRkl",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnRA2212bxuTMONZKqjIw2",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": false
+    },
+    "metadata": {
+     "user_id": "44444444-4444-4444-8444-44444444dddd"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795879262,
+    "status": "active",
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   },
+   "previous_attributes": {
+    "items": {
+     "data": [
+      {
+       "id": "si_ViDsOrbH6b7H45",
+       "object": "subscription_item",
+       "created": 1795879262,
+       "current_period_end": 1798471262,
+       "current_period_start": 1795879262,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnR02212bxuTMOox0rtRkl",
+       "tax_rates": []
+      }
+     ]
+    },
+    "latest_invoice": "in_1UgnR02212bxuTMOKptY96lX"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnRH2212bxuTMOxDdMnVSA",
+  "type": "invoice.finalized",
+  "created": 1795879283,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnRA2212bxuTMONZKqjIw2",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Euphoria Universe sandbox",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 0,
+    "amount_remaining": 499,
+    "amount_shipping": 0,
+    "attempt_count": 0,
+    "attempted": false,
+    "auto_advance": true,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1798471262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "customer_email": "euphoria-sandbox-lifeD+location_US@example.com",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1798474862,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "next_payment_attempt": 1798474862,
+    "number": "RNVOOFTO-0002",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "44444444-4444-4444-8444-44444444dddd"
+      },
+      "subscription": "sub_1UgnR02212bxuTMOox0rtRkl"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1798471262,
+    "period_start": 1795879262,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "starting_balance": 0,
+    "status": "open",
+    "status_transitions": {
+     "finalized_at": 1798474862
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [],
+    "webhooks_delivered_at": 1798471262
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnRI2212bxuTMOiinfBJYS",
+  "type": "customer.subscription.updated",
+  "created": 1795879283,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnR02212bxuTMOox0rtRkl",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795879262,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795879262
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "cancellation_details": {},
+    "collection_method": "charge_automatically",
+    "created": 1795879262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "default_payment_method": "pm_1UgnR32212bxuTMOa8rTaBWF",
+    "default_tax_rates": [],
+    "discounts": [],
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDsOrbH6b7H45",
+       "object": "subscription_item",
+       "created": 1795879262,
+       "current_period_end": 1801149662,
+       "current_period_start": 1798471262,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnR02212bxuTMOox0rtRkl",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnRA2212bxuTMONZKqjIw2",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": false
+    },
+    "metadata": {
+     "user_id": "44444444-4444-4444-8444-44444444dddd"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795879262,
+    "status": "past_due",
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   },
+   "previous_attributes": {
+    "status": "active"
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnRK2212bxuTMOFdcOFkTv",
+  "type": "invoice.payment_failed",
+  "created": 1795879283,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnRA2212bxuTMONZKqjIw2",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Euphoria Universe sandbox",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 0,
+    "amount_remaining": 499,
+    "amount_shipping": 0,
+    "attempt_count": 1,
+    "attempted": true,
+    "auto_advance": true,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1798471262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "customer_email": "euphoria-sandbox-lifeD+location_US@example.com",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1798474862,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "next_payment_attempt": 1798639954,
+    "number": "RNVOOFTO-0002",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "44444444-4444-4444-8444-44444444dddd"
+      },
+      "subscription": "sub_1UgnR02212bxuTMOox0rtRkl"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1798471262,
+    "period_start": 1795879262,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "starting_balance": 0,
+    "status": "open",
+    "status_transitions": {
+     "finalized_at": 1798474862
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [],
+    "webhooks_delivered_at": 1798471262
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnRZ2212bxuTMOADLarztg",
+  "type": "invoice.payment_failed",
+  "created": 1795879298,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnRA2212bxuTMONZKqjIw2",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Euphoria Universe sandbox",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 0,
+    "amount_remaining": 499,
+    "amount_shipping": 0,
+    "attempt_count": 2,
+    "attempted": true,
+    "auto_advance": true,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1798471262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "customer_email": "euphoria-sandbox-lifeD+location_US@example.com",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1798474862,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "next_payment_attempt": 1798799561,
+    "number": "RNVOOFTO-0002",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "44444444-4444-4444-8444-44444444dddd"
+      },
+      "subscription": "sub_1UgnR02212bxuTMOox0rtRkl"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1798471262,
+    "period_start": 1795879262,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "starting_balance": 0,
+    "status": "open",
+    "status_transitions": {
+     "finalized_at": 1798474862
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [],
+    "webhooks_delivered_at": 1798471262
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnRn2212bxuTMOpfS3dMux",
+  "type": "invoice.payment_failed",
+  "created": 1795879309,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "in_1UgnRA2212bxuTMONZKqjIw2",
+    "object": "invoice",
+    "account_country": "US",
+    "account_name": "Euphoria Universe sandbox",
+    "amount_due": 499,
+    "amount_overpaid": 0,
+    "amount_paid": 0,
+    "amount_remaining": 499,
+    "amount_shipping": 0,
+    "attempt_count": 3,
+    "attempted": true,
+    "auto_advance": true,
+    "billing_reason": "subscription_cycle",
+    "collection_method": "charge_automatically",
+    "created": 1798471262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "customer_email": "euphoria-sandbox-lifeD+location_US@example.com",
+    "customer_tax_exempt": "none",
+    "customer_tax_ids": [],
+    "default_tax_rates": [],
+    "discounts": [],
+    "effective_at": 1798474862,
+    "ending_balance": 0,
+    "livemode": false,
+    "metadata": {},
+    "number": "RNVOOFTO-0002",
+    "parent": {
+     "subscription_details": {
+      "metadata": {
+       "user_id": "44444444-4444-4444-8444-44444444dddd"
+      },
+      "subscription": "sub_1UgnR02212bxuTMOox0rtRkl"
+     },
+     "type": "subscription_details"
+    },
+    "period_end": 1798471262,
+    "period_start": 1795879262,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "starting_balance": 0,
+    "status": "open",
+    "status_transitions": {
+     "finalized_at": 1798474862
+    },
+    "subtotal": 499,
+    "subtotal_excluding_tax": 499,
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "total": 499,
+    "total_discount_amounts": [],
+    "total_excluding_tax": 499,
+    "total_pretax_credit_amounts": [],
+    "total_taxes": [],
+    "webhooks_delivered_at": 1798471262
+   }
+  }
+ },
+ {
+  "id": "evt_1UgnRm2212bxuTMO5GfohyAY",
+  "type": "customer.subscription.deleted",
+  "created": 1795879313,
+  "livemode": false,
+  "api_version": "2026-11-18.endive",
+  "delivered": true,
+  "data": {
+   "object": {
+    "id": "sub_1UgnR02212bxuTMOox0rtRkl",
+    "object": "subscription",
+    "billing_cycle_anchor": 1795879262,
+    "billing_mode": {
+     "flexible": {
+      "proration_discounts": "included"
+     },
+     "type": "flexible",
+     "updated_at": 1795879262
+    },
+    "billing_schedules": [],
+    "cancel_at_period_end": false,
+    "canceled_at": 1798799561,
+    "cancellation_details": {
+     "reason": "payment_failed"
+    },
+    "collection_method": "charge_automatically",
+    "created": 1795879262,
+    "currency": "usd",
+    "customer": "cus_ViDsj0lYksYfz5",
+    "default_payment_method": "pm_1UgnR32212bxuTMOa8rTaBWF",
+    "default_tax_rates": [],
+    "discounts": [],
+    "ended_at": 1798799561,
+    "invoice_settings": {},
+    "items": {
+     "object": "list",
+     "data": [
+      {
+       "id": "si_ViDsOrbH6b7H45",
+       "object": "subscription_item",
+       "created": 1795879262,
+       "current_period_end": 1801149662,
+       "current_period_start": 1798471262,
+       "discounts": [],
+       "metadata": {},
+       "plan": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "plan",
+        "active": true,
+        "amount": 499,
+        "amount_decimal": "499",
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "interval": "month",
+        "interval_count": 1,
+        "livemode": false,
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "usage_type": "licensed"
+       },
+       "price": {
+        "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+        "object": "price",
+        "active": true,
+        "billing_scheme": "per_unit",
+        "created": 1795876597,
+        "currency": "usd",
+        "livemode": false,
+        "lookup_key": "euphoria_premium_monthly",
+        "metadata": {},
+        "nickname": "Monthly",
+        "product": "prod_ViDAJu7uGdTBwq",
+        "recurring": {
+         "interval": "month",
+         "interval_count": 1,
+         "usage_type": "licensed"
+        },
+        "tax_behavior": "unspecified",
+        "type": "recurring",
+        "unit_amount": 499,
+        "unit_amount_decimal": "499"
+       },
+       "quantity": 1,
+       "subscription": "sub_1UgnR02212bxuTMOox0rtRkl",
+       "tax_rates": []
+      }
+     ],
+     "has_more": false,
+     "total_count": 1
+    },
+    "latest_invoice": "in_1UgnRA2212bxuTMONZKqjIw2",
+    "livemode": false,
+    "managed_payments": {
+     "enabled": false
+    },
+    "metadata": {
+     "user_id": "44444444-4444-4444-8444-44444444dddd"
+    },
+    "plan": {
+     "id": "price_1Ugmjx2212bxuTMObD7HuFnJ",
+     "object": "plan",
+     "active": true,
+     "amount": 499,
+     "amount_decimal": "499",
+     "billing_scheme": "per_unit",
+     "created": 1795876597,
+     "currency": "usd",
+     "interval": "month",
+     "interval_count": 1,
+     "livemode": false,
+     "metadata": {},
+     "nickname": "Monthly",
+     "product": "prod_ViDAJu7uGdTBwq",
+     "usage_type": "licensed"
+    },
+    "quantity": 1,
+    "start_date": 1795879262,
+    "status": "canceled",
+    "test_clock": "clock_1UgnQw2212bxuTMOvPVNdOvl",
+    "trial_settings": {
+     "end_behavior": {
+      "billing_cycle_anchor": "now",
+      "missing_payment_method": "create_invoice"
+     }
+    }
+   }
+  }
+ }
+]

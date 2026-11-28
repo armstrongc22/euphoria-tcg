@@ -374,6 +374,40 @@
   color: var(--c-gold);
 }
 
+.pf-plan__note,
+.pf-premium__save {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--c-ink);
+}
+
+.pf-plan__note {
+  color: var(--c-ink-dim);
+}
+
+.pf-premium__save {
+  display: inline-block;
+  margin-left: 0.6rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--c-gold);
+  border-radius: 999px;
+  vertical-align: middle;
+}
+
+.pf-plans__same {
+  flex-basis: 100%;
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--c-ink-dim);
+}
+
+.pf-premium__later {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
 .pf-premium__state {
   display: grid;
   gap: 0.6rem;

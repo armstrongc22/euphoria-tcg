@@ -7,6 +7,7 @@ import {
   RESET_CONFIRMATION,
   authErrorFromHash,
   checkoutErrorMessage,
+  deferredSubscription,
   invoiceStatusLabel,
   isAlreadyRegisteredError,
   isObfuscatedExistingUser,
@@ -188,6 +189,23 @@ describe("subscriptionView", () => {
     expect(v.canSubscribe).toBe(false);
   });
 
+  it("names each kind of grant and offers a follow-on subscription only for dated ones", () => {
+    const dated = subscriptionView(
+      premium({ active: true, source: "grant", grant: { kind: "substack_migration", endsAt: "2027-03-01T00:00:00Z" } }),
+      fmt,
+    );
+    expect(dated.title).toBe("Carried over from Substack");
+    expect(dated.detail).toMatch(/until 2027-03-01.*first payment is taken when this access ends/);
+    expect(dated.canSubscribe).toBe(true);
+
+    const founder = subscriptionView(
+      premium({ active: true, source: "grant", grant: { kind: "founding_member", endsAt: null } }),
+      fmt,
+    );
+    expect(founder.title).toBe("Founding member");
+    expect(founder.canSubscribe).toBe(false);
+  });
+
   it("incomplete checkouts can be retried", () => {
     const v = subscriptionView(premium({ subscription: sub({ status: "incomplete" }) }), fmt);
     expect(v.kind).toBe("incomplete");
@@ -246,6 +264,8 @@ describe("misc helpers", () => {
     expect(checkoutErrorMessage("email_not_verified", "x")).toMatch(/verify your email/i);
     expect(checkoutErrorMessage("already_subscribed", "x")).toMatch(/already have an active subscription/);
     expect(checkoutErrorMessage("premium_disabled", "x")).toMatch(/aren't open yet/);
+    expect(checkoutErrorMessage("already_premium", "x")).toMatch(/already have Premium/);
+    expect(checkoutErrorMessage("checkout_unavailable", "x")).toMatch(/haven't been charged/);
     expect(checkoutErrorMessage("whatever", "fallback")).toBe("fallback");
   });
 
@@ -279,5 +299,31 @@ describe("misc helpers", () => {
     expect(invoiceStatusLabel("paid")).toBe("Paid");
     expect(invoiceStatusLabel("open")).toBe("Due");
     expect(invoiceStatusLabel(null)).toBe("");
+  });
+});
+
+describe("deferredSubscription (subscribe now, pay when a grant ends)", () => {
+  const now = Date.parse("2026-12-01T12:00:00Z");
+  const granted = (endsAt: string | null, over: Partial<Me["premium"]> = {}) =>
+    me({ premium: premium({ active: true, source: "grant", grant: { kind: "gift", endsAt }, ...over }) });
+
+  it("defers the first payment to the end of a dated grant", () => {
+    expect(deferredSubscription(granted("2027-03-01T00:00:00Z"), true, now)).toEqual({ startsAt: "2027-03-01T00:00:00Z" });
+  });
+
+  it("charges today inside Stripe's 48-hour minimum", () => {
+    expect(deferredSubscription(granted("2026-12-02T12:00:00Z"), true, now)).toEqual({ startsAt: null });
+  });
+
+  it("offers nothing for open-ended grants, live subscriptions, unverified readers or closed checkout", () => {
+    expect(deferredSubscription(granted(null), true, now)).toBeNull();
+    expect(deferredSubscription(granted("2027-03-01T00:00:00Z", { subscription: sub() }), true, now)).toBeNull();
+    expect(deferredSubscription({ ...granted("2027-03-01T00:00:00Z"), emailVerified: false }, true, now)).toBeNull();
+    expect(deferredSubscription(granted("2027-03-01T00:00:00Z"), false, now)).toBeNull();
+    const closed = { ...granted("2027-03-01T00:00:00Z"), billing: { checkoutEnabled: false, livemode: false, hasCustomer: false } };
+    expect(deferredSubscription(closed, true, now)).toBeNull();
+    // A canceled old subscription doesn't block a new one.
+    expect(deferredSubscription(granted("2027-03-01T00:00:00Z", { subscription: sub({ status: "canceled" }) }), true, now))
+      .toEqual({ startsAt: "2027-03-01T00:00:00Z" });
   });
 });

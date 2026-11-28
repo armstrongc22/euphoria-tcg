@@ -183,6 +183,15 @@ begin
     set email_verified_at = excluded.email_verified_at,
         verified_email = excluded.verified_email;
 
+  -- Grants waiting for this address (gifts, founding members, imported
+  -- subscribers) now belong to the reader who proved they own it. Defined in
+  -- section D; plpgsql resolves the table when this runs, not when it's created.
+  update public.access_grants
+     set user_id = t.user_id, claimed_at = now()
+   where user_id is null
+     and email = lower(t.email)
+     and revoked_at is null;
+
   return jsonb_build_object('ok', true, 'user_id', t.user_id, 'email', lower(t.email));
 end;
 $$;
@@ -369,20 +378,37 @@ revoke all on function public.stripe_event_finish(text, text) from public, anon,
 grant execute on function public.stripe_event_finish(text, text) to service_role;
 
 -- ============================================================================
--- D. Complimentary access + the entitlement decision
+-- D. Premium outside Stripe + the entitlement decision
 -- ============================================================================
+-- An access grant unlocks Premium from starts_at until ends_at (NULL = no end):
+-- complimentary access, a gifted subscription, a founding membership, or a
+-- subscriber migrated from Substack (who keeps the time already paid for there).
+-- A grant names a reader (user_id) or, for someone without an account yet, an
+-- email address. An email-only grant unlocks nothing until an account verifies
+-- that address (consume_email_verification claims it), so typing someone's
+-- address at sign-up is never enough to take their grant.
 create table if not exists public.access_grants (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid references auth.users (id) on delete cascade,
+  email text check (email is null or (email = lower(email) and char_length(email) between 3 and 320)),
+  kind text not null default 'complimentary'
+    check (kind in ('complimentary', 'gift', 'founding_member', 'substack_migration')),
   reason text not null check (char_length(reason) between 1 and 200),
+  -- External id (Substack subscriber, gift order…) so imports are idempotent; unique per kind.
+  reference text check (reference is null or char_length(reference) between 1 and 200),
   starts_at timestamptz not null default now(),
   ends_at timestamptz,
   granted_by uuid default auth.uid() references auth.users (id) on delete set null,
+  claimed_at timestamptz,
   revoked_at timestamptz,
   created_at timestamptz not null default now(),
-  constraint access_grants_window check (ends_at is null or ends_at > starts_at)
+  constraint access_grants_window check (ends_at is null or ends_at > starts_at),
+  constraint access_grants_target check (user_id is not null or email is not null)
 );
 create index if not exists access_grants_user_idx on public.access_grants (user_id);
+create index if not exists access_grants_waiting_idx on public.access_grants (email) where user_id is null;
+create unique index if not exists access_grants_reference_key
+  on public.access_grants (kind, reference) where reference is not null;
 alter table public.access_grants enable row level security;
 revoke all on table public.access_grants from anon, authenticated;
 grant select, insert, update on table public.access_grants to authenticated;
@@ -435,6 +461,159 @@ as $$
 $$;
 revoke all on function public.has_premium_access(uuid, boolean, integer) from public, anon, authenticated;
 grant execute on function public.has_premium_access(uuid, boolean, integer) to service_role;
+
+-- What a reader's grants cover right now: the longest-lasting grant in force
+-- (ends_at NULL = no end). The Worker uses it to start a paid subscription only
+-- when free access ends, and to show the reader what they have. service_role only.
+create or replace function public.active_access_grant(p_user uuid)
+returns table (kind text, ends_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select g.kind, g.ends_at
+    from public.access_grants g
+   where g.user_id = p_user
+     and g.revoked_at is null
+     and g.starts_at <= now()
+     and (g.ends_at is null or g.ends_at > now())
+   order by g.ends_at desc nulls first
+   limit 1;
+$$;
+revoke all on function public.active_access_grant(uuid) from public, anon, authenticated;
+grant execute on function public.active_access_grant(uuid) to service_role;
+
+-- The account whose CURRENT email is this address and has verified it, if any.
+-- Internal helper for the admin grant functions (no client grant).
+create or replace function public.verified_user_for_email(p_email text)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.user_id
+    from public.reader_accounts r
+    join auth.users u on u.id = r.user_id
+   where r.email_verified_at is not null
+     and lower(r.verified_email) = lower(trim(p_email))
+     and lower(u.email::text) = lower(trim(p_email))
+   limit 1;
+$$;
+revoke all on function public.verified_user_for_email(text) from public, anon, authenticated;
+
+-- Admin: grant Premium to an email address. If an account has verified that
+-- address the grant is theirs at once; otherwise it waits until one does.
+create or replace function public.admin_grant_access(
+  p_email text,
+  p_kind text,
+  p_reason text,
+  p_ends_at timestamptz default null,
+  p_reference text default null)
+returns public.access_grants
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_user uuid;
+  g public.access_grants;
+begin
+  if not public.is_admin() then
+    raise exception 'not authorized' using errcode = '42501';
+  end if;
+  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    raise exception 'invalid email address' using errcode = '22023';
+  end if;
+  v_user := public.verified_user_for_email(v_email);
+  insert into public.access_grants (user_id, email, kind, reason, reference, ends_at, granted_by, claimed_at)
+  values (v_user, v_email, p_kind, p_reason, nullif(trim(p_reference), ''), p_ends_at, auth.uid(),
+          case when v_user is not null then now() end)
+  returning * into g;
+  return g;
+end;
+$$;
+revoke all on function public.admin_grant_access(text, text, text, timestamptz, text) from public, anon, authenticated;
+grant execute on function public.admin_grant_access(text, text, text, timestamptz, text) to authenticated, service_role;
+
+-- Admin: bulk grants (a Substack export, a list of founding members or gift
+-- recipients). p_rows is a JSON array of {email, ends_at?, reference?}. Each
+-- row's reference defaults to its email, so importing the same list again
+-- updates end dates instead of duplicating (revoked grants stay revoked).
+-- Bad rows are reported, never fatal. At most 5000 rows per call.
+create or replace function public.admin_import_grants(p_kind text, p_reason text, p_rows jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r jsonb;
+  i integer := 0;
+  v_email text;
+  v_ref text;
+  v_ends timestamptz;
+  v_user uuid;
+  v_id uuid;
+  v_created boolean;
+  n_created integer := 0;
+  n_updated integer := 0;
+  n_linked integer := 0;
+  problems jsonb := '[]'::jsonb;
+begin
+  if not public.is_admin() then
+    raise exception 'not authorized' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) > 5000 then
+    raise exception 'rows must be a JSON array of at most 5000 entries' using errcode = '22023';
+  end if;
+  for r in select value from jsonb_array_elements(p_rows) loop
+    i := i + 1;
+    v_email := lower(trim(coalesce(r->>'email', '')));
+    if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+      problems := problems || jsonb_build_object('row', i, 'error', 'invalid email');
+      continue;
+    end if;
+    begin
+      v_ends := nullif(trim(coalesce(r->>'ends_at', '')), '')::timestamptz;
+    exception when others then
+      problems := problems || jsonb_build_object('row', i, 'error', 'invalid end date');
+      continue;
+    end;
+    if v_ends is not null and v_ends <= now() then
+      problems := problems || jsonb_build_object('row', i, 'error', 'end date has passed');
+      continue;
+    end if;
+    v_ref := left(coalesce(nullif(trim(r->>'reference'), ''), v_email), 200);
+    v_user := public.verified_user_for_email(v_email);
+    v_id := null;
+    insert into public.access_grants as g
+      (user_id, email, kind, reason, reference, ends_at, granted_by, claimed_at)
+    values (v_user, v_email, p_kind, p_reason, v_ref, v_ends, auth.uid(),
+            case when v_user is not null then now() end)
+    on conflict (kind, reference) where reference is not null
+    do update set ends_at = excluded.ends_at,
+                  email = excluded.email,
+                  reason = excluded.reason,
+                  user_id = coalesce(g.user_id, excluded.user_id),
+                  claimed_at = coalesce(g.claimed_at, excluded.claimed_at)
+       where g.revoked_at is null
+    returning id, (xmax = 0) into v_id, v_created;
+    if v_id is null then
+      problems := problems || jsonb_build_object('row', i, 'error', 'revoked earlier; not restored');
+      continue;
+    end if;
+    if v_created then n_created := n_created + 1; else n_updated := n_updated + 1; end if;
+    if v_user is not null then n_linked := n_linked + 1; end if;
+  end loop;
+  return jsonb_build_object('created', n_created, 'updated', n_updated,
+                            'linked', n_linked, 'problems', problems);
+end;
+$$;
+revoke all on function public.admin_import_grants(text, text, jsonb) from public, anon, authenticated;
+grant execute on function public.admin_import_grants(text, text, jsonb) to authenticated, service_role;
 
 -- ============================================================================
 -- E. Content: media, series, volumes, arcs, chapters, pages
@@ -896,6 +1075,8 @@ insert into public.site_settings (key, value, is_public, description) values
    'Display-only price label. The charged price is the Stripe Price configured on the Worker.'),
   ('premium_price_label_yearly', '"$49.99 / year"', true,
    'Display-only yearly price label. The charged price is the Worker''s yearly Stripe Price; empty while yearly is not on sale.'),
+  ('premium_yearly_savings_label', '"About two months free"', true,
+   'Display-only note beside the annual plan (12 months at the monthly price vs the annual price). Empty hides it.'),
   ('premium_benefits',
    '["Every subscriber-exclusive chapter, on any device", "New premium chapters as they release", "Exclusive artwork and lore drops", "Directly fund human artists joining the EUPHORIA team"]',
    true, 'Bullet list on the subscription landing page.'),
@@ -964,6 +1145,9 @@ as $$
   select jsonb_build_object('r2_key', a.r2_key, 'content_type', a.content_type)
     from public.media_assets a
    where a.id = p_asset_id
+     -- Page images are never public, even if one is (mistakenly) used as a cover:
+     -- readers only ever reach them through the manifest's signed URLs.
+     and a.kind <> 'page'
      and (
        exists (select 1 from public.manga_chapters c
                 where c.cover_asset_id = a.id
@@ -1038,6 +1222,9 @@ begin
     'pending_cancellations', (select count(*) from public.subscriptions s
                                where s.livemode = p_livemode and s.status in ('active', 'trialing')
                                  and s.cancel_at_period_end),
+    'grants_waiting', (select count(*) from public.access_grants g
+                        where g.user_id is null and g.revoked_at is null
+                          and (g.ends_at is null or g.ends_at > now())),
     'complimentary_active', (select count(distinct g.user_id) from public.access_grants g
                               where g.revoked_at is null and g.starts_at <= now()
                                 and (g.ends_at is null or g.ends_at > now())),

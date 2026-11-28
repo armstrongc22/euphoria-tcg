@@ -14,7 +14,7 @@ describe("configuration keeps test and live apart", () => {
   it("rejects a test key in live mode and vice versa", () => {
     expect(loadConfig({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe).toBeNull();
     expect(loadConfig({ STRIPE_MODE: "test", STRIPE_SECRET_KEY: "sk_live_1", STRIPE_PRICE_ID: "price_1" }).stripe).toBeNull();
-    expect(loadConfig({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_1", STRIPE_PRICE_ID: "price_1" }).stripe?.livemode).toBe(true);
+    expect(loadConfig({ STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_1", STRIPE_PRICE_ID: "price_1", STRIPE_TAX_MODE: "managed_payments" }).stripe?.livemode).toBe(true);
     expect(loadConfig({ STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe?.livemode).toBe(false);
   });
 
@@ -24,6 +24,21 @@ describe("configuration keeps test and live apart", () => {
     expect(loadConfig({ ...env, STRIPE_PRICE_ID_YEARLY: "price_2" }).stripe?.yearlyPriceId).toBe("price_2");
     expect(loadConfig({ ...env, STRIPE_PRICE_ID_YEARLY: "prod_2" }).stripe).toBeNull();
     expect(loadConfig({ ...env, STRIPE_PRICE_ID_YEARLY: "price_1" }).stripe).toBeNull();
+  });
+
+  it("live payments need an explicit tax mode: none is never assumed", () => {
+    const live = { STRIPE_MODE: "live", STRIPE_SECRET_KEY: "rk_live_1", STRIPE_PRICE_ID: "price_1" };
+    expect(loadConfig(live).stripeProblem).toMatch(/STRIPE_TAX_MODE must be set explicitly/);
+    expect(loadConfig({ ...live, STRIPE_TAX_MODE: "managed_payments" }).stripe?.taxMode).toBe("managed_payments");
+    // Test mode keeps its harmless default.
+    expect(loadConfig({ STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" }).stripe?.taxMode).toBe("none");
+  });
+
+  it("promotion codes are off unless switched on, and the switch is validated", () => {
+    const base = { STRIPE_SECRET_KEY: "sk_test_1", STRIPE_PRICE_ID: "price_1" };
+    expect(loadConfig(base).stripe?.promotionCodes).toBe(false);
+    expect(loadConfig({ ...base, STRIPE_PROMOTION_CODES: "on" }).stripe?.promotionCodes).toBe(true);
+    expect(loadConfig({ ...base, STRIPE_PROMOTION_CODES: "yes" }).stripeProblem).toMatch(/STRIPE_PROMOTION_CODES/);
   });
 
   it("is unconfigured (not half-working) when pieces are missing", async () => {
@@ -58,9 +73,22 @@ describe("checkout parameters per tax mode", () => {
   it("managed payments sets the flag and omits parameters Stripe forbids with it", () => {
     const p = buildCheckoutParams({ ...base, taxMode: "managed_payments" }, req);
     expect(p.managed_payments).toEqual({ enabled: true });
-    for (const k of ["automatic_tax", "customer_update", "tax_id_collection", "payment_method_types", "invoice_creation"]) {
+    for (const k of ["automatic_tax", "customer_update", "tax_id_collection", "payment_method_types", "invoice_creation", "adaptive_pricing"]) {
       expect(p).not.toHaveProperty(k);
     }
+  });
+
+  it("offers the promotion-code field only when switched on", () => {
+    expect(buildCheckoutParams(base, req)).not.toHaveProperty("allow_promotion_codes");
+    expect(buildCheckoutParams({ ...base, promotionCodes: true }, req).allow_promotion_codes).toBe(true);
+    expect(buildCheckoutParams({ ...base, promotionCodes: true, taxMode: "managed_payments" }, req).allow_promotion_codes)
+      .toBe(true);
+  });
+
+  it("starts billing later only when asked (trial_end), keeping our metadata", () => {
+    expect(buildCheckoutParams(base, req).subscription_data).toEqual({ metadata: { user_id: USER } });
+    expect(buildCheckoutParams(base, { ...req, trialEnd: 1_900_000_000 }).subscription_data)
+      .toEqual({ metadata: { user_id: USER }, trial_end: 1_900_000_000 });
   });
 
   it("stripe_tax enables automatic tax with address collection", () => {
@@ -104,7 +132,7 @@ describe("POST /api/billing/checkout preconditions", () => {
   it("creates one customer, reuses it, and returns Stripe's hosted URL", async () => {
     verify(h);
     const a = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
-    expect(await a.json()).toEqual({ url: "https://checkout.stripe.test/cs_1" });
+    expect(await a.json()).toEqual({ url: "https://checkout.stripe.test/cs_1", billingStartsAt: null });
     await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
     expect(h.billing.customersCreated).toBe(1);
     expect(h.billing.sessions[0]).toMatchObject({
@@ -139,6 +167,67 @@ describe("POST /api/billing/checkout preconditions", () => {
     const both = harness({ STRIPE_PRICE_ID_YEARLY: "price_456" });
     const me: any = await (await both.call("GET", "/api/me", { token: tok(USER) })).json();
     expect(me.billing.plans).toEqual(["monthly", "yearly"]);
+  });
+
+  describe("readers who already have Premium outside Stripe", () => {
+    const at = (iso: string) => Math.floor(Date.parse(iso) / 1000);
+
+    it("never sells Premium to someone whose grant has no end", async () => {
+      verify(h);
+      h.repo.grants.set(USER, { kind: "founding_member", ends_at: null });
+      const res = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ error: "already_premium" });
+      expect(h.billing.sessions).toHaveLength(0);
+    });
+
+    it("starts billing when a dated grant ends, so migrated or gifted time isn't paid twice", async () => {
+      verify(h); // harness clock: 2026-12-01T12:00:00Z
+      h.repo.grants.set(USER, { kind: "substack_migration", ends_at: "2027-03-01T00:00:00Z" });
+      const res = await h.call("POST", "/api/billing/checkout", { token: tok(USER), body: { plan: "monthly" } });
+      expect(await res.json()).toEqual({ url: "https://checkout.stripe.test/cs_1", billingStartsAt: "2027-03-01T00:00:00.000Z" });
+      expect(h.billing.sessions[0]?.trialEnd).toBe(at("2027-03-01T00:00:00Z"));
+    });
+
+    it("charges today when the grant ends within 48 hours (Stripe's minimum), and refuses beyond two years", async () => {
+      verify(h);
+      h.repo.grants.set(USER, { kind: "gift", ends_at: "2026-12-02T12:00:00Z" });
+      await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+      expect(h.billing.sessions[0]?.trialEnd).toBeNull();
+
+      h.repo.grants.set(USER, { kind: "gift", ends_at: "2029-01-01T00:00:00Z" });
+      const res = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+      expect(res.status).toBe(409);
+      expect(h.billing.sessions).toHaveLength(1);
+    });
+
+    it("/api/me reports the grant alongside any subscription", async () => {
+      h.repo.grants.set(USER, { kind: "gift", ends_at: "2027-03-01T00:00:00Z" });
+      const me: any = await (await h.call("GET", "/api/me", { token: tok(USER) })).json();
+      expect(me.premium.grant).toEqual({ kind: "gift", endsAt: "2027-03-01T00:00:00Z" });
+    });
+  });
+
+  it("when Stripe refuses (e.g. Managed Payments not approved) the reader gets a 503 and nothing is retried another way", async () => {
+    h = harness({ STRIPE_TAX_MODE: "managed_payments" });
+    verify(h);
+    h.billing.checkoutError = Object.assign(new Error("Managed Payments is not enabled on this account."), {
+      type: "StripeInvalidRequestError", code: "managed_payments_not_enabled",
+    });
+    const errors: string[] = [];
+    const original = console.error;
+    console.error = (...a: unknown[]) => { errors.push(a.join(" ")); };
+    try {
+      const res = await h.call("POST", "/api/billing/checkout", { token: tok(USER) });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ error: "checkout_unavailable" });
+    } finally {
+      console.error = original;
+    }
+    expect(h.billing.sessions).toHaveLength(1); // exactly one attempt…
+    expect(h.deps.cfg.stripe?.taxMode).toBe("managed_payments"); // …in the configured mode
+    expect(errors.join("\n")).toMatch(/tax mode managed_payments.*managed_payments_not_enabled/);
+    expect(h.repo.analytics.some((e) => e.event === "checkout_start")).toBe(false);
   });
 
   it("accounts without an email cannot start checkout", async () => {

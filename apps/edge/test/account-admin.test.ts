@@ -10,7 +10,7 @@ describe("GET /api/me", () => {
     const me: any = await (await h.call("GET", "/api/me", { token: tok(USER) })).json();
     expect(me).toMatchObject({
       user: { id: USER }, emailVerified: false, admin: { isAdmin: false },
-      premium: { active: false, subscription: null }, billing: { checkoutEnabled: true, livemode: false, hasCustomer: false, plans: ["monthly"] },
+      premium: { active: false, subscription: null, grant: null }, billing: { checkoutEnabled: true, livemode: false, hasCustomer: false, plans: ["monthly"] },
     });
     const admin: any = await (await h.call("GET", "/api/me", { token: tok(ADMIN, "aal2") })).json();
     expect(admin.admin).toEqual({ isAdmin: true, aal: "aal2" });
