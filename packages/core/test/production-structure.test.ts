@@ -45,7 +45,8 @@ describe("staging reproduces production's TCG schema", { timeout: 60_000 }, () =
   });
 
   it("commits the baseline exactly as the generator writes it from production's structure", () => {
-    expect(BASELINE).toBe(capture.baselineSql(PRODUCTION));
+    // Line endings aside: with core.autocrlf, a Windows checkout writes the file with CRLF.
+    expect(BASELINE.replace(/\r\n/g, "\n")).toBe(capture.baselineSql(PRODUCTION));
   });
 
   it("gives staging (baseline + migrations) production's exact structure, row for row", async () => {
