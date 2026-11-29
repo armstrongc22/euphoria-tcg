@@ -33,6 +33,8 @@ const MIME: Record<string, string> = {
   ".xml": "application/xml",
   ".ico": "image/x-icon",
   ".webmanifest": "application/manifest+json",
+  ".webm": "video/webm",
+  ".mp4": "video/mp4",
 };
 
 function rootPublicAssets(dir: string): Plugin {

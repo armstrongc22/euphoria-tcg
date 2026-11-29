@@ -1,0 +1,328 @@
+/* ============================================================================
+   The Black Water Fountain — the homepage's cinematic stage
+   (apps/site/src/fountain/FountainStage.tsx).
+
+   The footage is a 16:9 frame whose edges are pure black, so the frame is
+   CONTAINED in a black, full-bleed stage: any letterbox simply continues the
+   darkness, and all four orbs (the navigation) are always in view. Portrait
+   screens widen the frame to 150% of the viewport instead, cropping only the
+   empty darkness at the sides. The EUPHORIA title (fountain-title.css) is
+   carved into the frame's empty sky band in both.
+   ========================================================================== */
+
+/* The hero becomes a full-bleed stage directly under the sticky nav: escape
+   .eu-main's column and top padding (same technique as .eu-restricted). */
+.hub-hero.hub-hero--fountain {
+  display: block;
+  /* The base hero centres its items; the stage and copy span the full width. */
+  justify-items: stretch;
+  min-height: 0;
+  padding: 0;
+  width: 100vw;
+  margin: -2.5rem calc(50% - 50vw) 0;
+  background: #000;
+  text-align: center;
+}
+/* 100vw includes a desktop scrollbar; never let the bleed scroll sideways. */
+.eu-shell:has(.hub-hero--fountain) {
+  overflow-x: clip;
+}
+
+.bwf-stage {
+  --bwf-nav: 4.25rem;
+  position: relative;
+  /* Size containment gives the stage no intrinsic width; never let a parent
+     shrink-wrap it to zero. */
+  width: 100%;
+  height: calc(100vh - var(--bwf-nav));
+  height: calc(100svh - var(--bwf-nav));
+  min-height: 22rem;
+  container-type: size;
+  overflow: hidden;
+  background: #000;
+}
+
+.bwf-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100vw, (100vh - var(--bwf-nav)) * 16 / 9);
+  width: min(100cqw, 100cqh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
+}
+
+/* ---- footage layers: still < loop < awakening ----------------------------- */
+.bwf-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+.bwf-layer--hidden {
+  opacity: 0;
+}
+/* Only the awakening fades: the loop/still appear instantly beneath it, so
+   the hand-over never dips through black. */
+.bwf-layer--intro {
+  transition: opacity 0.5s ease;
+}
+
+/* ---- the orbs: one link per orb, over its rendered position --------------- */
+.bwf-orbs {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+.bwf-orb {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  /* The hit area: 1.4x the orb's diameter, never under 44px. */
+  width: max(44px, calc(var(--r) * 280cqw));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  color: var(--eu-ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.bwf-orb__ring {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--orb) 65%, white);
+  box-shadow:
+    0 0 22px 2px color-mix(in srgb, var(--orb) 70%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--orb) 55%, transparent);
+  opacity: 0;
+  transform: scale(0.82);
+  transition:
+    opacity 0.3s ease,
+    transform 0.4s var(--eu-ease-out, ease-out);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.bwf-orb__label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 0.35rem);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: clamp(0.62rem, 0.85cqw, 0.95rem);
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  /* letter-spacing pads the right; balance it so the label stays centred. */
+  padding-left: 0.32em;
+  text-transform: uppercase;
+  color: var(--eu-ink);
+  opacity: 0.62;
+  text-shadow:
+    0 0 14px var(--orb),
+    0 1px 2px #000;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+/* The active orb (FountainStage: hovered, tapped once, or keyboard-focused).
+   Driven by state rather than :hover, so a tap never leaves a sticky hover
+   behind on touch screens. */
+.bwf-orb[data-active="true"] .bwf-orb__ring {
+  opacity: 1;
+  transform: scale(1);
+}
+.bwf-orb[data-active="true"] .bwf-orb__label {
+  opacity: 1;
+}
+.bwf-orb:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--orb) 70%, white);
+  outline-offset: 2px;
+}
+
+/* ---- the active orb's light on the scene ----------------------------------
+   Three soft, blended layers per orb, shown only while it is active. They sit
+   on the footage inside .bwf-frame's blend group (.bwf-light is display:
+   contents, and each layer carries its own opacity, so nothing isolates them
+   from the video):
+     halo   screen: a little of the orb's colour in the air around it
+     spill  soft-light: tints what is already lit (mist, spray, wet stone)
+            from the orb down to the water; the darkness stays dark
+     pool   overlay: deepens the orb's own reflection on the water */
+.bwf-light {
+  display: contents;
+}
+.bwf-light__halo,
+.bwf-light__spill,
+.bwf-light__pool {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.45s ease-in;
+}
+.bwf-light__halo {
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  width: calc(var(--r) * 820cqw);
+  aspect-ratio: 1;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--orb) 34%, transparent),
+    color-mix(in srgb, var(--orb) 10%, transparent) 46%,
+    transparent
+  );
+  mix-blend-mode: screen;
+}
+.bwf-light__spill {
+  left: calc(var(--x) * 100%);
+  /* From a little above the orb to the bottom of the frame. */
+  top: calc((var(--y) + 1) * 50%);
+  width: calc(var(--r) * 1250cqw);
+  height: calc((1.08 - var(--y)) * 100%);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--orb) 70%, transparent),
+    color-mix(in srgb, var(--orb) 30%, transparent) 55%,
+    transparent
+  );
+  mix-blend-mode: soft-light;
+}
+.bwf-light__pool {
+  left: calc(var(--x) * 100%);
+  top: calc(var(--pool-y) * 100%);
+  width: calc(var(--r) * 300cqw);
+  height: 17%;
+  background: radial-gradient(
+    closest-side,
+    var(--orb),
+    color-mix(in srgb, var(--orb) 40%, transparent) 50%,
+    transparent
+  );
+  mix-blend-mode: overlay;
+}
+.bwf-light__halo[data-shown="true"],
+.bwf-light__spill[data-shown="true"],
+.bwf-light__pool[data-shown="true"] {
+  opacity: 1;
+  transition: opacity 0.7s ease-out 0.05s;
+}
+.bwf-light__halo[data-shown="true"] {
+  opacity: 0.6;
+}
+.bwf-light__spill[data-shown="true"] {
+  opacity: 0.75;
+}
+.bwf-light__pool[data-shown="true"] {
+  opacity: 0.7;
+}
+
+/* What a first tap did, for screen readers. */
+.bwf-announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The title and the links arrive with the camera (34 s into the awakening):
+   until then they are invisible AND out of the tab order. */
+.bwf-title,
+.bwf-orbs {
+  transition:
+    opacity 1.4s ease,
+    visibility 0s;
+}
+.bwf-stage[data-arrived="false"] .bwf-title,
+.bwf-stage[data-arrived="false"] .bwf-orbs {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---- controls: Skip intro / Pause --------------------------------------- */
+.bwf-controls {
+  position: absolute;
+  right: clamp(0.75rem, 2vw, 1.5rem);
+  bottom: clamp(0.75rem, 2vw, 1.5rem);
+  z-index: 5;
+}
+.bwf-control {
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(242, 244, 248, 0.7);
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--eu-hairline);
+  border-radius: 999px;
+  padding: 0.5rem 0.95rem 0.5rem 1.15rem;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.bwf-control:hover,
+.bwf-control:focus-visible {
+  color: var(--eu-ink);
+  border-color: rgba(242, 244, 248, 0.5);
+}
+
+/* ---- portrait: widen the frame ---------------------------------------------- */
+@media (max-aspect-ratio: 1/1) {
+  .bwf-stage {
+    height: auto;
+    min-height: 0;
+    container-type: normal;
+    /* The title sits inside the frame's own sky band; give it air below
+       the navigation bar. */
+    padding-top: 2rem;
+  }
+  .bwf-frame {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 150vw;
+    margin-left: -25vw;
+    transform: none;
+  }
+  .bwf-controls {
+    bottom: 0.6rem;
+    right: 0.6rem;
+  }
+  .bwf-control {
+    font-size: 0.6rem;
+    padding: 0.4rem 0.75rem 0.4rem 0.9rem;
+  }
+  /* The outer labels (Manga, Free TCG) sit near the screen edge. */
+  .bwf-orb__label {
+    letter-spacing: 0.2em;
+    padding-left: 0.2em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bwf-layer--intro,
+  .bwf-title,
+  .bwf-orbs,
+  .bwf-orb__ring,
+  .bwf-orb__label {
+    transition: none;
+  }
+  .bwf-orb__ring {
+    transform: none;
+  }
+  /* The light still changes with the active orb, as a short plain fade. */
+  .bwf-light__halo,
+  .bwf-light__spill,
+  .bwf-light__pool {
+    transition-duration: 0.15s !important;
+    transition-delay: 0s !important;
+  }
+}

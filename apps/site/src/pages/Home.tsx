@@ -5,6 +5,7 @@ import { BETA_URL } from "../beta";
 import { InterestForm } from "../signup/InterestForm";
 import { STARTER_MARKERS, factionColor, type MapMarker } from "../map/markers";
 import { usePageTitle } from "../usePageTitle";
+import { FountainStage } from "../fountain/FountainStage";
 
 const BASE = import.meta.env.BASE_URL;
 /**
@@ -83,37 +84,11 @@ export function Home() {
   usePageTitle();
   return (
     <div className="hub">
-      {/* ---- Hero: the dark stage --------------------------------------- */}
-      <section className="hub-hero">
-        <div className="hub-hero__sweep" aria-hidden="true" />
-        <p className="hub-hero__eyebrow">The Euphoria Universe</p>
-        <h1 className="hub-hero__logo">
-          <img
-            src={`${BASE}images/brand/euphoria.webp`}
-            alt="Euphoria"
-            width={1440}
-            height={617}
-            decoding="async"
-            fetchPriority="high"
-          />
-        </h1>
-        <p className="hub-hero__title hub-hero__tagline">
-          A world at war.{" "}
-          <span className="hub-hero__title-accent">A game in your hands.</span>
-        </p>
-        <p className="hub-hero__lede">
-          A trading card game, a manga, and an explorable world — one
-          high-energy universe. The beta is live. The map is open. The story is
-          coming.
-        </p>
-        <div className="hub-hero__ctas">
-          <a href={BETA_URL} className="hub-btn hub-btn--primary">
-            Play the Beta
-          </a>
-          <Link to="/map" className="hub-btn hub-btn--ghost">
-            Explore the World
-          </Link>
-        </div>
+      {/* ---- Hero: the Black Water Fountain ------------------------------
+          The cinematic stage is the whole header: the carved EUPHORIA title
+          in its sky, and the four orbs as the way in. */}
+      <section className="hub-hero hub-hero--fountain" aria-label="The Black Water Fountain">
+        <FountainStage />
       </section>
 
       {/* ---- Beta promo: playable now ------------------------------------ */}

@@ -16,11 +16,15 @@ const render = (node: React.ReactElement): string =>
 describe("Home — the universe hub", () => {
   const html = render(<Home />);
 
-  it("renders the hero with both primary destinations", () => {
-    expect(html).toContain("hub-hero");
-    expect(html).toContain("A world at war.");
+  it("opens on the fountain stage, its carved title the only header", () => {
+    expect(html).toContain("hub-hero hub-hero--fountain");
+    expect(html).toContain('<h1 class="bwf-title');
+    expect((html.match(/<h1[ >]/g) ?? []).length).toBe(1);
+    // The previous hero copy and CTAs are gone (the beta promo keeps its own).
+    expect(html).not.toContain("A world at war.");
+    expect(html).not.toContain("hub-hero__eyebrow");
+    expect(html).not.toContain("Explore the World");
     expect(html).toContain("Play the Beta");
-    expect(html).toContain("Explore the World");
   });
 
   it("renders the beta promo with a LIVE chip and three card cabinets", () => {
@@ -70,11 +74,10 @@ describe("Home — the universe hub", () => {
     }
   });
 
-  it("puts the graffiti logo in the hero (optimized webp, not the 2.4MB png)", () => {
-    expect(html).toContain("hub-hero__logo");
-    expect(html).toContain("images/brand/euphoria.webp");
+  it("carves the EUPHORIA title into the hero (a render, not the 2.4MB logo png)", () => {
+    expect(html).toContain('<h1 class="bwf-title');
+    expect(html).toContain("fountain/title/euphoria-glow-1200.jpg");
     expect(html).not.toContain("images/brand/euphoria.png");
-    expect(html).toContain('alt="Euphoria"');
   });
 
   it("renders the four-nation faction strip with emblems and destinations", () => {

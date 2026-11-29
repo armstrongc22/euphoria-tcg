@@ -1,0 +1,121 @@
+/* ============================================================================
+   The hero title: EUPHORIA, in Cinzel Decorative, cut into the darkness
+   above the Black Water Fountain by rudimentary hands, glowing from within
+   in silver to pearl (apps/site/src/fountain/FountainTitle.tsx, titles.ts).
+
+   The darkness is stone. The renders (Blender, Cycles) are black everywhere
+   their light does not reach, so they are screened onto the footage's sky.
+   Now and then a low light drifts across the stone around the cut, from the
+   left and later from the right; it pauses with the fountain and is off under
+   reduced motion.
+
+   While an orb is active (FountainStage) its destination takes EUPHORIA's
+   place: the word sinks back into the dark and the other is revealed, about
+   half a second in all, the orb's colour arriving last on the cut's walls.
+   ========================================================================== */
+
+.bwf-title {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  /* The render's centre is the letters' cap band; it sits in the frame's
+     empty sky band (its top 24%). */
+  top: 11.5%;
+  width: 45%;
+  margin: 0;
+  line-height: 0;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.bwf-title img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* The words share one plate. EUPHORIA sizes the heading; the others lie over
+   it. Each is screened, so a crossfade adds light and never darkens. */
+.bwf-title__word {
+  display: block;
+  mix-blend-mode: screen;
+  opacity: 0;
+  /* Out quickly, so the old word is nearly gone as the new one surfaces. */
+  transition: opacity 0.24s ease-out;
+}
+.bwf-title__word:not(.bwf-title__word--euphoria) {
+  position: absolute;
+  inset: 0;
+}
+.bwf-title__word[data-shown="true"] {
+  opacity: 1;
+  transition: opacity 0.4s ease-out 0.1s;
+}
+/* The orb's colour on the walls and lip of the cut: its edge light (white,
+   alpha) as a mask over the colour, softened towards the pearl of the glow. */
+.bwf-title__edge {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--orb) 72%, #c4c2bc);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.24s ease-out;
+}
+.bwf-title__word[data-shown="true"] .bwf-title__edge {
+  opacity: 0.55;
+  transition: opacity 0.5s ease-out 0.2s;
+}
+.bwf-title__rake {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.bwf-stage[data-arrived="true"] .bwf-title__rake--l {
+  animation: bwf-title-rake 24s ease-in-out 4s infinite;
+}
+.bwf-stage[data-arrived="true"] .bwf-title__rake--r {
+  animation: bwf-title-rake 24s ease-in-out 16s infinite;
+}
+.bwf-stage[data-ambient="paused"] .bwf-title__rake {
+  animation-play-state: paused;
+}
+@keyframes bwf-title-rake {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.4;
+  }
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---- portrait --------------------------------------------------------------- */
+@media (max-aspect-ratio: 1/1) {
+  /* The frame is 150% of the screen there: about 88% of the screen. */
+  .bwf-title {
+    width: 58.5%;
+    top: 12%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bwf-title__rake {
+    display: none;
+  }
+  /* Words still change with the active orb, as a short plain fade. */
+  .bwf-title__word,
+  .bwf-title__word[data-shown="true"],
+  .bwf-title__word .bwf-title__edge,
+  .bwf-title__word[data-shown="true"] .bwf-title__edge {
+    transition-duration: 0.15s;
+    transition-delay: 0s;
+  }
+}
