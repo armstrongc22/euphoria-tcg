@@ -29,13 +29,17 @@ function glowImage(word: TitleWord, alt: string, lazy: boolean) {
  *
  * The heading's accessible name stays "Euphoria": the destination words are
  * decoration, and each orb link already names where it goes.
+ *
+ * `decor` false leaves out the hover words and the raking light (their
+ * wrappers stay, so nothing moves): the stage turns it on once the page has
+ * loaded. A word that is asked for sooner is fetched at once.
  */
-export function FountainTitle({ active }: { active: OrbKey | null }) {
+export function FountainTitle({ active, decor = true }: { active: OrbKey | null; decor?: boolean }) {
   return (
     <h1 className="bwf-title" data-word={active ?? "euphoria"}>
       <span className="bwf-title__word bwf-title__word--euphoria" data-shown={active === null}>
         {glowImage("euphoria", TITLE_TEXT, false)}
-        {(["rake-l", "rake-r"] as const).map((layer) => (
+        {(decor ? (["rake-l", "rake-r"] as const) : []).map((layer) => (
           <img
             key={layer}
             className={`bwf-title__rake bwf-title__rake--${layer.slice(-1)}`}
@@ -59,8 +63,12 @@ export function FountainTitle({ active }: { active: OrbKey | null }) {
             aria-hidden="true"
             style={{ "--orb": orb.color } as CSSProperties}
           >
-            {glowImage(orb.key, "", true)}
-            <span className="bwf-title__edge" style={{ WebkitMaskImage: edge, maskImage: edge }} />
+            {decor || active === orb.key ? (
+              <>
+                {glowImage(orb.key, "", true)}
+                <span className="bwf-title__edge" style={{ WebkitMaskImage: edge, maskImage: edge }} />
+              </>
+            ) : null}
           </span>
         );
       })}
