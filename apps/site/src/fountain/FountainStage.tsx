@@ -93,7 +93,9 @@ function rememberAwakening(): void {
  */
 function readSetup(replay: boolean): Setup {
   if (typeof window === "undefined" || typeof document === "undefined") {
-    return { opening: "still", reason: "no_video", format: null, size: "1080" };
+    // The prerendered page: the small still (phones keep it, so nothing is
+    // fetched twice; large screens swap in the full one once the app starts).
+    return { opening: "still", reason: "no_video", format: null, size: "540" };
   }
   const probe = document.createElement("video");
   const format =
@@ -111,6 +113,35 @@ function readSetup(replay: boolean): Setup {
   // otherwise open on the still (reduced motion, Save-Data), if video can play.
   if (replay && format !== null) return { opening: "awakening", reason: "replay", format, size };
   return { opening: chooseOpening(input), reason: openingReason(input), format, size };
+}
+
+/**
+ * True once the page has loaded and the browser is idle: the header's hover
+ * words and raking light are fetched then, so they never compete with the app
+ * or the cinematic for a slow connection. False in the prerendered HTML.
+ */
+function useAfterLoad(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    let idle = 0;
+    const go = (): void => {
+      if (cancelled) return;
+      const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+      if (typeof w.requestIdleCallback === "function") idle = w.requestIdleCallback(() => !cancelled && setReady(true), { timeout: 2000 });
+      else idle = window.setTimeout(() => !cancelled && setReady(true), 300);
+    };
+    if (document.readyState === "complete") go();
+    else window.addEventListener("load", go, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", go);
+      const w = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (typeof w.cancelIdleCallback === "function") w.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, []);
+  return ready;
 }
 
 /** Keyboard focus (not the focus a mouse click or tap leaves behind). */
@@ -172,6 +203,11 @@ export function FountainStage({ children, replay = false }: { children?: ReactNo
   const loopRef = useRef<HTMLVideoElement>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  // The header's hover words and raking light: after the page has loaded and,
+  // on a first visit, once the awakening has downloaded (it is what the
+  // visitor is waiting for; the orbs arrive only at its end).
+  const loaded = useAfterLoad();
+  const decor = loaded && (!awakening || introSrc !== null || phase === "rest");
 
   const toRest = useCallback(() => {
     introRef.current?.pause();
@@ -367,7 +403,9 @@ export function FountainStage({ children, replay = false }: { children?: ReactNo
           width={1920}
           height={1080}
           decoding="async"
-          fetchPriority={awakening ? "low" : "high"}
+          // Not in the prerendered HTML: it is the same for first visits, whose
+          // awakening starts from darkness and shouldn't wait behind the still.
+          fetchPriority={typeof window === "undefined" ? undefined : awakening ? "low" : "high"}
         />
         {loopSrc !== null ? (
           <video
@@ -427,7 +465,7 @@ export function FountainStage({ children, replay = false }: { children?: ReactNo
           })}
         </div>
 
-        <FountainTitle active={active} />
+        <FountainTitle active={active} decor={decor} />
 
         <nav className="bwf-orbs" id="fountain-orbs" tabIndex={-1} aria-label="The fountain's destinations">
           {FOUNTAIN_ORBS.map((orb) => (

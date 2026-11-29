@@ -125,7 +125,11 @@ describe("FountainStage — rest state", () => {
   it("renders the still, the title and four orb links, already arrived", () => {
     expect(html).toContain('data-phase="rest"');
     expect(html).toContain('data-arrived="true"');
-    expect(html).toContain("fountain/poster-1920.jpg");
+    // The small still, at normal priority: the prerendered page is the same
+    // for a first visit, whose awakening starts from darkness.
+    expect(html).toContain("fountain/poster-960.jpg");
+    expect(html).not.toContain("poster-1920");
+    expect(html).not.toMatch(/fetchPriority="high"|fetchpriority="high"/i);
     expect(html).toContain('<h1 class="bwf-title" data-word="euphoria">');
     expect(html).toContain('alt="Euphoria"');
     for (const [href, label] of [
@@ -138,6 +142,15 @@ describe("FountainStage — rest state", () => {
       expect(html).toContain(`<span class="bwf-orb__label">${label}</span>`);
     }
     expect((html.match(/class="bwf-orb /g) ?? []).length).toBe(4);
+  });
+
+  it("leaves the hover words and the raking light for after the page loads", () => {
+    for (const w of ["manga", "shop", "blog", "tcg"]) {
+      expect(html).toContain(`bwf-title__word bwf-title__word--${w}`);
+      expect(html).not.toContain(`fountain/title/${w}-`);
+    }
+    expect(html).not.toContain("euphoria-rake-");
+    expect(html).toContain("fountain/title/euphoria-glow-1200.jpg");
   });
 
   it("does not start any video without a browser", () => {
