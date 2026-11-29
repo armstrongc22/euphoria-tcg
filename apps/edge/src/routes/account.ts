@@ -58,6 +58,8 @@ export async function me(ctx: RequestContext): Promise<Response> {
             status: current.status,
             currentPeriodEnd: current.current_period_end,
             cancelAtPeriodEnd: current.cancel_at_period_end,
+            // The billing portal cancels by setting cancel_at (the period end), not cancel_at_period_end.
+            cancelAt: current.cancel_at,
             canceledAt: current.canceled_at,
           }
         : null,

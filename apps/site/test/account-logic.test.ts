@@ -159,6 +159,28 @@ describe("subscriptionView", () => {
     expect(ending.canSubscribe).toBe(false);
   });
 
+  it("a billing-portal cancellation (cancel_at set, cancel_at_period_end false) reads as ending, not renewing", () => {
+    // What Stripe sends on API 2026-11-18 when a reader cancels in the portal (found on staging, 2026-11-29).
+    const portal = subscriptionView(
+      premium({ active: true, source: "subscription", subscription: sub({ cancelAt: "2026-12-26T00:00:00Z" }) }),
+      fmt,
+    );
+    expect(portal.kind).toBe("ending");
+    expect(portal.title).toBe("Ends on 2026-12-26");
+    expect(portal.detail).not.toMatch(/Renews/);
+
+    // A scheduled end before the period end shows that earlier date.
+    const early = subscriptionView(
+      premium({ active: true, source: "subscription", subscription: sub({ cancelAt: "2026-12-10T00:00:00Z" }) }),
+      fmt,
+    );
+    expect(early.title).toBe("Ends on 2026-12-10");
+
+    // Older Workers send no cancelAt: unchanged behaviour.
+    const renewing = subscriptionView(premium({ active: true, source: "subscription", subscription: sub() }), fmt);
+    expect(renewing.kind).toBe("active");
+  });
+
   it("past_due asks for a card update and blocks a second subscription", () => {
     const v = subscriptionView(
       premium({ active: true, source: "subscription", subscription: sub({ status: "past_due" }) }),

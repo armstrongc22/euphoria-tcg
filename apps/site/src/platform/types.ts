@@ -131,6 +131,8 @@ export interface Me {
       status: string;
       currentPeriodEnd: string | null;
       cancelAtPeriodEnd: boolean;
+      /** A scheduled end (the billing portal's cancel sets this to the period end). Absent from older Workers. */
+      cancelAt?: string | null;
       canceledAt: string | null;
     } | null;
     /** Premium granted outside Stripe (absent from older Workers). endsAt null = no end. */

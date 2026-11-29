@@ -273,10 +273,12 @@ export function subscriptionView(premium: Me["premium"], fmt: (iso: string | nul
   switch (sub.status) {
     case "active":
     case "trialing":
-      if (sub.cancelAtPeriodEnd) {
+      // Stripe marks a cancellation either way: cancel_at_period_end, or (the billing portal) cancel_at.
+      if (sub.cancelAtPeriodEnd || sub.cancelAt) {
+        const endsOn = fmt(sub.cancelAt ?? sub.currentPeriodEnd);
         return {
           kind: "ending",
-          title: end ? `Ends on ${end}` : "Ending at the end of this period",
+          title: endsOn ? `Ends on ${endsOn}` : "Ending at the end of this period",
           detail: "Your subscription won't renew. You keep access until then; you can resume it in Manage billing.",
           tone: "warn",
           canSubscribe: false,
