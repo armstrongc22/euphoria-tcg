@@ -88,9 +88,10 @@ Rules:
 - **The seed script** uses the same guard and dry-runs unless given `--apply`.
 - **SQL**:
   - `supabase/staging/tcg_baseline.sql` refuses to run on a project that already has TCG tables or accounts.
-  - Three files refuse any project with an account outside the reserved test domains, which means any project with
-    real players: `supabase/staging/access_matrix.sql`, and the two proposals approved for staging only
-    (`supabase/proposed/tcg_tables_read_only_for_service_role.sql`, and `pvp_integrity.sql` once approved).
+  - Four files refuse any project with an account outside the reserved test domains, which means any project with
+    real players: `supabase/staging/access_matrix.sql`, `supabase/staging/default_privileges.sql`, and the two
+    proposals approved for staging only (`supabase/proposed/tcg_tables_read_only_for_service_role.sql` and
+    `pvp_integrity.sql`).
   - The preflight, the schema capture, the access probe and the row counts are read-only transactions.
 - **The CLI**: never `supabase link` this repo to staging. The linked project is easy to confuse with production,
   and pushes to `master` are what apply migrations to production.
@@ -104,18 +105,28 @@ Rules:
 2. **New project** `euphoria-staging` in that org; pick the region nearest you; save the database password in your
    password manager. Note its ref (the subdomain of its URL).
 3. **SQL editor**, in this order:
-   1. paste `supabase/staging/tcg_baseline.sql` → **Run** (the hand-made TCG tables; it refuses anything but an
+   1. paste `supabase/staging/default_privileges.sql` → **Run**. New projects are "secure by default": a new table
+      grants the API roles only TRUNCATE/REFERENCES/TRIGGER and a new function nothing, while production has the
+      classic GRANT ALL defaults that some migrations rely on (the PvP tables, `feedback_reports`,
+      `touch_updated_at()`, three manga server functions, the analytics sequence). Found on staging 2026-11-29, when
+      the schema comparison differed in exactly those grants. If the baseline already ran, run it anyway: it repairs
+      those grants. It refuses once the approved read-only fix is applied, so run it first;
+   2. paste `supabase/staging/tcg_baseline.sql` → **Run** (the hand-made TCG tables; it refuses anything but an
       empty project);
-   2. each file in `supabase/migrations/`, in filename order: PvP, feedback, PvP grants, then the manga platform.
+   3. each file in `supabase/migrations/`, in filename order: PvP, feedback, PvP grants, then the manga platform.
 
    The baseline is **generated from production's schema capture** (2026-11-29) by `scripts/staging/capture.mjs`. A
-   test builds 1 and 2 on Postgres and proves the result identical to production for all nine TCG and site tables:
+   test builds 2 and 3 on Postgres and proves the result identical to production for all nine TCG and site tables:
    columns, constraints, indexes, RLS, policies, triggers, functions, grants and Realtime
    (`production-schema.md`).
 4. **Authentication → Sign In / Providers → Email**: keep **Confirm email OFF** (same as production, ENGINE_LOCK).
-   The site's own verification email does the checking.
+   The site's own verification email does the checking. **On 2026-11-29 staging had it ON** (the project default):
+   sign-up through the site then fails (Supabase's own confirmation mail, rate-limited: 400/429). The browser run
+   created its accounts through the admin API instead and reported the setting. Switch it off.
 5. **Authentication → URL Configuration**: Site URL `http://localhost:5173`. Redirect URLs:
    `http://localhost:5173/account/update-password` and `http://127.0.0.1:5173/account/update-password`.
+   On 2026-11-29 the Site URL was still the default `http://localhost:3000`. The redirect URLs were right, so
+   recovery worked, but set it so that any link falling back to the Site URL lands on the site.
 6. **Authentication → Multi-Factor**: TOTP enabled (the default). Admins **must** use it in every environment.
 7. **Project Settings → API Keys / Data API**: copy the Project URL, the anon (publishable) key and the service_role
    (secret) key. Put them **only** in these git-ignored files, and never paste them into a chat:
@@ -138,7 +149,9 @@ Rules:
      download its CSV:
      - `supabase/verify/access_probe.sql` (reads): no `EXPOSED` rows;
      - `supabase/staging/access_matrix.sql` (writes, always rolled back): no `FAIL` or `CHECK` rows, and the three
-       known PvP `FINDING` rows until `pvp_integrity.sql` is approved and applied.
+       known PvP `FINDING` rows until `pvp_integrity.sql` is applied.
+   - **The PvP integrity fix, staging only** (approved; applied 2026-11-29): run `supabase/proposed/pvp_integrity.sql`.
+     The access matrix then has no `FINDING` rows (0 FINDING, 77 OK on 2026-11-29).
    - **The TCG read-only restriction, staging only** (approved 2026-11-29): run
      `supabase/proposed/tcg_tables_read_only_for_service_role.sql`. Then rerun the access matrix: the `server key`
      rows on TCG tables now read `blocked`, and everything else is unchanged. Rerun the seed too: it must still
@@ -152,10 +165,21 @@ Rules:
 ### Running the stack and the browser tests (what Claude does next)
 
 ```bash
-npm run edge:dev                                                    # Worker :8787, Miniflare R2, cron
+npx wrangler dev -c apps/edge/wrangler.jsonc --test-scheduled --ip 127.0.0.1 --port 8787 \
+  --var PUBLIC_SITE_URL:http://127.0.0.1:5173                       # Worker; its email links go to the dev site
 cd apps/site && npx vite --port 5173 --strictPort --host 127.0.0.1  # site; proxies /api and /media
-stripe listen --forward-to http://127.0.0.1:8787/api/stripe/webhook # prints whsec_…, goes in .dev.vars
+stripe listen --events <production's list, docs/manga-platform.md> \
+  --forward-to http://127.0.0.1:8787/api/stripe/webhook
 ```
+
+- `stripe listen` (CLI 1.55) needs `--events`. Pass production's list, so staging sees exactly what production will.
+  The `whsec_…` secret it prints (`stripe listen --print-secret` prints only that) goes in `apps/edge/.dev.vars` as
+  `STRIPE_WEBHOOK_SECRET`; then restart the Worker.
+- It runs on the CLI's own sandbox login (`stripe login`), **not** on the Worker's restricted key, which can't open a
+  listener session (`stripecli_session_write`) and shouldn't be able to.
+- Check the Worker's key first: `node scripts/stripe-check-key.mjs` (sandbox only; it never prints the key).
+- On Windows, stopping `wrangler dev` can leave its `workerd` child running and still answering on :8787. Before a
+  restart, check that nothing listens there.
 
 Then the owner (once) signs in as `admin.candidate@example.com` (the seed password), makes it admin in the staging
 SQL editor (`insert into public.app_admins (user_id, note) select id, 'staging admin' from auth.users where email =
@@ -168,6 +192,26 @@ real sandbox Checkout:
 - monthly and annual checkout, a declined card, immediate access on return;
 - renewals and plan changes (Stripe test clocks), cancellation, refund, expiry;
 - the billing portal, and duplicate and out-of-order webhook redelivery (`stripe events resend`).
+
+**Results, 2026-11-29** (staging, Stripe sandbox only; the test scripts were kept outside the repo):
+
+| Suite | Result | Notes |
+|---|---|---|
+| Email verification and account ownership | 42/43 | The FAIL is Confirm email ON (step 4). Fixed on the way: the site sent no session when confirming, so every confirmation was refused (401). |
+| Admin: TOTP enrol and challenge, aal1 refused, two test chapters uploaded | 9/9 | |
+| Reader, desktop and phone, checkout off and on | 41/41 | Free, preview and lock, grant, 9 tampered-URL attempts refused, no locked image ever requested, resume. |
+| Checkout: monthly, annual on phone, declined card, gating, duplicate and forged webhooks | 21/21 | |
+| Lifecycle on a test clock: renewal, plan change, portal cancel, refund, expiry, out-of-order | 14/15 | The refund FAILs: the key lacks Charges: Read (below); its two follow-up checks (access unchanged, Admin → Refunds) wait on it. Fixed on the way: a portal cancellation still read "Renews on". |
+
+Owner actions from the run:
+- **Stripe sandbox key** (`node scripts/stripe-check-key.mjs` reports 3 problems): grant **Charges: Read**, which
+  refund and dispute webhooks need (until then they answer 500 and Stripe retries them), and set **Refunds** and
+  **Payment Methods** to **None** (granted, unused). Then resend the lifecycle run's three refund events, or rerun it.
+- **Supabase Auth**: Confirm email OFF (step 4) and the Site URL (step 5).
+
+Not covered: real inbox delivery. The Worker uses the log mailer (dev outbox), and Supabase's built-in sender only
+mails team addresses. Stripe Checkout showed prices in INR, from the testing machine's IP country (adaptive pricing);
+the subscriptions record the USD prices.
 
 "Phone-sized viewport" is Chrome's device emulation, not a real phone. Real-device checks need the site bound to
 your LAN (`--host 0.0.0.0` plus a matching Supabase redirect URL) and your phone on the same Wi-Fi.

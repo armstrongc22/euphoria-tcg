@@ -82,8 +82,15 @@ player **put another player into a room or match without that player joining**:
 The named player then sees that room or match, and either side can edit its result. PvP history is therefore
 self-reported, and nothing that has value may be based on it (SR-1).
 
-The proposed fix is `supabase/proposed/pvp_integrity.sql`. It isn't applied anywhere; it needs approval (ENGINE_LOCK)
-and a staging run. It closes all three paths and keeps every flow in `packages/core/src/pvp.ts`.
+The fix is `supabase/proposed/pvp_integrity.sql`. It is approved for staging and was applied there on 2026-11-29: the
+access matrix's three `FINDING` rows turned `OK`. It isn't applied to production, which needs separate approval
+(ENGINE_LOCK). It closes all three paths and keeps every flow in `packages/core/src/pvp.ts`.
+
+**New projects and default privileges.** Production was created with Supabase's classic default privileges (GRANT
+ALL to `anon`, `authenticated` and `service_role` on new objects in `public`), and the PvP tables, `feedback_reports`,
+`touch_updated_at()`, the analytics sequence and three manga server functions get their grants only that way. New
+projects are "secure by default" and don't, so staging needs `supabase/staging/default_privileges.sql` first
+(`docs/staging.md`, step 3; proved in `staging-default-privileges.test.ts`). Production itself is unaffected.
 
 The same tests turned up an **existing bug** in the same policy: a seated opponent can't leave a room. `leaveRoom`
 sets `player_two` to null, and the update policy's WITH CHECK needs the caller to still be in the row afterwards, so

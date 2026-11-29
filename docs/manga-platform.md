@@ -97,8 +97,11 @@ next session. `txcd_10303002` is provisional: confirming it is a launch requirem
 
       **Must stay at None** (the check script probes each one): Refunds, Payment Methods, Disputes, Balance, Payouts,
       Webhook Endpoints, and every catalogue write (Products and Prices Write).
-      - Refunds are issued by a person in the Stripe Dashboard and reach the site through the `charge.refunded`
-        webhook. The Worker never needs to create one, so a leaked key must not be able to.
+      - Refunds are issued by a person in the Stripe Dashboard and reach the site through the `refund.created`,
+        `refund.updated`, `refund.failed` and `charge.refund.updated` webhooks. The Worker reads the refund's charge
+        to find the reader, which is why Charges **Read** is needed: without it those webhooks answer 500 and Stripe
+        keeps retrying them (staging, 2026-11-29). The Worker never needs to create a refund, so a leaked key must
+        not be able to.
       - Payment methods are chosen and stored by Stripe (Managed Payments, dynamic payment methods). The Worker never
         reads them.
 
@@ -123,8 +126,10 @@ next session. `txcd_10303002` is provisional: confirming it is a launch requirem
       - It creates and deletes a throwaway customer, and expires the one Checkout Session it opens.
    5. For production in January, create the same key in live mode (`rk_live_…`). It goes only into
       `wrangler secret put STRIPE_SECRET_KEY` (launch checklist §4), never into a file.
-2. Run `stripe listen --forward-to http://127.0.0.1:8787/api/stripe/webhook`. It prints the `whsec_…` for
-   `STRIPE_WEBHOOK_SECRET`.
+2. Run `stripe listen --events <the list in JANUARY_LAUNCH_CHECKLIST.md §, Webhook endpoint> --forward-to
+   http://127.0.0.1:8787/api/stripe/webhook` (comma-separated; CLI 1.55 requires `--events`). It prints the `whsec_…`
+   for `STRIPE_WEBHOOK_SECRET`. It runs on the CLI's own sandbox login, not the restricted key, which can't open a
+   listener session.
 3. Pay with test card `4242 4242 4242 4242` (any CVC, any future date). Link's test passcode is `000000`.
 
 To rebuild the catalogue, or to create the live one in January, run these with `--live` added (Git Bash on

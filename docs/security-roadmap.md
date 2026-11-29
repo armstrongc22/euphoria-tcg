@@ -13,7 +13,7 @@ capture.
 | SR-5 | No full script Content-Security-Policy | Low | After launch (needs browser testing) | Open (§15.4 #4) |
 | SR-6 | No global WAF rate limit on `/api/` and `/media/` | Low | Launch | Owner step (§11.10) |
 | SR-7 | 14 dev-tooling npm advisories (vitest, vite, esbuild, wrangler, sharp) | Dev machine and CI only | Separate change | Open (§15.4) |
-| **SR-8** | PvP: a player can seat another player in their room or match without that player joining | Low: no data is read, PvP has no rewards | **Before PvP results feed anything** (rewards, rankings) | Fix proposed (`supabase/proposed/pvp_integrity.sql`), needs approval (ENGINE_LOCK) |
+| **SR-8** | PvP: a player can seat another player in their room or match without that player joining | Low: no data is read, PvP has no rewards | **Before PvP results feed anything** (rewards, rankings) | Fix (`supabase/proposed/pvp_integrity.sql`) approved for staging and applied there 2026-11-29 (access matrix 0 FINDING). Production needs separate approval (ENGINE_LOCK) |
 | **SR-9** | Managed Payments: live activation unconfirmed | Launch blocker for live checkout | Before live checkout | **External dependency.** Open until confirmed in the Dashboard or by Stripe Support |
 
 ## SR-1: server-authorized card distribution
@@ -142,9 +142,10 @@ The proposed fix (`supabase/proposed/pvp_integrity.sql`) does three things:
 - the match policy compares the match with the room;
 - a trigger stops direct updates from changing who is in a room or match.
 
-`join_pvp_room` and every client flow keep working (`access-matrix.test.ts`). It needs the owner's approval, because
-ENGINE_LOCK protects match behaviour, and then a staging run of the access matrix: its three `FINDING` rows must turn
-`OK`.
+`join_pvp_room` and every client flow keep working (`access-matrix.test.ts`). The owner approved it for staging, and
+it was applied there on 2026-11-29: the access matrix's three `FINDING` rows turned `OK` (0 FINDING, 77 OK). The
+file still refuses any project with real accounts. Production needs the owner's separate approval, because ENGINE_LOCK
+protects match behaviour; then the guard is removed and the file moves into `supabase/migrations/`.
 
 An existing bug in the same area: **a seated opponent can't leave a room**, because the update policy's WITH CHECK
 refuses `player_two = null`, and `leaveRoom` ignores the error. That one fix belongs to the TCG owner, as a policy

@@ -576,17 +576,21 @@ been made, and no paid service is active. `feat/bwf-homepage` is untouched. Budg
 
 ### 15.2 Completed, not yet tested end to end
 
-- [ ] **Every EUPHORIA flow in a real browser**, desktop and phone-sized:
-  - registration, verification, login and password recovery;
-  - free and premium reading;
+- [x] **Every EUPHORIA flow in a real browser**, desktop and phone-sized, **except the refund webhook** (run
+  2026-11-29 on the free staging project, the local Worker and the Stripe sandbox; results in
+  [`docs/staging.md`](docs/staging.md)):
+  - registration, verification, login and password recovery, plus account ownership (a verification link only
+    works for the account that asked for it);
+  - free and premium reading, tampered URLs;
   - monthly and annual checkout through the Worker, success and decline, immediate access;
-  - renewals and plan switches (test clocks), cancellation, refund, expiry;
-  - the billing portal; duplicate and out-of-order delivery via `stripe events resend`;
+  - renewals and plan switches (test clocks), cancellation in the portal, expiry;
+  - the billing portal; duplicate, forged and out-of-order webhook delivery;
   - mobile layout.
 
-  Stripe sandbox, the local Worker, Miniflare R2 and the Stripe CLI are ready. The only thing missing is a Supabase
-  backend: **your choice in §16** ([`docs/staging.md`](docs/staging.md)). "Phone-sized" means Chrome emulation;
-  real phones need the LAN step in that doc.
+  Two bugs found and fixed (local commits): email confirmation sent no session (every confirmation refused), and a
+  portal cancellation still read "Renews on". **Open:** the refund webhooks fail until the sandbox key gets Charges
+  Read (§16). "Phone-sized" means Chrome emulation; real phones need the LAN step in that doc. Real inbox delivery
+  is not covered (log mailer in development).
 - [ ] `public/_headers` and the GA redaction on a deployed host (§11.10a).
 - [ ] The country gate with Cloudflare's real `request.cf.country`. The logic is unit-tested; this needs a deployed
   Worker.
@@ -689,7 +693,8 @@ Infrastructure stays under 1 % of gross at every scale. The step-ups are:
    pre-tax "$4.99" headline is high-risk in the UK, EU and Australia (§15.7, `docs/premium-country-coverage.md`).
    Safe $0 option: sell only where a pre-tax display is allowed (US, CA, SG, ZA, ID) until localized
    tax-inclusive prices exist.
-4. **Real-browser E2E** (§15.2). It needs your Supabase backend choice and takes about 15 minutes of setup.
+4. **Real-browser E2E** (§15.2): done on staging 2026-11-29, except the refund webhook, which waits on the sandbox
+   key's Charges Read permission (§16).
 5. **January approvals and setup:** Supabase Pro, Workers Paid, R2 (§1); Resend domain and Supabase SMTP (§9);
    secrets (§4); WAF rule (§11.10).
 6. **Content:** chapters 1 and 2 uploaded and previewed; chapter 1 Featured; Amazon KDP Select check (§3).
@@ -718,17 +723,16 @@ Nothing below happens without you. The items are in the order that unblocks the 
     `supabase/verify/`. Expect no `EXPOSED` rows and one `REVIEW` row (`pvp_matches_insert`).
   - **Take a backup now** and run the isolated restore test (`docs/backup-recovery.md`). Free has no automatic
     backups.
-  - Approve or decline the PvP integrity fix (`docs/security-roadmap.md`, SR-8). It protects match behaviour
-    (ENGINE_LOCK), and it runs on staging first.
-- [ ] **Stripe sandbox key** (Dashboard → Developers → API keys → `euphoria-edge-dev` → Edit): set **Refunds** and
-  **Payment Methods** to **None**. Then run `node scripts/stripe-check-key.mjs`, which should report no problems.
-  Apply the same list to the live key later (§7.4).
-- [ ] **Choose the database for the browser tests** (`docs/staging.md`):
-  - **(b)** create the free Supabase staging project in its own organisation, about 15 minutes, steps 1–10; or
-  - **(a)** allow the local Supabase CLI plus Docker in WSL. I was blocked from installing it, so either say so
-    explicitly or run it yourself.
-
-  Then tell me, and I'll run the browser E2E.
+  - The PvP integrity fix (`docs/security-roadmap.md`, SR-8) is approved for staging and applied there (2026-11-29).
+    Approve or decline it **for production** separately: it protects match behaviour (ENGINE_LOCK).
+- [ ] **Stripe sandbox key** (Dashboard → Developers → API keys → `euphoria-edge-dev` → Edit): grant **Charges:
+  Read** (the refund and dispute webhooks fail without it: found in the staging run), and set **Refunds** and
+  **Payment Methods** to **None**. Then run `node scripts/stripe-check-key.mjs`, which should report no problems,
+  and tell me: I'll resend the three refund events and finish the refund checks. Apply the same list to the live key
+  later (§7.4).
+- [ ] **Staging Auth settings** (staging project → Authentication; `docs/staging.md` steps 4–5): **Confirm email
+  OFF**, as in production (it was ON), and Site URL `http://localhost:5173` (it was `http://localhost:3000`).
+- [x] ~~Choose the database for the browser tests~~: (b), the free staging project, set up 2026-11-29.
 - [ ] **Managed Payments live check** (activated 2026-11-29; an **open external dependency** until confirmed). Work
   through the Dashboard checks and get Stripe Support's written confirmation (`docs/payment-methods.md`, "Live
   activation"). No live Checkout Session, no payment, no key. Send me the Settings → Managed Payments wording.
