@@ -1,0 +1,340 @@
+/* A card in a gallery and a card seen whole (cards/CardTile.tsx and
+   CardDetailModal.tsx), on the Black Water tokens. Shared by /cards and the
+   blog's card callouts. The art is shown as drawn: never filtered, tinted or
+   cropped. Every card image carries its own transparent margin (about 7% of
+   the width at the sides, 6% at top and bottom), so nothing outlines the
+   image box; captions align to the card's visible edge instead. */
+
+/* ---- the tile ------------------------------------------------------------ */
+.ca-tile {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bw-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ca-tile__art {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  transition: transform var(--bw-dur-base) var(--bw-ease);
+}
+/* Where the card will be, while its art loads: dark stone, set well inside
+   the card's edge so the art always covers it. */
+.ca-tile__art::before {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  z-index: -1;
+  border-radius: 3%;
+  background: var(--bw-charcoal);
+}
+/* The TCG orb's light behind the card, raised on hover and focus. */
+.ca-tile__art::after {
+  content: "";
+  position: absolute;
+  inset: 0 -6% -4%;
+  z-index: -2;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bw-tcg) 30%, transparent), transparent);
+  opacity: 0;
+  transition: opacity var(--bw-dur-base) var(--bw-ease);
+}
+.ca-tile__art img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ca-tile__meta {
+  display: grid;
+  gap: 0.15rem;
+  /* Pull the caption up into the art's bottom margin and in to its sides. */
+  margin-top: -5%;
+  padding: 0 7.5%;
+}
+.ca-tile__name {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-md);
+  letter-spacing: 0.03em;
+  line-height: var(--bw-leading-snug);
+  color: var(--bw-bone);
+  overflow-wrap: anywhere;
+  transition: color var(--bw-dur-fast) var(--bw-ease);
+}
+.ca-tile__sub {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bw-space-2);
+  font-size: var(--bw-text-xs);
+  line-height: 1.4;
+  color: var(--bw-ash);
+  font-variant-numeric: tabular-nums;
+}
+/* Beats the legacy .eu-tile__own badge (styles.css) by specificity. */
+.ca-tile .ca-tile__own {
+  position: static;
+  display: inline;
+  width: auto;
+  height: auto;
+  flex: 0 0 auto;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-size: var(--bw-text-xs);
+  color: var(--bw-ash-dim);
+}
+.ca-tile:hover .ca-tile__art,
+.ca-tile:focus-visible .ca-tile__art {
+  transform: translateY(-3px);
+}
+.ca-tile:hover .ca-tile__art::after,
+.ca-tile:focus-visible .ca-tile__art::after {
+  opacity: 1;
+}
+.ca-tile:hover .ca-tile__name,
+.ca-tile:focus-visible .ca-tile__name {
+  color: var(--bw-ivory);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ca-tile:hover .ca-tile__art,
+  .ca-tile:focus-visible .ca-tile__art {
+    transform: none;
+  }
+}
+
+/* ǎ and ǒ, which the display face lacks: its own letter under its own
+   spacing caron (CardName.tsx), stacked in one grid cell. Kept in flow, not
+   positioned, so a title's text-clipped pearl fill (.bw-title) covers the
+   caron too. */
+.ca-caron {
+  display: inline-grid;
+  justify-items: center;
+}
+.ca-caron > span,
+.ca-caron::after {
+  grid-area: 1 / 1;
+}
+.ca-caron::after {
+  content: "ˇ";
+  content: "ˇ" / "";
+  margin-top: -0.12em;
+}
+
+/* ---- the dialog ------------------------------------------------------------ */
+.ca-modal {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--bw-z-sheet) + 10);
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--bw-space-5);
+  background: rgba(3, 4, 5, 0.88);
+  animation: ca-fade var(--bw-dur-base) var(--bw-ease);
+}
+@keyframes ca-fade {
+  from {
+    opacity: 0;
+  }
+}
+.ca-modal__panel {
+  position: relative;
+  display: grid;
+  gap: var(--bw-space-5);
+  align-items: start;
+  width: min(60rem, 100%);
+  /* Centred when it fits; scrolls from its top when it does not. */
+  margin: auto;
+  padding: var(--bw-space-7) var(--bw-space-5) var(--bw-space-6);
+  background:
+    radial-gradient(70% 50% at 25% 0%, color-mix(in srgb, var(--bw-tcg) 9%, transparent), transparent 70%),
+    linear-gradient(180deg, #111317, var(--bw-basalt));
+  border: var(--bw-border-strong);
+  border-radius: var(--bw-radius);
+  box-shadow: var(--bw-rim), var(--bw-shadow-2);
+}
+.ca-modal__close {
+  position: absolute;
+  top: var(--bw-space-2);
+  right: var(--bw-space-2);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--bw-radius);
+  background: transparent;
+  color: var(--bw-ash);
+  cursor: pointer;
+  transition:
+    color var(--bw-dur-fast) var(--bw-ease),
+    border-color var(--bw-dur-fast) var(--bw-ease);
+}
+.ca-modal__close:hover {
+  color: var(--bw-ivory);
+  border-color: var(--bw-hairline-strong);
+}
+.ca-modal__art {
+  justify-self: center;
+  width: min(100%, 19rem);
+}
+.ca-modal__art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* The thumbnail sits behind the full art until it arrives. */
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.ca-modal__body {
+  display: grid;
+  gap: var(--bw-space-4);
+  align-content: start;
+  min-width: 0;
+}
+.ca-modal__body > * {
+  margin: 0;
+}
+.ca-modal__body .bw-eyebrow {
+  margin: 0;
+}
+.ca-modal__name {
+  overflow-wrap: anywhere;
+}
+.ca-modal__subtype {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-sm);
+  letter-spacing: 0.08em;
+  color: var(--bw-ash);
+}
+/* The card's numbers, cut into a ruled band: two to a row where the column is
+   narrow, all in one row where it is not (a unit has four, any other card
+   two). Each cell draws the rule to its left and above it; the band clips
+   the ones on its outer edges, so the rules only ever fall between cells,
+   however the cells wrap. */
+.ca-modal__body {
+  container-type: inline-size;
+}
+.ca-modal__stats {
+  --ca-stat-gap: var(--bw-space-4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--ca-stat-gap);
+  overflow: hidden;
+  margin: var(--bw-space-1) 0 0;
+  border-top: 1px solid var(--bw-hairline);
+  border-bottom: 1px solid var(--bw-hairline);
+}
+@container (min-width: 26rem) {
+  .ca-modal__stats {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+.ca-modal__stats > div {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  padding: var(--bw-space-3) 0;
+}
+.ca-modal__stats > div::before,
+.ca-modal__stats > div::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--ca-stat-gap) / -2);
+}
+.ca-modal__stats > div::before {
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--bw-hairline);
+}
+.ca-modal__stats > div::after {
+  top: -1px;
+  right: calc(var(--ca-stat-gap) / -2);
+  border-top: 1px solid var(--bw-hairline);
+}
+.ca-modal__stats dt {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--bw-ash);
+}
+.ca-modal__stats dd {
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-lg);
+  letter-spacing: 0.03em;
+  color: var(--bw-ivory);
+  font-variant-numeric: tabular-nums;
+}
+.ca-modal__rules {
+  display: grid;
+  gap: var(--bw-space-2);
+}
+.ca-modal__label {
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--bw-ash);
+}
+.ca-modal__effect {
+  margin: 0;
+  max-width: var(--bw-measure);
+  color: var(--bw-bone);
+  line-height: var(--bw-leading-body);
+}
+.ca-modal__effect--none {
+  color: var(--bw-ash);
+  font-style: italic;
+}
+.ca-modal__own {
+  padding-top: var(--bw-space-3);
+  border-top: 1px solid var(--bw-hairline);
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+}
+@media (max-width: 479px) {
+  .ca-modal {
+    padding: var(--bw-space-3);
+  }
+  .ca-modal__art {
+    width: min(78%, 17rem);
+  }
+}
+@media (min-width: 760px) {
+  .ca-modal__panel {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--bw-space-6);
+    padding: var(--bw-space-6);
+  }
+  /* As large as the screen allows, the dialog's padding taken off. */
+  .ca-modal__art {
+    width: min(26rem, 44vw, calc((100vh - 7rem) * 2 / 3));
+  }
+  .ca-modal__body {
+    padding: var(--bw-space-6) var(--bw-space-5) 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ca-modal {
+    animation: none;
+  }
+}

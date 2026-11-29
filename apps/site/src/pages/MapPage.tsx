@@ -2,25 +2,27 @@ import { InteractiveMap } from "../map/InteractiveMap";
 import { usePageTitle } from "../usePageTitle";
 
 /**
- * The Euphoria world map section. Shows the base map with lore markers for every
- * visitor; the hidden notation/editor tools appear only when the URL carries
- * ?mapDebug=1 (see InteractiveMap). A 3D scene may still replace this later, but
- * the 2D annotated map is the live experience for now — no heavy 3D deps loaded.
+ * The Euphoria world map, presented as an atlas plate: the base map with lore
+ * markers for every visitor, its title and tools set beside it. The hidden
+ * notation/editor tools appear only when unlocked (see StaticMap2D); the 3D
+ * flight scene is a lazy chunk loaded only when chosen (see Flight3D).
  */
 export function MapPage() {
   usePageTitle("World Map");
   return (
-    <div className="eu-page eu-page--purple">
-      <p className="eu-page__eyebrow">Explore</p>
-      <h1 className="eu-page__title">World Map</h1>
-      <div className="eu-page__body">
-        <p>
-          Chart the cities, territories, and drowned ruins of the Euphoria
-          worlds. Click a marker to read its lore; scroll or use the controls to
-          zoom and pan.
-        </p>
-      </div>
-      <InteractiveMap />
+    <div className="eu-atlas">
+      <InteractiveMap
+        intro={
+          <>
+            <p className="bw-eyebrow">The known world</p>
+            <h1 className="bw-display">World Map</h1>
+            <p className="eu-atlas__lede">
+              Chart the cities, territories and drowned ruins of the Euphoria worlds. Choose a marker to read its
+              lore.
+            </p>
+          </>
+        }
+      />
     </div>
   );
 }

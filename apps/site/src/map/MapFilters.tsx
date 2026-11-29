@@ -40,7 +40,7 @@ export function MapFilters({
   return (
     <section className="eu-map-filters" aria-label="Map filters">
       <header className="eu-map-filters__head">
-        <h3 className="eu-map-filters__title">Filters</h3>
+        <h2 className="eu-map-filters__title">Filters</h2>
         <div className="eu-map-filters__head-actions">
           <button
             type="button"

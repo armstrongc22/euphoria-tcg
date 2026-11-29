@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useRef } from "react";
 import { factionColor, type MapMarker } from "./markers";
 import { MarkerGlyph } from "./MarkerGlyph";
+import { useDialogFocus } from "../cards/useDialogFocus";
 
 interface MarkerPopupProps {
   readonly marker: MapMarker;
@@ -8,41 +9,40 @@ interface MarkerPopupProps {
 }
 
 /**
- * Read-only lore card shown to normal visitors when they click a map marker.
- * No edit/delete controls — those only exist in notation mode. Reuses the site's
- * `eu-modal` overlay; faction chips use the map's own faction colors and the
- * marker's symbol is shown alongside its name.
+ * Read-only lore card shown to normal visitors when they choose a map marker
+ * (on the 2D plate or a 3D beacon). No edit/delete controls — those only exist
+ * in notation mode. An entry in the atlas: the kind of place, its name beside
+ * its marker symbol, then its tags, territory, factions and lore. Faction
+ * chips use the map's own faction colours. Closes on the backdrop, × or
+ * Escape; focus moves in, stays in, and returns when it closes.
  */
 export function MarkerPopup({ marker, onClose }: MarkerPopupProps) {
-  useEffect(() => {
-    function onKey(e: KeyboardEvent): void {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useDialogFocus(panelRef, closeRef, onClose);
 
   const lead = marker.factionAffinity[0];
 
   return (
-    <div
-      className="eu-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-label={marker.name}
-      onClick={onClose}
-    >
+    <div className="eu-map-dialog" onClick={onClose}>
       <div
-        className="eu-modal__card eu-map-popup"
+        ref={panelRef}
+        className="eu-map-dialog__panel eu-map-popup"
+        role="dialog"
+        aria-modal="true"
+        aria-label={marker.name}
         onClick={(e) => e.stopPropagation()}
       >
         <button
+          ref={closeRef}
           type="button"
-          className="eu-modal__close"
+          className="eu-map-dialog__close"
           onClick={onClose}
           aria-label="Close"
         >
-          ×
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
         </button>
 
         <p className="eu-map-popup__type">{marker.type}</p>
@@ -63,7 +63,7 @@ export function MarkerPopup({ marker, onClose }: MarkerPopupProps) {
         </h2>
 
         {marker.tags.length > 0 && (
-          <div className="eu-modal__tags eu-map-popup__taglist">
+          <div className="eu-map-popup__row eu-map-popup__taglist">
             {marker.tags.map((t) => (
               <span key={t} className="eu-map-tag">
                 {t}
@@ -72,9 +72,9 @@ export function MarkerPopup({ marker, onClose }: MarkerPopupProps) {
           </div>
         )}
 
-        <div className="eu-modal__tags">
+        <div className="eu-map-popup__row">
           {marker.territory.length > 0 && (
-            <span className="eu-modal__tag">{marker.territory}</span>
+            <span className="eu-map-label">{marker.territory}</span>
           )}
           {marker.factionAffinity.map((f) => (
             <span
@@ -86,15 +86,15 @@ export function MarkerPopup({ marker, onClose }: MarkerPopupProps) {
               {f}
             </span>
           ))}
-          <span className="eu-modal__tag eu-map-popup__spoiler">
+          <span className="eu-map-label eu-map-popup__spoiler">
             Spoiler level {marker.spoilerLevel}
           </span>
         </div>
 
         {marker.description.length > 0 ? (
-          <p className="eu-modal__effect">{marker.description}</p>
+          <p className="eu-map-popup__lore">{marker.description}</p>
         ) : (
-          <p className="eu-modal__effect eu-modal__effect--none">
+          <p className="eu-map-popup__lore eu-map-popup__lore--none">
             No lore recorded yet.
           </p>
         )}
@@ -140,7 +140,7 @@ function RelatedChips({
       <span className="eu-map-related__label">{label}</span>
       <div className="eu-map-related__items">
         {items.map((it) => (
-          <span key={it} className="eu-modal__tag">
+          <span key={it} className="eu-map-label">
             {it}
           </span>
         ))}

@@ -30,9 +30,10 @@ export function MapSearch({ markers, onPick }: MapSearchProps) {
 
   return (
     <div className="eu-map-search">
-      <span className="eu-map-search__icon" aria-hidden="true">
-        ⌕
-      </span>
+      <svg className="eu-map-search__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M15 15l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
       <input
         type="search"
         className="eu-map-search__input"

@@ -1,0 +1,845 @@
+/* /blog and /blog/:slug: the Euphorian Archive (pages/Blog.tsx, pages/BlogPost.tsx,
+   blog/BlogCta.tsx, blog/LoreCardAside.tsx). Black Water tokens; the blog orb's green
+   is the page accent (data-vertical="blog"). Each entry keeps a muted tone of its own
+   (its faction or kind) for one small mark and the light behind its emblem. Art is
+   shown as drawn: no filters, no crops.
+
+   Cascade note: page sheets load BEFORE styles.css and design/*.css (main.tsx imports
+   the router first), so every override of a legacy or shared class here is scoped one
+   class deeper than the rule it overrides. */
+
+/* ---- tones: one quiet colour per entry, for marks only ----------------------------- */
+.bl,
+.bl-post {
+  --bl-tone: var(--bw-pearl-2);
+}
+.bl-tone--gold {
+  --bl-tone: #c9a66b;
+}
+.bl-tone--blue {
+  --bl-tone: #7fa7dc;
+}
+.bl-tone--green {
+  --bl-tone: #6fcf97;
+}
+.bl-tone--red {
+  --bl-tone: #e0695d;
+}
+.bl-tone--white {
+  --bl-tone: #c6d4de;
+}
+.bl-tone--purple {
+  --bl-tone: #9d82e6;
+}
+
+/* The filing mark: a small cut lozenge in the entry's tone, then its kind. */
+.bl-kind {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--bw-ash);
+}
+.bl-kind::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  background: var(--bl-tone);
+  transform: rotate(45deg);
+}
+
+/* ==== the index ======================================================================= */
+
+/* Masthead: the archive's name, and what it holds. */
+.bl-mast {
+  display: grid;
+  gap: var(--bw-space-4);
+  padding: var(--bw-space-3) 0 var(--bw-space-7);
+  border-bottom: 1px solid var(--bw-hairline);
+}
+.bl-mast__lede {
+  color: var(--bw-bone);
+}
+@media (min-width: 900px) {
+  .bl-mast {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: end;
+    gap: var(--bw-space-8);
+  }
+  .bl-mast__lede {
+    max-width: 30rem;
+    justify-self: end;
+  }
+}
+
+/* The lead: the newest entry, set large beside its plate. */
+.bl-lead {
+  display: grid;
+  gap: var(--bw-space-5);
+  align-items: center;
+  padding: var(--bw-space-7) 0;
+}
+.bl-lead__text {
+  display: grid;
+  gap: var(--bw-space-4);
+  justify-items: start;
+}
+.bl .bl-lead__text > * {
+  margin: 0;
+}
+.bl-lead__title {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 760px) {
+  .bl-lead {
+    grid-template-columns: minmax(14rem, 21rem) minmax(0, 1fr);
+    gap: var(--bw-space-8);
+    padding: var(--bw-space-8) 0;
+  }
+}
+
+/* A plate of dark stone, framed like a print: the entry's emblem, or its number cut
+   into the stone when it has no art. */
+.bl-plate {
+  justify-self: center;
+  width: min(48vw, 14rem);
+  padding: 10px;
+  background: var(--bw-basalt);
+  border: 1px solid var(--bw-hairline);
+  box-shadow:
+    var(--bw-rim),
+    var(--bw-shadow-2),
+    0 -40px 80px -40px color-mix(in srgb, var(--bl-tone) 24%, transparent);
+}
+.bl-plate:not(.bl-plate--inscribed) {
+  width: 100%;
+}
+.bl-plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bl-plate__inscription {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  aspect-ratio: 4 / 5;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(236, 232, 222, 0.07), transparent 70%),
+    linear-gradient(180deg, #121417, #08090a);
+  border: 1px solid var(--bw-hairline);
+}
+.bl-plate__word {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--bw-ash);
+}
+.bl-plate__num {
+  font-family: var(--bw-font-display);
+  font-size: clamp(3.5rem, 9vw, 6.5rem);
+  line-height: 1;
+  background: var(--bw-pearl);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@media (min-width: 760px) {
+  .bl-plate,
+  .bl-plate:not(.bl-plate--inscribed) {
+    width: 100%;
+  }
+}
+
+/* Every entry: a contents page of ruled lines, not a grid of cards. */
+.bl-archive {
+  padding-top: var(--bw-space-7);
+  border-top: 1px solid var(--bw-hairline);
+}
+.bl-archive__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bw-space-2) var(--bw-space-4);
+  margin-bottom: var(--bw-space-5);
+}
+.bl-archive__head > * {
+  margin: 0;
+}
+.bl-index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--bw-hairline);
+}
+.bl-row {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--bw-space-5);
+  padding: var(--bw-space-5) var(--bw-space-3);
+  border-bottom: 1px solid var(--bw-hairline);
+  transition: background-color var(--bw-dur-fast) var(--bw-ease);
+}
+.bl-row:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bw-accent) 6%, transparent), transparent 60%);
+}
+.bl-row__no {
+  align-self: start;
+  font-family: var(--bw-font-display);
+  font-size: 1.75rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--bw-ash-dim);
+  font-variant-numeric: lining-nums;
+  transition: color var(--bw-dur-fast) var(--bw-ease);
+}
+.bl-row:hover .bl-row__no {
+  color: var(--bw-ivory);
+}
+.bl-row__body {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.bl-row__body > * {
+  margin: 0;
+}
+.bl-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.85rem;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xl);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: var(--bw-leading-snug);
+  color: var(--bw-ivory);
+}
+.bl-row__dek {
+  max-width: 62ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--bw-bone);
+}
+.bl-row__meta {
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+  font-variant-numeric: tabular-nums;
+}
+/* A card from the entry, whole and as drawn (its art carries its own margin). */
+.bl-row__art {
+  grid-column: 3;
+  width: 5rem;
+  height: auto;
+}
+.bl-row__go {
+  grid-column: 4;
+  color: var(--bw-ash);
+  transition:
+    color var(--bw-dur-fast) var(--bw-ease),
+    transform var(--bw-dur-base) var(--bw-ease);
+}
+.bl-row:hover .bl-row__go {
+  color: var(--bw-ivory);
+  transform: translateX(3px);
+}
+
+/* The Shaman file: classified, even in the contents. */
+.bl-row--restricted {
+  background-image: repeating-linear-gradient(0deg, rgba(157, 130, 230, 0.035) 0 1px, transparent 1px 3px);
+}
+.bl-row--restricted:hover {
+  background:
+    linear-gradient(90deg, rgba(157, 130, 230, 0.08), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(157, 130, 230, 0.035) 0 1px, transparent 1px 3px);
+}
+.bl-row--restricted .bl-row__dek {
+  font-family: var(--bw-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  line-height: 1.7;
+  text-transform: uppercase;
+  color: #b9a5f2;
+}
+.bl-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem 0.2rem 0.75rem;
+  border: 1px solid rgba(185, 165, 242, 0.6);
+  border-radius: var(--bw-radius);
+  font-family: var(--bw-font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.32em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #b9a5f2;
+  transform: rotate(-2deg);
+}
+
+@media (max-width: 559px) {
+  .bl-row {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    column-gap: var(--bw-space-3);
+    padding: var(--bw-space-5) 0;
+  }
+  .bl-row__no {
+    font-size: 1.2rem;
+    padding-top: 0.05rem;
+  }
+  .bl-row__title {
+    font-size: var(--bw-text-lg);
+  }
+  .bl-row__art {
+    align-self: start;
+    width: 3.75rem;
+  }
+  .bl-row__go {
+    display: none;
+  }
+}
+
+/* ==== the Dispatch (index and the end of every article) ================================ */
+.bl-dispatch {
+  scroll-margin-top: calc(var(--bw-nav-h) + 1.5rem);
+  display: grid;
+  gap: var(--bw-space-5);
+  margin-top: var(--bw-space-8);
+  padding: var(--bw-space-6) 0;
+  border-top: 1px solid var(--bw-hairline);
+  border-bottom: 1px solid var(--bw-hairline);
+}
+.bl-dispatch__text > * {
+  margin: 0;
+}
+.bl-dispatch__title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.bl-dispatch__title::before {
+  content: "";
+  flex: 0 0 1.75rem;
+  height: 1px;
+  background: color-mix(in srgb, var(--bw-accent) 70%, transparent);
+}
+.bl-dispatch__text > .bl-dispatch__line {
+  max-width: 26rem;
+  margin-top: var(--bw-space-3);
+  color: var(--bw-bone);
+}
+.bl-dispatch .eu-signup {
+  max-width: none;
+  gap: var(--bw-space-3);
+}
+.bl-dispatch .eu-signup .eu-signup__consent {
+  min-height: 44px;
+  align-items: center;
+}
+.bl-dispatch .eu-signup .eu-signup__consent input {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.bl-dispatch .eu-signup .eu-signup__privacy {
+  max-width: 34rem;
+}
+.bl-dispatch .eu-signup__fallback {
+  color: var(--bw-bone);
+}
+@media (min-width: 760px) {
+  .bl-dispatch {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    align-items: start;
+    gap: var(--bw-space-8);
+  }
+}
+
+/* ==== an entry ========================================================================== */
+.bl-post {
+  --bl-measure: 41.5rem;
+  --bl-rail: 12rem;
+  --bl-rail-gap: 3rem;
+  max-width: 60rem;
+  margin: 0 auto;
+}
+
+.bl-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px;
+  margin: calc(-1 * var(--bw-space-4)) 0 var(--bw-space-3);
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-sm);
+  letter-spacing: 0.08em;
+  color: var(--bw-ash);
+  transition: color var(--bw-dur-fast) var(--bw-ease);
+}
+.bl-back::before {
+  content: "←";
+  transition: transform var(--bw-dur-base) var(--bw-ease);
+}
+.bl-back:hover {
+  color: var(--bw-ivory);
+}
+.bl-back:hover::before {
+  transform: translateX(-3px);
+}
+
+/* The record header: title and dek, the emblem as the file's seal, and the filing
+   details ruled beneath. */
+.bl-post__head {
+  display: grid;
+  gap: var(--bw-space-6);
+}
+.bl-post__heading {
+  display: grid;
+  gap: var(--bw-space-4);
+  align-content: center;
+}
+.bl-post .bl-post__heading > * {
+  margin: 0;
+}
+.bl-post__title {
+  overflow-wrap: anywhere;
+}
+.bl-post__dek {
+  max-width: 36rem;
+}
+
+.bl-emblem {
+  position: relative;
+  margin: 0;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  background:
+    radial-gradient(60% 65% at 50% 55%, color-mix(in srgb, var(--bl-tone) 15%, transparent), transparent 80%),
+    var(--bw-basalt);
+  border: 1px solid var(--bw-hairline);
+  box-shadow:
+    var(--bw-rim),
+    var(--bw-shadow-2);
+}
+/* An inner rule, as on an engraved plate. */
+.bl-emblem::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--bw-hairline);
+  pointer-events: none;
+}
+.bl-emblem img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 899px) {
+  .bl-emblem {
+    order: -1;
+  }
+}
+@media (min-width: 900px) {
+  .bl-post--emblem .bl-post__head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+    align-items: center;
+    column-gap: var(--bw-space-7);
+  }
+  .bl-record {
+    grid-column: 1 / -1;
+  }
+}
+
+.bl-record {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--bw-hairline);
+  border-bottom: 1px solid var(--bw-hairline);
+}
+.bl-record > div {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  padding: var(--bw-space-3) var(--bw-space-4) var(--bw-space-3) 0;
+}
+.bl-record dt {
+  font-family: var(--bw-font-display);
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bw-ash-dim);
+}
+.bl-record dd {
+  margin: 0;
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ivory);
+}
+@media (min-width: 560px) {
+  .bl-record {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .bl-record > div {
+    padding: var(--bw-space-3) var(--bw-space-6) var(--bw-space-3) 0;
+    margin-right: var(--bw-space-6);
+    border-right: 1px solid var(--bw-hairline);
+  }
+  .bl-record > div:last-child {
+    margin-right: 0;
+    border-right: 0;
+  }
+}
+
+/* The text: a reading measure, 17–18px on dark, generous leading. */
+.bl-post__body {
+  max-width: var(--bl-measure);
+  margin-top: var(--bw-space-7);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--bw-bone);
+}
+@media (min-width: 760px) {
+  .bl-post__body {
+    font-size: 1.125rem;
+  }
+}
+.bl-post__body > p {
+  margin: 0 0 1.25em;
+}
+.bl-post__body > p:last-child {
+  margin-bottom: 0;
+}
+/* The first letter cut large, as a chronicle opens. */
+.bl-post__first::first-letter {
+  float: left;
+  margin: 0.06em 0.1em 0 0;
+  font-family: var(--bw-font-display);
+  font-size: 3.4em;
+  line-height: 0.82;
+  color: var(--bw-pearl-3);
+}
+.bl-post__h2 {
+  margin: 2.75rem 0 1rem;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-2xl);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: var(--bw-leading-snug);
+  color: var(--bw-ivory);
+}
+/* A line set apart: inscribed between rules, the entry's tone on the upper one. */
+.bl-post__body > .bl-post__pull {
+  position: relative;
+  display: flow-root;
+  margin: 2.5rem 0;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--bw-hairline-strong);
+  border-bottom: 1px solid var(--bw-hairline);
+  font-family: var(--bw-font-display);
+  font-size: clamp(1.3rem, 1.05rem + 1vw, 1.7rem);
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  color: var(--bw-ivory);
+  text-wrap: balance;
+}
+.bl-post__body > .bl-post__pull:last-child {
+  margin-bottom: 0;
+}
+.bl-post__pull::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 3rem;
+  height: 1px;
+  background: var(--bl-tone);
+}
+
+.bl-post__end {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: var(--bw-space-4);
+  max-width: var(--bl-measure);
+  margin: var(--bw-space-7) 0 0;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--bw-ash-dim);
+}
+.bl-post__end::before,
+.bl-post__end::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--bw-hairline);
+}
+
+/* ---- card callouts: plates beside the text ------------------------------------------- */
+.bl-callout {
+  margin: var(--bw-space-5) 0 var(--bw-space-6);
+}
+.bl-callout__label {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  margin: 0 0 var(--bw-space-3);
+  font-family: var(--bw-font-display);
+  font-size: 0.6875rem;
+  letter-spacing: var(--bw-tracking-eyebrow);
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--bw-ash);
+}
+.bl-callout__label::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.35rem;
+  height: 0.35rem;
+  background: var(--bl-tone);
+  transform: rotate(45deg);
+}
+/* The card is the shared gallery tile (cards/card.css), shown whole; its art carries a
+   transparent margin, so the label is inset to the card's visible edge. The collection mark
+   is noise inside an article. */
+.bl-callout .ca-tile .eu-tile__own {
+  display: none;
+}
+/* Phones: the card and its caption side by side, like a captioned figure. */
+@media (max-width: 699px) {
+  .bl-callout .ca-tile {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--bw-space-3);
+  }
+  .bl-callout .ca-tile .ca-tile__meta {
+    margin-top: 0;
+    padding: 0;
+  }
+  .bl-callout .ca-tile__meta::after {
+    content: "View the card →";
+    margin-top: 0.4rem;
+    font-family: var(--bw-font-display);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+    color: var(--bw-ash);
+  }
+  .bl-callout .ca-tile:hover .ca-tile__meta::after {
+    color: var(--bw-ivory);
+  }
+}
+/* Tablets: the card stands in the column and the text wraps around it. */
+@media (min-width: 700px) {
+  .bl-callout {
+    float: right;
+    clear: right;
+    width: 11rem;
+    margin: 0.4rem 0 1.25rem 2rem;
+  }
+  .bl-callout__label {
+    padding-left: 7.5%;
+  }
+  .bl-post__h2 {
+    clear: right;
+  }
+}
+/* Wide screens: it hangs in the margin beside the section it illustrates. */
+@media (min-width: 1100px) {
+  .bl-callout {
+    width: var(--bl-rail);
+    margin-left: 0;
+    margin-right: calc(-1 * (var(--bl-rail) + var(--bl-rail-gap)));
+  }
+}
+
+/* ---- the CTA slab and the way on ------------------------------------------------------- */
+.bl-cta {
+  position: relative;
+  display: grid;
+  gap: var(--bw-space-5);
+  margin-top: var(--bw-space-8);
+  padding: var(--bw-space-6) var(--bw-space-5);
+  background: var(--bw-basalt);
+  border: 1px solid var(--bw-hairline);
+  box-shadow: var(--bw-rim);
+}
+.bl-cta::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 3rem;
+  height: 1px;
+  background: var(--bl-tone);
+}
+.bl-cta__text > * {
+  margin: 0;
+}
+.bl-cta__text > .bl-cta__body {
+  max-width: 36rem;
+  margin-top: var(--bw-space-2);
+  color: var(--bw-bone);
+}
+.bl-cta__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bw-space-3);
+}
+@media (max-width: 479px) {
+  .bl-cta__links .eu-btn {
+    flex: 1 1 100%;
+  }
+}
+@media (min-width: 760px) {
+  .bl-cta {
+    padding: var(--bw-space-7);
+  }
+}
+
+/* In an article the docket's rule closes the Dispatch, so it needs no second one. */
+.bl-post .bl-dispatch {
+  border-bottom: 0;
+}
+.bl-post__foot {
+  display: grid;
+  gap: var(--bw-space-4);
+  margin-top: var(--bw-space-4);
+}
+.bl-docket {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--bw-hairline);
+  border-bottom: 1px solid var(--bw-hairline);
+}
+.bl-docket__link {
+  display: grid;
+  gap: 0.3rem;
+  align-content: center;
+  min-height: 44px;
+  padding: var(--bw-space-4) var(--bw-space-3);
+  transition: background-color var(--bw-dur-fast) var(--bw-ease);
+}
+.bl-docket__link--prev:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bw-accent) 6%, transparent), transparent 70%);
+}
+.bl-docket__link--next {
+  grid-column: 2;
+  text-align: right;
+}
+.bl-docket__link--next:hover {
+  background: linear-gradient(270deg, color-mix(in srgb, var(--bw-accent) 6%, transparent), transparent 70%);
+}
+.bl-docket__dir {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--bw-ash);
+}
+.bl-docket__title {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-lg);
+  letter-spacing: 0.03em;
+  line-height: var(--bw-leading-snug);
+  color: var(--bw-ivory);
+}
+.bl-post__all {
+  justify-self: start;
+  min-height: 44px;
+}
+@media (max-width: 559px) {
+  .bl-docket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bl-docket > span:empty {
+    display: none;
+  }
+  .bl-docket__link {
+    padding-inline: 0;
+  }
+  .bl-docket__link--next {
+    grid-column: 1;
+  }
+  .bl-docket__link--prev + .bl-docket__link--next {
+    border-top: 1px solid var(--bw-hairline);
+  }
+}
+
+/* ---- not found ------------------------------------------------------------------------- */
+.bl-missing {
+  display: grid;
+  gap: var(--bw-space-4);
+  justify-items: start;
+  padding: var(--bw-space-6) 0 var(--bw-space-8);
+}
+.bl.bl-missing > * {
+  margin: 0;
+}
+
+/* ==== the Shaman file: restricted ==========================================================
+   The corrupted-archive treatment lives in styles.css (.eu-restricted*); these rules fit it
+   to the Black Water frame: full-bleed to the root's client width (set by BlogPost.tsx, so a
+   classic scrollbar never scrolls the page sideways), flush with the nav and the footer,
+   cut-stone corners, no frosted glass, and exits large enough to tap. */
+.bl-restricted.eu-restricted {
+  width: var(--bl-vw, 100vw);
+  margin: calc(-1 * var(--bw-space-7)) 0 calc(-1 * var(--bw-space-9));
+  margin-inline: calc(50% - var(--bl-vw, 100vw) / 2);
+  min-height: calc(100svh - var(--bw-nav-h));
+}
+/* Phones: start the file below the corner readout instead of under it. */
+@media (max-width: 560px) {
+  .bl-restricted.eu-restricted {
+    padding-top: 6.25rem;
+  }
+}
+.bl-restricted .eu-restricted__file {
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--bw-ash);
+}
+.bl-restricted .eu-restricted__stamp {
+  border-radius: var(--bw-radius-lg);
+}
+.bl-restricted .eu-restricted__notice {
+  border-radius: var(--bw-radius);
+  background: rgba(5, 4, 10, 0.88);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.bl-restricted .eu-restricted__cta {
+  border-radius: var(--bw-radius);
+}
+.bl-restricted .eu-restricted__cta-links,
+.bl-restricted .eu-restricted__nav {
+  gap: 0 1.5rem;
+}
+.bl-restricted .eu-restricted__nav {
+  margin-top: 0;
+}
+.bl-restricted .eu-restricted__exit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0 0.25rem;
+  border-bottom: 0;
+  color: var(--bw-ash);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.4em;
+}
+.bl-restricted .eu-restricted__exit:hover {
+  color: var(--bw-ivory);
+}
