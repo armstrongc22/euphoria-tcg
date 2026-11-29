@@ -180,6 +180,21 @@ describe("access_matrix.sql: who can change whose rows (staging only, always rol
   });
 });
 
+describe("pvp_integrity.sql refuses any project with a real account (approved for staging only)", { timeout: 60_000 }, () => {
+  it("stops before changing anything", async () => {
+    const db = await sharedProject();
+    await asUser(db, null);
+    await db.exec(`insert into auth.users (id, email) values (gen_random_uuid(), 'someone@gmail.com');`);
+    await expect(db.exec(PVP_FIX)).rejects.toThrow(/not staging\. Approved for staging only/);
+    await db.exec("rollback;");
+    // The gap is still open: the fix's policy and triggers were never created.
+    const insertCheck = (await db.query<{ with_check: string }>(
+      "select with_check from pg_policies where schemaname = 'public' and policyname = 'pvp_rooms_insert'")).rows[0]!.with_check;
+    expect(insertCheck).not.toMatch(/player_two IS NULL/i);
+    expect(await count(db, "select count(*)::int as n from pg_trigger where tgname in ('pvp_rooms_guard', 'pvp_matches_guard')")).toBe(0);
+  });
+});
+
 describe("proposed: pvp_integrity.sql", { timeout: 60_000 }, () => {
   let db: PGlite;
   beforeAll(async () => {

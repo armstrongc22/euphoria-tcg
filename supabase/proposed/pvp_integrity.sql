@@ -1,8 +1,11 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- PROPOSED, NOT APPLIED. Not a migration: `supabase db push` and CI never read
--- this folder. It changes PvP behaviour protected by ENGINE_LOCK, so it needs the
--- owner's approval and a staging run first (docs/security-roadmap.md, SR-8).
--- Only then does it move into supabase/migrations/ with a new timestamp.
+-- PROPOSED FOR PRODUCTION, NOT APPLIED THERE. APPROVED BY THE OWNER AND APPLIED
+-- ON STAGING (2026-11-29). Not a migration: `supabase db push` and CI never read
+-- this folder. It changes PvP behaviour protected by ENGINE_LOCK. It refuses to
+-- run on any project with a real account (the first block below), so as written
+-- it runs on staging and nowhere else. Production needs the owner's go-ahead
+-- after the staging run (docs/security-roadmap.md, SR-8). The guard then comes
+-- out and the file moves into supabase/migrations/ with a new timestamp.
 --
 -- The gap (found 2026-11-29 in production's schema capture, and in the repo's
 -- PvP migration). A player can put ANOTHER player into their room or match
@@ -38,6 +41,20 @@
 -- ════════════════════════════════════════════════════════════════════════════
 
 begin;
+
+do $$
+begin
+  if to_regclass('public.pvp_rooms') is null or to_regclass('public.pvp_matches') is null
+     or to_regprocedure('public.join_pvp_room(text)') is null then
+    raise exception 'Refusing: the PvP schema is missing, so this is not the expected project.';
+  end if;
+  -- Staging only: every account must use a reserved test domain. Production has real accounts.
+  if exists (select 1 from auth.users
+              where email is null or email !~* '@((.+\.)?example\.(com|net|org)|.+\.(test|example|invalid))$') then
+    raise exception 'Refusing: this project has accounts outside reserved test domains, so it is not staging. Approved for staging only.';
+  end if;
+end
+$$;
 
 drop policy if exists pvp_rooms_insert on public.pvp_rooms;
 create policy pvp_rooms_insert on public.pvp_rooms
