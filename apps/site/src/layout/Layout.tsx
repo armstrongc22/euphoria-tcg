@@ -3,6 +3,7 @@ import { Nav } from "./Nav";
 import { Footer } from "./Footer";
 import { verticalFor } from "./siteLinks";
 import { usePageViews } from "../useAnalytics";
+import { RouteMeta } from "../seo/RouteMeta";
 
 /**
  * Shared chrome. The fountain (/) is the way in: it fills the screen on its
@@ -22,6 +23,7 @@ export function Layout() {
         <main className="eu-main eu-main--fountain" id="main">
           <Outlet />
         </main>
+        <RouteMeta />
         <ScrollRestoration />
       </div>
     );
@@ -35,6 +37,7 @@ export function Layout() {
       <main className="eu-main" id="main">
         <Outlet />
       </main>
+      <RouteMeta />
       <Footer />
       <ScrollRestoration />
     </div>
