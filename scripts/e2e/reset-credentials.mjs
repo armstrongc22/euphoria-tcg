@@ -42,7 +42,8 @@ check(`per-run test accounts: ${locked}/${others.length} given passwords that ar
 
 // 3. The admin's TOTP factors.
 const admin = users.find((u) => u.email === ADMIN_EMAIL);
-const factors = admin?.factors ?? [];
+// The user list leaves factors out; the single-user record has them.
+const factors = admin ? (await authAdmin(`admin/users/${admin.id}`)).json?.factors ?? [] : [];
 let removed = 0;
 for (const f of factors) if ((await authAdmin(`admin/users/${admin.id}/factors/${f.id}`, { method: "DELETE" })).status < 300) removed++;
 const leftF = (await authAdmin(`admin/users/${admin?.id}`)).json?.factors ?? [];
