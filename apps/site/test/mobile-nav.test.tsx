@@ -1,17 +1,17 @@
 /**
  * @vitest-environment jsdom
  *
- * Mobile nav rehab: the menu sheet must carry the FULL site navigation and be
- * PORTALED to <body> — .eu-nav's backdrop-filter makes the header a containing
- * block for position:fixed, which used to clip the sheet into the header strip
- * (the "menu only shows Play the Beta" bug). Interactive: rendered with a real
- * React root and driven by clicks.
+ * The menu sheet carries the FULL site navigation and is PORTALED to <body>
+ * (a backdrop-filter on the bar would otherwise make it the containing block
+ * for the fixed sheet and clip it). Interactive: a real React root, driven by
+ * clicks and keys.
  */
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { Nav } from "../src/layout/Nav";
+import { VERTICALS } from "../src/layout/siteLinks";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -29,13 +29,13 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function mountNav(): HTMLElement {
+function mountNav(path = "/map"): HTMLElement {
   const host = document.createElement("div");
   document.body.append(host);
   act(() => {
     root = createRoot(host);
     root.render(
-      <MemoryRouter initialEntries={["/map"]}>
+      <MemoryRouter initialEntries={[path]}>
         <Nav />
       </MemoryRouter>,
     );
@@ -43,65 +43,58 @@ function mountNav(): HTMLElement {
   return host;
 }
 
+const menuButton = (host: HTMLElement): HTMLButtonElement => host.querySelector<HTMLButtonElement>(".bw-nav__menu")!;
 const openSheet = (host: HTMLElement): void => {
-  const menu = host.querySelector<HTMLButtonElement>(".hub-nav__menu")!;
-  act(() => menu.click());
+  act(() => menuButton(host).click());
 };
+const sheetLinks = (): Array<[string | null, string | null]> =>
+  [...document.body.querySelectorAll(".bw-sheet a")].map((a) => [a.getAttribute("href"), a.textContent]);
 
-describe("mobile menu sheet", () => {
+describe("menu sheet", () => {
   it("opens with the FULL navigation, portaled outside the header", () => {
     const host = mountNav();
-    expect(document.body.querySelector(".hub-sheet-backdrop")).toBeNull();
+    expect(document.body.querySelector(".bw-sheet-backdrop")).toBeNull();
     openSheet(host);
+    expect(document.body.querySelector(".bw-sheet-backdrop")).not.toBeNull();
+    expect(host.querySelector(".bw-sheet-backdrop")).toBeNull();
 
-    const backdrop = document.body.querySelector(".hub-sheet-backdrop")!;
-    expect(backdrop).not.toBeNull();
-    // The portal: the sheet must NOT live inside the header element.
-    expect(host.querySelector(".hub-sheet-backdrop")).toBeNull();
-
-    const sheet = backdrop.querySelector(".hub-sheet")!;
-    const links = [...sheet.querySelectorAll("a")].map((a) => [
-      a.getAttribute("href"),
-      a.textContent,
-    ]);
-    // Three big destination panels…
-    expect(links).toContainEqual(["/play", "Play"]);
-    expect(links).toContainEqual(["/map", "World"]);
-    expect(links).toContainEqual(["/manga", "Manga"]);
-    // …the quiet row with Home first + the founder list…
-    expect(links).toContainEqual(["/", "Home"]);
+    const links = sheetLinks();
+    // The four verticals first, in the fountain's order…
+    const verticals = [...document.body.querySelectorAll(".bw-sheet__vertical")].map((a) => a.getAttribute("href"));
+    expect(verticals).toEqual(VERTICALS.map((v) => v.to));
+    // …then the quieter destinations, the Founder List and the way home.
     expect(links).toContainEqual(["/cards", "Cards"]);
-    expect(links).toContainEqual(["/shop", "Shop"]);
-    expect(links).toContainEqual(["/blog", "Blog"]);
+    expect(links).toContainEqual(["/map", "World"]);
     expect(links).toContainEqual(["/manga#kickstarter", "Founder List"]);
-    // …and the beta CTA, prominent but not alone.
-    expect(sheet.textContent).toContain("Play the Beta");
-    expect(sheet.querySelectorAll("a").length).toBeGreaterThanOrEqual(9);
+    expect(links).toContainEqual(["/", "Return to the fountain"]);
   });
 
-  it("marks the active route and closes via the backdrop", () => {
+  it("moves focus into the sheet, marks the current page, and closes via the backdrop", () => {
     const host = mountNav();
     openSheet(host);
-    // Mounted at /map: the World panel is the current page.
-    const world = [...document.body.querySelectorAll(".hub-sheet__panel")].find(
-      (a) => a.textContent === "World",
-    )!;
+    expect(document.activeElement?.closest(".bw-sheet")).not.toBeNull();
+    const world = [...document.body.querySelectorAll(".bw-sheet__minor")].find((a) => a.textContent === "World")!;
     expect(world.getAttribute("aria-current")).toBe("page");
     act(() => {
-      (document.body.querySelector(".hub-sheet-backdrop") as HTMLElement).click();
+      (document.body.querySelector(".bw-sheet-backdrop") as HTMLElement).click();
     });
-    expect(document.body.querySelector(".hub-sheet-backdrop")).toBeNull();
+    expect(document.body.querySelector(".bw-sheet-backdrop")).toBeNull();
+    expect(menuButton(host).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("toggles from the menu button (open, then Close)", () => {
+  it("closes from its Close button and on Escape, handing focus back to Menu", () => {
     const host = mountNav();
-    const menu = host.querySelector<HTMLButtonElement>(".hub-nav__menu")!;
-    expect(menu.textContent).toBe("Menu");
-    act(() => menu.click());
-    expect(menu.textContent).toBe("Close");
-    expect(menu.getAttribute("aria-expanded")).toBe("true");
-    act(() => menu.click());
-    expect(document.body.querySelector(".hub-sheet-backdrop")).toBeNull();
-    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    openSheet(host);
+    expect(menuButton(host).getAttribute("aria-expanded")).toBe("true");
+    act(() => (document.body.querySelector(".bw-sheet__close") as HTMLButtonElement).click());
+    expect(document.body.querySelector(".bw-sheet")).toBeNull();
+    expect(document.activeElement).toBe(menuButton(host));
+
+    openSheet(host);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(document.body.querySelector(".bw-sheet")).toBeNull();
+    expect(document.activeElement).toBe(menuButton(host));
   });
 });

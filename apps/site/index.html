@@ -12,39 +12,48 @@
       gtag('config', 'G-JNBW5RXKXJ');
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Euphoria Universe</title>
-    <meta
-      name="description"
-      content="Enter the Euphoria Universe — the trading card game, the manga, the explorable map, and the worlds between."
-    />
+    <!-- The first visit opens on the awakening, from darkness: keep the
+         prerendered fountain (its rest state) hidden until the app takes over,
+         so it never flashes first. Returning visitors, and anyone who will get
+         the still (reduced motion, Save-Data), see it at once. -->
+    <script>
+      (function () {
+        try {
+          if (location.pathname !== "/") return;
+          var k = "eu-fountain-awakened";
+          var seen = false;
+          try { seen = sessionStorage.getItem(k) === "1" || localStorage.getItem(k) === "1"; } catch (e) {}
+          var c = navigator.connection;
+          var still = matchMedia("(prefers-reduced-motion: reduce)").matches || (c && (c.saveData || /2g/.test(c.effectiveType || "")));
+          if (!seen && !still) document.documentElement.setAttribute("data-fountain-first", "");
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html, body { background: #060708; }
+      /* If the app never starts (a script blocked or failed), show it anyway:
+         late enough that a slow connection still reaches the app first. */
+      html[data-fountain-first] #root[data-prerendered] { visibility: hidden; animation: eu-reveal 0s 10s forwards; }
+      @keyframes eu-reveal { to { visibility: visible; } }
+    </style>
+    <link rel="preload" href="%BASE_URL%fonts/MarcellusSC-Regular.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="icon" href="%BASE_URL%favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/png" href="%BASE_URL%favicon-32.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
     <link rel="manifest" href="%BASE_URL%site.webmanifest" />
-    <meta name="theme-color" content="#0a0a0f" />
+    <meta name="theme-color" content="#060708" />
+    <!--route-meta:start-->
+    <title>Euphoria Universe · Manga, trading card game and dark-fantasy lore</title>
+    <meta name="description" content="Enter EUPHORIA through the Black Water Fountain: a dark-fantasy universe of a manga in production, a free trading card game, a world atlas and its chronicle." />
+    <link rel="canonical" href="https://euphoriauniverse.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Euphoria Universe" />
-    <meta property="og:title" content="Euphoria Universe" />
-    <meta
-      property="og:description"
-      content="A world at war. A game in your hands. The trading card game, the manga, and the explorable map — one high-energy universe."
-    />
-    <meta
-      property="og:image"
-      content="https://euphoriauniverse.com/images/brand/og-card.jpg"
-    />
+    <meta property="og:title" content="Euphoria Universe · Manga, trading card game and dark-fantasy lore" />
+    <meta property="og:image" content="https://euphoriauniverse.com/images/brand/og-fountain.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Euphoria Universe" />
-    <meta
-      name="twitter:description"
-      content="A world at war. A game in your hands. The trading card game, the manga, and the explorable map — one high-energy universe."
-    />
-    <meta
-      name="twitter:image"
-      content="https://euphoriauniverse.com/images/brand/og-card.jpg"
-    />
+    <!--route-meta:end-->
   </head>
   <body>
     <div id="root"></div>

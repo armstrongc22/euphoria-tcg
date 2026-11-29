@@ -34,7 +34,7 @@ import {
   type TapState,
 } from "./notation";
 
-const MAP_SRC = `${import.meta.env.BASE_URL}maps/euphoria-base-map.png`;
+const MAP_SRC = `${import.meta.env.BASE_URL}maps/euphoria-base-map.webp`;
 const MIN_SCALE = 1;
 const MAX_SCALE = 6;
 /** Pointer travel (px) under which a gesture counts as a click, not a drag/pan. */
@@ -362,47 +362,58 @@ export function StaticMap2D({ markers, onMarkersChange }: StaticMap2DProps) {
     });
   }
 
+  const placesLine =
+    filterCount > 0
+      ? `${visibleMarkers.length} of ${markers.length} places shown`
+      : `${markers.length} ${markers.length === 1 ? "place" : "places"} marked`;
+
+  // A fragment: the parts are laid straight into the atlas grid of
+  // InteractiveMap's root (map.css) — the tools beside the plate, the debug
+  // panel beneath the tools. The dialogs are fixed overlays.
   return (
-    <div className={`eu-map-wrap${debug ? " eu-map-wrap--debug" : ""}`}>
-      <div className="eu-map-explore">
-        <MapSearch markers={markers} onPick={focusMarker} />
-        <div className="eu-map-explore__toggles">
-          <button
-            type="button"
-            className={`eu-map-btn${showFilters ? " eu-map-btn--primary" : ""}`}
-            aria-expanded={showFilters}
-            onClick={() => {
-              setShowFilters((v) => !v);
-              setShowLegend(false);
-            }}
-          >
-            Filters{filterCount > 0 ? ` · ${filterCount}` : ""}
-          </button>
-          <button
-            type="button"
-            className={`eu-map-btn${showLegend ? " eu-map-btn--primary" : ""}`}
-            aria-expanded={showLegend}
-            onClick={() => {
-              setShowLegend((v) => !v);
-              setShowFilters(false);
-            }}
-          >
-            Legend
-          </button>
+    <>
+      <div className="eu-map-codex">
+        <div className="eu-map-explore">
+          <MapSearch markers={markers} onPick={focusMarker} />
+          <div className="eu-map-explore__toggles">
+            <button
+              type="button"
+              className={`eu-map-btn${showFilters ? " eu-map-btn--on" : ""}`}
+              aria-expanded={showFilters}
+              onClick={() => {
+                setShowFilters((v) => !v);
+                setShowLegend(false);
+              }}
+            >
+              Filters{filterCount > 0 ? ` · ${filterCount}` : ""}
+            </button>
+            <button
+              type="button"
+              className={`eu-map-btn${showLegend ? " eu-map-btn--on" : ""}`}
+              aria-expanded={showLegend}
+              onClick={() => {
+                setShowLegend((v) => !v);
+                setShowFilters(false);
+              }}
+            >
+              Legend
+            </button>
+          </div>
         </div>
+
+        {showFilters && (
+          <MapFilters
+            markers={markers}
+            filters={filters}
+            onChange={setFilters}
+            onClose={() => setShowFilters(false)}
+          />
+        )}
+        {showLegend && <MapLegend onClose={() => setShowLegend(false)} />}
       </div>
 
-      {showFilters && (
-        <MapFilters
-          markers={markers}
-          filters={filters}
-          onChange={setFilters}
-          onClose={() => setShowFilters(false)}
-        />
-      )}
-      {showLegend && <MapLegend onClose={() => setShowLegend(false)} />}
-
-      <div className="eu-map-stage">
+      {/* The atlas plate: the map on a mount of dark stone, captioned. */}
+      <figure className={`eu-map-plate${debug ? " eu-map-plate--debug" : ""}`}>
         <div className="eu-map-frame">
           <div
             ref={viewportRef}
@@ -423,6 +434,8 @@ export function StaticMap2D({ markers, onMarkersChange }: StaticMap2DProps) {
                 className="eu-map-img"
                 src={MAP_SRC}
                 alt="Map of the Euphoria worlds"
+                width={1122}
+                height={1402}
                 draggable={false}
                 onLoad={(e) =>
                   setNatural({
@@ -487,10 +500,14 @@ export function StaticMap2D({ markers, onMarkersChange }: StaticMap2DProps) {
 
           <div className="eu-map-zoom">
             <button type="button" className="eu-map-btn" onClick={() => zoomBy(1.3)} aria-label="Zoom in">
-              +
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
             </button>
             <button type="button" className="eu-map-btn" onClick={() => zoomBy(1 / 1.3)} aria-label="Zoom out">
-              −
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M5 12h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
             </button>
             <button
               type="button"
@@ -498,7 +515,16 @@ export function StaticMap2D({ markers, onMarkersChange }: StaticMap2DProps) {
               onClick={() => setView({ scale: 1, tx: 0, ty: 0 })}
               aria-label="Reset view"
             >
-              ⤢
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path
+                  d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
           </div>
 
@@ -510,17 +536,24 @@ export function StaticMap2D({ markers, onMarkersChange }: StaticMap2DProps) {
           )}
           {toast !== null && <p className="eu-map-toast">{toast}</p>}
         </div>
+        <figcaption className="eu-map-plate__caption">
+          <span className="eu-map-plate__hint">
+            <span className="eu-map-plate__hint--fine">Drag to pan · scroll or + − to zoom</span>
+            <span className="eu-map-plate__hint--touch">Drag to pan · + − to zoom</span>
+          </span>
+          <span className="eu-map-plate__count">{placesLine}</span>
+        </figcaption>
+      </figure>
 
-        {debug && (
-          <DebugPanel
-            markers={markers}
-            onEdit={handleEditById}
-            onDelete={handleDelete}
-            onReplaceAll={setMarkers}
-            onExit={() => setNotation(false)}
-          />
-        )}
-      </div>
+      {debug && (
+        <DebugPanel
+          markers={markers}
+          onEdit={handleEditById}
+          onDelete={handleDelete}
+          onReplaceAll={setMarkers}
+          onExit={() => setNotation(false)}
+        />
+      )}
 
       {draft !== null && (
         <MarkerForm
@@ -534,6 +567,6 @@ export function StaticMap2D({ markers, onMarkersChange }: StaticMap2DProps) {
       {popup !== null && (
         <MarkerPopup marker={popup} onClose={() => setPopup(null)} />
       )}
-    </div>
+    </>
   );
 }

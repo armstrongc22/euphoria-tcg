@@ -11,7 +11,10 @@
   "workers_dev": true,
   "assets": {
     "directory": "./apps/site/dist",
-    "not_found_handling": "single-page-application"
+    // Every public page is prerendered to its own .html file (apps/site
+    // scripts/prerender.ts), so any other path is a real 404: dist/404.html,
+    // the site's not-found page, sent with a 404 status (no soft 404s).
+    "not_found_handling": "404-page"
   },
   "observability": {
     "enabled": true

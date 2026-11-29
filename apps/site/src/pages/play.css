@@ -1,0 +1,166 @@
+/* /play: the free TCG's landing page (pages/Play.tsx). Black Water tokens;
+   the TCG's orb blue is the page's accent (data-vertical="tcg"). The card art
+   is shown as drawn, never filtered. */
+
+.tcg-hero {
+  display: grid;
+  gap: var(--bw-space-7);
+  align-items: center;
+  padding: var(--bw-space-5) 0 var(--bw-space-8);
+}
+.tcg-hero__text {
+  display: grid;
+  gap: var(--bw-space-4);
+  justify-items: start;
+}
+.tcg-hero__text > * {
+  margin: 0;
+}
+.tcg-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bw-space-3);
+  margin-top: var(--bw-space-2);
+}
+
+/* Three cards fanned in the dark, the blue light of the orb behind them. */
+.tcg-hero__fan {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 30rem);
+  aspect-ratio: 1.15;
+  isolation: isolate;
+}
+.tcg-hero__fan::before {
+  content: "";
+  position: absolute;
+  inset: 8% 10% 0;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bw-tcg) 26%, transparent), transparent);
+  filter: blur(8px);
+}
+.tcg-card {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  width: 46%;
+  height: auto;
+  border-radius: 3.5% / 2.5%;
+  box-shadow:
+    0 0 0 1px rgba(236, 232, 222, 0.12),
+    0 24px 50px -12px rgba(0, 0, 0, 0.9);
+  transform-origin: 50% 110%;
+}
+.tcg-card--1 {
+  transform: translateX(-50%) translateX(-48%) rotate(-11deg);
+}
+.tcg-card--2 {
+  z-index: 1;
+  top: 0;
+  transform: translateX(-50%);
+}
+.tcg-card--3 {
+  transform: translateX(-50%) translateX(48%) rotate(11deg);
+}
+/* Phones and tablets: the art leads, kept inside the screen. */
+@media (max-width: 899px) {
+  .tcg-hero {
+    gap: var(--bw-space-5);
+    padding-top: var(--bw-space-3);
+  }
+  .tcg-hero__fan {
+    order: -1;
+    width: min(78%, 24rem);
+  }
+  .tcg-card {
+    width: 50%;
+  }
+  .tcg-card--1 {
+    transform: translateX(-50%) translateX(-38%) rotate(-9deg);
+  }
+  .tcg-card--3 {
+    transform: translateX(-50%) translateX(38%) rotate(9deg);
+  }
+}
+@media (min-width: 900px) {
+  .tcg-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--bw-space-8);
+  }
+}
+
+/* How a match begins: four steps numbered like chapters of a rulebook. */
+.tcg-steps {
+  padding: var(--bw-space-7) 0;
+  border-top: 1px solid var(--bw-hairline);
+}
+.tcg-steps__list {
+  display: grid;
+  gap: var(--bw-space-5);
+  margin: var(--bw-space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tcg-steps__list li {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+}
+.tcg-steps__num {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-sm);
+  letter-spacing: 0.2em;
+  color: var(--bw-tcg-ink);
+}
+.tcg-steps__title {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-lg);
+  letter-spacing: 0.03em;
+  color: var(--bw-ivory);
+}
+.tcg-steps__line {
+  font-size: var(--bw-text-sm);
+  color: var(--bw-bone);
+}
+@media (min-width: 760px) {
+  .tcg-steps__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--bw-space-6);
+  }
+}
+
+/* More of the universe: three quiet routes onward. */
+.tcg-more {
+  display: grid;
+  border-top: 1px solid var(--bw-hairline);
+}
+.tcg-more__item {
+  display: grid;
+  gap: 0.2rem;
+  padding: var(--bw-space-4) var(--bw-space-2);
+  border-bottom: 1px solid var(--bw-hairline);
+  transition: background-color var(--bw-dur-fast) var(--bw-ease);
+}
+.tcg-more__item:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bw-tcg) 7%, transparent), transparent 60%);
+}
+.tcg-more__label {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-lg);
+  letter-spacing: 0.03em;
+  color: var(--bw-ivory);
+}
+.tcg-more__label::after {
+  content: "  →";
+  color: var(--bw-ash);
+}
+.tcg-more__line {
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+}
+@media (min-width: 760px) {
+  .tcg-more {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--bw-space-6);
+  }
+}

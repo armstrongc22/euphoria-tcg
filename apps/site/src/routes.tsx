@@ -1,0 +1,41 @@
+import type { ComponentType } from "react";
+import type { RouteObject } from "react-router-dom";
+import { Layout } from "./layout/Layout";
+import { Home } from "./pages/Home";
+import { NotFound } from "./pages/NotFound";
+import { RouteError } from "./pages/RouteError";
+
+/**
+ * A page loaded on demand, in its own chunk, so the fountain (and every other
+ * page) doesn't download the card archive, the blog or the map. `module` names
+ * the page's source file: the prerender uses it to preload the page's chunk
+ * in that page's HTML (scripts/prerender.ts), so nothing waits on it.
+ */
+function page(module: string, load: () => Promise<ComponentType>): Pick<RouteObject, "lazy" | "handle"> {
+  return { lazy: async () => ({ Component: await load() }), handle: { module } };
+}
+
+/**
+ * Every route of the Euphoria Universe site. The Layout renders the shared
+ * chrome around an <Outlet/>. Shared by the browser router (router.tsx) and the
+ * build-time prerender (entry-server.tsx), so both always know the same pages.
+ * The page stylesheets stay in the main bundle (pageStyles.ts) so the cascade
+ * is the same whichever page loads first.
+ */
+export const routes: RouteObject[] = [
+  {
+    element: <Layout />,
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: <Home /> },
+      { path: "play", ...page("src/pages/Play.tsx", () => import("./pages/Play").then((m) => m.Play)) },
+      { path: "cards", ...page("src/pages/Cards.tsx", () => import("./pages/Cards").then((m) => m.Cards)) },
+      { path: "manga", ...page("src/pages/Manga.tsx", () => import("./pages/Manga").then((m) => m.Manga)) },
+      { path: "shop", ...page("src/pages/Shop.tsx", () => import("./pages/Shop").then((m) => m.Shop)) },
+      { path: "blog", ...page("src/pages/Blog.tsx", () => import("./pages/Blog").then((m) => m.Blog)) },
+      { path: "blog/:slug", ...page("src/pages/BlogPost.tsx", () => import("./pages/BlogPost").then((m) => m.BlogPost)) },
+      { path: "map", ...page("src/pages/MapPage.tsx", () => import("./pages/MapPage").then((m) => m.MapPage)) },
+      { path: "*", element: <NotFound /> },
+    ],
+  },
+];

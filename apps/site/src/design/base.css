@@ -1,0 +1,359 @@
+/* ============================================================================
+   Black Water base layer: element defaults, type, buttons, forms and focus,
+   on the tokens in tokens.css. Loaded after the legacy sheets (main.tsx), so
+   it re-points their tokens at the new palette: pages not yet redesigned take
+   the new stone, ivory and type without their layouts changing.
+   ========================================================================== */
+
+:root {
+  --c-bg: var(--bw-obsidian);
+  --c-bg-2: var(--bw-basalt);
+  --c-panel: var(--bw-charcoal);
+  --c-ink: var(--bw-ivory);
+  --c-ink-dim: var(--bw-ash);
+  --c-line: rgba(212, 208, 198, 0.14);
+  --font: var(--bw-font-body);
+  --shell-max: var(--bw-content);
+  --eu-ink: var(--bw-ivory);
+}
+
+html {
+  background: var(--bw-obsidian);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bw-obsidian);
+  color: var(--bw-ivory);
+  font-family: var(--bw-font-body);
+  font-size: var(--bw-text-md);
+  line-height: var(--bw-leading-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--bw-accent) 38%, transparent);
+  color: var(--bw-ivory);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+/* ---- focus: one ring, lit in the current vertical's colour ---------------- */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--bw-accent) 80%, var(--bw-ivory));
+  outline-offset: 3px;
+}
+
+.eu-skip {
+  background: var(--bw-ivory);
+  color: var(--bw-obsidian);
+  font-weight: 600;
+  border-radius: var(--bw-radius);
+}
+
+/* ---- the interior page frame ------------------------------------------------ */
+.eu-main {
+  max-width: var(--bw-content);
+  padding: var(--bw-space-7) var(--bw-gutter) var(--bw-space-9);
+}
+
+/* ---- type ------------------------------------------------------------------- */
+/* Display type: inscriptional capitals, lit silver to pearl like the carved
+   title, as if the light came from inside the cut. */
+.bw-display,
+.bw-title {
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-weight: 400;
+  letter-spacing: var(--bw-tracking-display);
+  line-height: var(--bw-leading-tight);
+  color: var(--bw-pearl-3);
+  background: var(--bw-pearl);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.bw-display {
+  font-size: var(--bw-text-display);
+}
+.bw-title {
+  font-size: var(--bw-text-3xl);
+}
+.bw-heading {
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-weight: 400;
+  font-size: var(--bw-text-2xl);
+  letter-spacing: 0.03em;
+  line-height: var(--bw-leading-snug);
+  color: var(--bw-ivory);
+}
+.bw-subheading {
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-weight: 400;
+  font-size: var(--bw-text-lg);
+  letter-spacing: 0.04em;
+  color: var(--bw-ivory);
+}
+/* A small label over a title: a short cut line, then the words. The line
+   takes the vertical's colour; the words stay ash. */
+.bw-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  margin: 0 0 var(--bw-space-3);
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--bw-ash);
+}
+.bw-eyebrow::before {
+  content: "";
+  flex: 0 0 1.75rem;
+  height: 1px;
+  background: color-mix(in srgb, var(--bw-accent) 70%, transparent);
+}
+.bw-lede {
+  margin: 0;
+  max-width: var(--bw-measure);
+  font-size: var(--bw-text-lg);
+  line-height: var(--bw-leading-body);
+  color: var(--bw-bone);
+}
+.bw-body {
+  max-width: var(--bw-measure);
+  color: var(--bw-bone);
+}
+.bw-meta {
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+  font-variant-numeric: tabular-nums;
+}
+.bw-prose a,
+.bw-link {
+  color: var(--bw-accent-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--bw-accent) 45%, transparent);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--bw-dur-fast) var(--bw-ease);
+}
+.bw-prose a:hover,
+.bw-link:hover {
+  text-decoration-color: currentColor;
+}
+/* A quiet "more" link: words then an arrow that moves a little on hover. */
+.bw-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-sm);
+  letter-spacing: 0.08em;
+  color: var(--bw-bone);
+  transition: color var(--bw-dur-fast) var(--bw-ease);
+}
+.bw-more::after {
+  content: "→";
+  transition: transform var(--bw-dur-base) var(--bw-ease);
+}
+.bw-more:hover {
+  color: var(--bw-ivory);
+}
+.bw-more:hover::after {
+  transform: translateX(3px);
+}
+/* A cut line between movements of a page. */
+.bw-rule {
+  height: 1px;
+  margin: var(--bw-space-8) 0;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--bw-hairline-strong) 20%, var(--bw-hairline-strong) 80%, transparent);
+}
+.bw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- buttons -----------------------------------------------------------------
+   Primary: a slab of pale stone lit from above. Secondary: a cut outline.
+   Every .eu-btn is a primary (the legacy filled colours included) unless it
+   is ghost or plain, which are secondaries, so one hierarchy holds across the site; the
+   current vertical's colour arrives only as light, on hover and focus. */
+.eu-btn,
+.bw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-height: 44px;
+  padding: 0.7rem 1.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--bw-radius);
+  font-family: var(--bw-font-display);
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transform: none;
+  transition:
+    background-color var(--bw-dur-fast) var(--bw-ease),
+    border-color var(--bw-dur-fast) var(--bw-ease),
+    color var(--bw-dur-fast) var(--bw-ease),
+    box-shadow var(--bw-dur-base) var(--bw-ease);
+}
+.eu-btn:hover,
+.bw-btn:hover {
+  transform: none;
+}
+.eu-btn:not(.eu-btn--ghost):not(.eu-btn--plain),
+.bw-btn--primary {
+  background: linear-gradient(180deg, #f1ede4, #cdc8be);
+  border-color: #f6f3ec;
+  color: #0b0c0e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 1px 0 rgba(0, 0, 0, 0.7),
+    0 10px 28px -14px rgba(0, 0, 0, 0.9);
+}
+.eu-btn:not(.eu-btn--ghost):not(.eu-btn--plain):hover,
+.bw-btn--primary:hover {
+  background: linear-gradient(180deg, #fbf8f1, #dcd7cd);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 1px 0 rgba(0, 0, 0, 0.7),
+    0 0 26px -6px color-mix(in srgb, var(--bw-accent) 55%, transparent);
+}
+.eu-btn.eu-btn--ghost,
+.eu-btn.eu-btn--plain,
+.eu-btn.eu-btn--blue.eu-btn--ghost,
+.bw-btn--secondary {
+  background: transparent;
+  border-color: var(--bw-hairline-strong);
+  color: var(--bw-ivory);
+  box-shadow: none;
+}
+.eu-btn.eu-btn--ghost:hover,
+.eu-btn.eu-btn--plain:hover,
+.eu-btn.eu-btn--blue.eu-btn--ghost:hover,
+.bw-btn--secondary:hover {
+  background: rgba(236, 232, 222, 0.05);
+  border-color: color-mix(in srgb, var(--bw-accent) 45%, var(--bw-ivory));
+}
+.eu-btn.eu-btn--sm,
+.bw-btn--sm {
+  min-height: 38px;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.85rem;
+}
+.eu-btn:disabled,
+.eu-btn[aria-disabled="true"],
+.bw-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ---- forms -------------------------------------------------------------------- */
+.eu-input,
+.pf-input,
+.pf-textarea,
+.bw-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--bw-hairline-strong);
+  border-radius: var(--bw-radius);
+  background: var(--bw-charcoal);
+  color: var(--bw-ivory);
+  font: inherit;
+  font-size: max(16px, 1rem); /* no zoom-on-focus on iOS */
+  transition:
+    border-color var(--bw-dur-fast) var(--bw-ease),
+    box-shadow var(--bw-dur-fast) var(--bw-ease);
+}
+.eu-input::placeholder,
+.pf-input::placeholder,
+.pf-textarea::placeholder,
+.bw-input::placeholder {
+  color: var(--bw-ash-dim);
+}
+.eu-input:focus,
+.pf-input:focus,
+.pf-textarea:focus,
+.bw-input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--bw-accent) 60%, var(--bw-ivory));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bw-accent) 22%, transparent);
+}
+
+/* ---- the email signup (Dispatch / Founder List) -------------------------------------
+   One form everywhere it appears (menu, manga, blog). The legacy rules live in
+   styles.css; these re-point them at the tokens. */
+.eu-signup .eu-signup__label {
+  font-size: var(--bw-text-sm);
+  font-weight: 500;
+  color: var(--bw-bone);
+}
+.eu-signup .eu-signup__input {
+  min-height: 44px;
+  background: var(--bw-obsidian);
+  color: var(--bw-ivory);
+  border: 1px solid var(--bw-hairline-strong);
+  border-radius: var(--bw-radius);
+  font-size: 1rem;
+}
+.eu-signup .eu-signup__input:focus {
+  outline: 2px solid color-mix(in srgb, var(--bw-accent) 80%, var(--bw-ivory));
+  outline-offset: 1px;
+  border-color: var(--bw-hairline-strong);
+  box-shadow: none;
+}
+.eu-signup .eu-signup__consent {
+  font-size: var(--bw-text-sm);
+  color: var(--bw-bone);
+}
+.eu-signup .eu-signup__consent input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--bw-ivory);
+}
+.eu-signup .eu-signup__privacy {
+  font-size: var(--bw-text-xs);
+  color: var(--bw-ash);
+}
+.eu-signup .eu-signup__status {
+  color: var(--bw-danger);
+}
+.eu-signup__success {
+  border-radius: var(--bw-radius);
+  background: var(--bw-charcoal);
+  border-color: var(--bw-hairline-strong);
+  border-left: 2px solid var(--bw-accent);
+  font-weight: 500;
+}
+.eu-signup__fallback a {
+  color: var(--bw-ivory);
+}

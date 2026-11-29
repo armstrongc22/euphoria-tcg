@@ -120,27 +120,29 @@ export function MarkerForm({
 
   return (
     <div
-      className="eu-modal"
+      className="eu-map-dialog"
       role="dialog"
       aria-modal="true"
       aria-label={isExisting ? "Edit marker" : "New marker"}
       onClick={onClose}
     >
       <form
-        className="eu-modal__card eu-map-form"
+        className="eu-map-dialog__panel eu-map-form"
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
       >
         <button
           type="button"
-          className="eu-modal__close"
+          className="eu-map-dialog__close"
           onClick={onClose}
           aria-label="Close"
         >
-          ×
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
         </button>
 
-        <h2 className="eu-modal__name">
+        <h2 className="eu-map-form__title">
           {isExisting ? "Edit marker" : "New marker"}
         </h2>
         <p className="eu-map-form__coords">

@@ -1,153 +1,102 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { NavLink, Link, useLocation } from "react-router-dom";
-import { BETA_URL } from "../beta";
-
-/** The three destinations the hub is built around (ux-reboot Phase C). */
-const PRIMARY: ReadonlyArray<{ to: string; label: string }> = [
-  { to: "/play", label: "Play" },
-  { to: "/map", label: "World" },
-  { to: "/manga", label: "Manga" },
-];
-
-/** Everything else stays one click away, just quieter. */
-const SECONDARY: ReadonlyArray<{ to: string; label: string }> = [
-  { to: "/cards", label: "Cards" },
-  { to: "/shop", label: "Shop" },
-  { to: "/blog", label: "Blog" },
-];
+import { useEffect, useState, type CSSProperties } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { AccountLink } from "./platform";
+import { BrandMark } from "./BrandMark";
+import { SiteSheet, useSiteMenu } from "./SiteMenu";
+import { MORE_LINKS, VERTICALS, verticalFor } from "./siteLinks";
 
 /**
- * The mobile sheet carries the FULL site navigation (mobile rehab): the three
- * big destination panels, then the quiet row — Home first, and the Founder
- * list (which lives on the Manga page's Kickstarter section).
- */
-const SHEET_MINOR: ReadonlyArray<{ to: string; label: string }> = [
-  { to: "/", label: "Home" },
-  ...SECONDARY,
-  { to: "/manga#kickstarter", label: "Founder List" },
-];
-
-/**
- * Top navigation: brand mark left, the Play / World / Manga trio center (with
- * the quieter secondary links beside them on desktop), and the Play Beta
- * energy button right. Compresses to a hairline once the page scrolls. On
- * small screens the links collapse behind a menu button that opens a
- * bottom-sheet of large diagonal panels (game-menu, thumb-first) — closed on
- * navigation, Escape, or the backdrop.
+ * The interior pages' navigation: a compact dark band. The carved mark leads
+ * back to the fountain; the four verticals follow the orbs' order, each with
+ * its orb's light, which brightens on the page you are in. The quieter links
+ * and the account sit to the right. Narrow screens fold everything into the
+ * menu sheet. The fountain itself has no bar (see FountainChrome).
  */
 export function Nav() {
   const [condensed, setCondensed] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const location = useLocation();
+  const menu = useSiteMenu();
+  const { pathname } = useLocation();
+  const current = verticalFor(pathname);
 
   useEffect(() => {
-    const onScroll = (): void => setCondensed(window.scrollY > 24);
+    const onScroll = (): void => setCondensed(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Any navigation closes the sheet (a link was chosen). location.key changes
-  // on every navigation, including hash-only ones like /manga#kickstarter.
-  useEffect(() => setSheetOpen(false), [location.key]);
-
-  useEffect(() => {
-    if (!sheetOpen) return;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setSheetOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sheetOpen]);
-
   return (
-    <header className={"eu-nav hub-nav" + (condensed ? " hub-nav--condensed" : "")}>
-      <Link to="/" className="eu-nav__brand" aria-label="Euphoria Universe home">
-        <span className="eu-nav__brand-mark">EUPHORIA</span>
-        <span className="eu-nav__brand-sub">UNIVERSE</span>
-      </Link>
-      <nav className="eu-nav__links hub-nav__links" aria-label="Primary">
-        {PRIMARY.map((link) => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            className={({ isActive }) =>
-              "eu-nav__link hub-nav__link hub-nav__link--primary" +
-              (isActive ? " eu-nav__link--active" : "")
-            }
+    <header className="bw-nav" data-condensed={condensed}>
+      <div className="bw-nav__inner">
+        <BrandMark />
+        <nav className="bw-nav__links" aria-label="Primary">
+          <ul className="bw-nav__verticals">
+            {VERTICALS.map((v) => (
+              <li key={v.key}>
+                <NavLink
+                  to={v.to}
+                  className="bw-nav__link bw-nav__link--vertical"
+                  data-current={current === v.key}
+                  style={{ "--orb": v.color } as CSSProperties}
+                >
+                  <span className="bw-orb-dot" aria-hidden="true" />
+                  {v.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+          <ul className="bw-nav__more">
+            {MORE_LINKS.map((l) => (
+              <li key={l.to}>
+                <NavLink to={l.to} className="bw-nav__link bw-nav__link--minor">
+                  {l.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="bw-nav__end">
+          <AccountLink className="bw-nav__account" />
+          <button
+            ref={menu.buttonRef}
+            type="button"
+            className="bw-nav__menu"
+            aria-expanded={menu.open}
+            aria-controls="bw-sheet"
+            onClick={menu.toggle}
           >
-            {link.label}
-          </NavLink>
-        ))}
-        <span className="hub-nav__divider" aria-hidden="true" />
-        {SECONDARY.map((link) => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            className={({ isActive }) =>
-              "eu-nav__link hub-nav__link hub-nav__link--secondary" +
-              (isActive ? " eu-nav__link--active" : "")
-            }
-          >
-            {link.label}
-          </NavLink>
-        ))}
-      </nav>
-      <a href={BETA_URL} className="eu-btn eu-btn--sm eu-btn--red eu-nav__cta hub-nav__cta">
-        Play Beta
-      </a>
-      <button
-        type="button"
-        className="hub-nav__menu"
-        aria-expanded={sheetOpen}
-        aria-controls="hub-sheet"
-        onClick={() => setSheetOpen((open) => !open)}
-      >
-        {sheetOpen ? "Close" : "Menu"}
-      </button>
-
-      {/* The sheet is PORTALED to <body>: .eu-nav's backdrop-filter makes the
-          header a containing block for position:fixed, which used to clip the
-          whole menu into the header strip (the "only Play the Beta" bug). */}
-      {sheetOpen
-        ? createPortal(
-            <div className="hub-sheet-backdrop" onClick={() => setSheetOpen(false)}>
-              <nav
-                id="hub-sheet"
-                className="hub-sheet"
-                aria-label="Menu"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {PRIMARY.map((link, i) => (
-                  <NavLink
-                    key={link.to}
-                    to={link.to}
-                    className={`hub-sheet__panel hub-sheet__panel--${i + 1}`}
-                  >
-                    {link.label}
-                  </NavLink>
-                ))}
-                <div className="hub-sheet__row">
-                  {SHEET_MINOR.map((link) => (
-                    <NavLink
-                      key={link.label}
-                      to={link.to}
-                      end={link.to === "/"}
-                      className="hub-sheet__minor"
-                    >
-                      {link.label}
-                    </NavLink>
-                  ))}
-                </div>
-                <a href={BETA_URL} className="hub-btn hub-btn--primary hub-sheet__cta">
-                  Play the Beta
-                </a>
-              </nav>
-            </div>,
-            document.body,
-          )
-        : null}
+            <span className="bw-nav__menu-icon" aria-hidden="true" />
+            Menu
+          </button>
+        </div>
+      </div>
+      {menu.open ? <SiteSheet id="bw-sheet" onClose={menu.close} /> : null}
     </header>
+  );
+}
+
+/**
+ * The fountain's own chrome: no bar, only the account and the menu in the
+ * top corner, appearing with the orbs once the camera has settled (the stage
+ * hides it until then). The orbs stay the primary navigation.
+ */
+export function FountainChrome() {
+  const menu = useSiteMenu();
+  return (
+    <div className="bwf-chrome">
+      <AccountLink className="bwf-chrome__link" />
+      <button
+        ref={menu.buttonRef}
+        type="button"
+        className="bwf-chrome__link bwf-chrome__menu"
+        aria-expanded={menu.open}
+        aria-controls="bw-sheet"
+        onClick={menu.toggle}
+      >
+        <span className="bw-nav__menu-icon" aria-hidden="true" />
+        Menu
+      </button>
+      {menu.open ? <SiteSheet id="bw-sheet" onClose={menu.close} /> : null}
+    </div>
   );
 }
