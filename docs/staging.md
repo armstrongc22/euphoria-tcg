@@ -88,10 +88,12 @@ Rules:
 - **The seed script** uses the same guard and dry-runs unless given `--apply`.
 - **SQL**:
   - `supabase/staging/tcg_baseline.sql` refuses to run on a project that already has TCG tables or accounts.
-  - Four files refuse any project with an account outside the reserved test domains, which means any project with
-    real players: `supabase/staging/access_matrix.sql`, `supabase/staging/default_privileges.sql`, and the two
-    proposals approved for staging only (`supabase/proposed/tcg_tables_read_only_for_service_role.sql` and
-    `pvp_integrity.sql`).
+  - Five files refuse any project with an account outside the reserved test domains, which means any project with
+    real players: `supabase/staging/access_matrix.sql`, `supabase/staging/default_privileges.sql`, and the three
+    proposals approved for staging only (`supabase/proposed/tcg_tables_read_only_for_service_role.sql`,
+    `pvp_integrity.sql` and `admin_find_users_cancel_at.sql`). Their production versions, without the guard, wait
+    for approval in `supabase/proposed/production/` (`docs/production-fixes.md`).
+  - `node scripts/e2e/isolation.mjs` re-checks all of this, read-only, and never contacts production.
   - The preflight, the schema capture, the access probe and the row counts are read-only transactions.
 - **The CLI**: never `supabase link` this repo to staging. The linked project is easy to confuse with production,
   and pushes to `master` are what apply migrations to production.
@@ -157,6 +159,8 @@ Rules:
      rows on TCG tables now read `blocked`, and everything else is unchanged. Rerun the seed too: it must still
      succeed, because it writes TCG rows as each player and only the manga grant with the server key. The browser
      tests below then run with the restriction in place.
+   - **Admin → Subscribers cancellation date, staging only** (approved 2026-11-29; applied): run
+     `supabase/proposed/admin_find_users_cancel_at.sql`. `admin_find_users` then also returns `cancel_at`.
 9. Optional, for password-recovery tests on addresses other than your own: **Authentication → Emails → SMTP
    Settings** with Resend (`smtp.resend.com`, port 465, user `resend`, password a Resend API key, sender on a
    domain verified in Resend). Free.
@@ -193,7 +197,11 @@ real sandbox Checkout:
 - renewals and plan changes (Stripe test clocks), cancellation, refund, expiry;
 - the billing portal, and duplicate and out-of-order webhook redelivery (`stripe events resend`).
 
-**Results, 2026-11-29** (staging, Stripe sandbox only; the test scripts were kept outside the repo):
+The suites are in [`scripts/e2e/`](../scripts/e2e/README.md): `node scripts/e2e/run-all.mjs`, then
+`node scripts/e2e/reset-credentials.mjs` when testing ends. Every account they use registers through the site's sign-up
+form. The latest acceptance run is [`staging-acceptance.md`](staging-acceptance.md).
+
+**First results, 2026-11-29** (staging, Stripe sandbox only; scripts outside the repo then):
 
 | Suite | Result | Notes |
 |---|---|---|

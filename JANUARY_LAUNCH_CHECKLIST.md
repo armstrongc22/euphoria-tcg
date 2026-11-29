@@ -16,7 +16,7 @@ production migration · §7 Stripe live configuration · §8 Managed Payments
 eligibility · §9 Transactional email domain · §10 Branded addresses ·
 §11 Production deployment procedure · §12 Final security and regression tests ·
 §13 Rollback procedures · §14 Premium outside Stripe · §15 Launch readiness (2026-11-29) ·
-§16 **Everything that needs you** (one checklist)
+§16 **Everything that needs you** (one checklist) · §17 **January deployment checklist** (consolidated, in order)
 
 Related docs: [`docs/staging.md`](docs/staging.md) (free staging and browser tests),
 [`docs/payment-methods.md`](docs/payment-methods.md), [`docs/premium-country-coverage.md`](docs/premium-country-coverage.md),
@@ -763,3 +763,96 @@ Nothing below happens without you. The items are in the order that unblocks the 
 **Launch**
 - [ ] Review the branch and approve the PR. Merging and deploying are yours (§11 Phase A and B).
 - [ ] Live smoke test with your own card (§11.13), then `premium_enabled` on.
+
+## 17. January deployment checklist (consolidated)
+
+One pass, in order. Each step points to its detail; nothing here is new. Steps marked **(you)** need the owner, and
+anything paid or live needs approval first. The staging acceptance report is
+[`docs/staging-acceptance.md`](docs/staging-acceptance.md).
+
+**A. Before January, at no cost**
+
+1. [ ] **(you)** Fix the Stripe sandbox key and the staging Auth settings (§16). Then finish the refund and website
+   sign-up runs: `node scripts/e2e/run-all.mjs`. Every suite passes.
+2. [ ] **(you)** Managed Payments written confirmation (§8.1, §16). This is the longest lead.
+3. [ ] **(you)** Accountant: the tax code. Legal: the three legal pages, the price display, and the **refund policy
+   wording**. The page still says "[refund policy to be confirmed]". As built, a refund never changes access by
+   itself; access ends when the subscription is cancelled in Stripe (`scripts/e2e/refunds.mjs`). The wording must
+   match that, or the code must change before launch.
+4. [ ] **(you)** Production backup and isolated restore test (`docs/backup-recovery.md`).
+5. [ ] **(you)** Decide each prepared database fix for production (`docs/production-fixes.md`):
+   - PvP integrity (ENGINE_LOCK);
+   - TCG tables read-only for server keys;
+   - `admin_find_users` with `cancel_at`.
+
+   Approved fixes become migrations in the launch PR.
+
+**B. Accounts and paid upgrades (approve each, §1)**
+
+6. [ ] **(you)** Supabase Pro, Cloudflare Workers Paid, the R2 bucket `euphoria-manga-prod` (§5). About $30 a month.
+7. [ ] **(you)** Resend account (free tier), the sending domain verified (SPF, DKIM, bounce MX), and DMARC at `p=none`
+   (§9, `docs/email-delivery.md` §1).
+
+**C. Configuration (no deploy yet)**
+
+8. [ ] **(you)** Stripe live (§7):
+   - product, both prices, the portal, and the webhook endpoint with the same 21 events as staging
+     (`scripts/e2e/README.md`);
+   - a restricted live key with the staging key's permission list: Charges and Refunds **Read**, Refunds and
+     Payment Methods **None**. Compare it in the Dashboard with the sandbox key that
+     `node scripts/stripe-check-key.mjs` passed. The script itself only accepts sandbox keys.
+9. [ ] **(you)** Production Worker secrets (§4), including `RESEND_API_KEY`, `STRIPE_SECRET_KEY`,
+   `STRIPE_WEBHOOK_SECRET` and `MEDIA_SIGNING_KEY`. Set them with `npx wrangler secret put`, never in a file.
+10. [ ] Root `wrangler.jsonc` production block (§11.5), with the email vars as in `docs/email-delivery.md` §2.
+11. [ ] **(you)** Supabase production Auth (§6.6, `docs/email-delivery.md` §3):
+    - Confirm email **OFF**;
+    - Site URL `https://euphoriauniverse.com`;
+    - the `/account/update-password` redirect;
+    - custom SMTP through Resend.
+12. [ ] **(you)** Real inbox test of verification and recovery mail (`docs/email-delivery.md` §4). SPF, DKIM and
+    DMARC must pass.
+
+**D. Database, read-only first (§6)**
+
+13. [ ] **(you)** The same day as the merge, read-only:
+    - a backup;
+    - `row_counts.sql`;
+    - `manga_preflight.sql` (no `STOP` rows);
+    - `schema_capture.sql` and its compare.
+
+    Save every output.
+14. [ ] In the PR:
+    - `APPLIED_TO_PRODUCTION` gets `20261126170000`;
+    - each approved fix from step 5 is copied to `supabase/migrations/` with a later version
+      (`docs/production-fixes.md`, "Applying").
+
+**E. Final rehearsal on staging**
+
+15. [ ] Stack up (`scripts/e2e/README.md`), then `node scripts/e2e/run-all.mjs`: isolation, ownership, admin, reader,
+    checkout, lifecycle and refunds all pass. Then `node scripts/e2e/reset-credentials.mjs`.
+16. [ ] Tests pass: `npx vitest run packages/core apps/site apps/edge` and `npm run typecheck`.
+
+**F. Deploy (Phase A: backend live, UI hidden, §11)**
+
+17. [ ] **(you)** PR `feat/manga-platform → master`. Review it, then merge it. CI applies the migrations
+    (`supabase db push`) and deploys the Worker and assets.
+18. [ ] Check `/api/health`: production, Supabase, Stripe live, `email: "resend"`, media signing and the bucket
+    (§11.8).
+19. [ ] Check the existing site and the beta (§11.9).
+20. [ ] Check the database after the migration (§6.5). The preflight's fingerprints change only where an approved fix
+    says (`docs/production-fixes.md`, step 6). `access_probe.sql` shows no `EXPOSED` rows.
+21. [ ] **(you)** The WAF rate-limit rule, the security headers and the GA4 redaction (§11.10, §11.10a).
+
+**G. Open to readers (Phase B)**
+
+22. [ ] **(you)** First admin and MFA, then chapters uploaded and previewed as a reader (§6.7, §11.11).
+23. [ ] **(you)** `VITE_MANGA_PLATFORM=1` and `VITE_SUPPORT_EMAIL`, then the hosted-site deploy (§11.12).
+24. [ ] **(you)** Live smoke test with your own card (§11.13):
+    - sign up and verify through the real inbox;
+    - subscribe, and the premium pages unlock;
+    - cancel in the portal: Admin → Subscribers says "Ends <date>" (if fix 3 is approved);
+    - refund yourself, and the refund appears in Admin → Overview.
+25. [ ] **(you)** `premium_enabled` on. Announce.
+
+**If something goes wrong:** follow §13 for the site, Worker and Stripe. Each database fix has its own rollback
+(`docs/production-fixes.md`, "Rolling back"). The manga migration is additive; its rollback is in §13.
