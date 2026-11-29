@@ -16,6 +16,7 @@ export type AnalyticsEvent =
   | "awakening_skip"
   | "awakening_fallback"
   | "awakening_replay"
+  | "awakening_request"
   | "orb_highlight"
   | "orb_select"
   | "dispatch_signup";

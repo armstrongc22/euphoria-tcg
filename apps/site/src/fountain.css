@@ -250,6 +250,10 @@
   right: clamp(0.75rem, 2vw, 1.5rem);
   bottom: clamp(0.75rem, 2vw, 1.5rem);
   z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 .bwf-control {
   font: inherit;
@@ -272,6 +276,11 @@
 .bwf-control:focus-visible {
   color: var(--eu-ink);
   border-color: rgba(242, 244, 248, 0.5);
+}
+.bwf-control:disabled {
+  cursor: progress;
+  color: rgba(242, 244, 248, 0.55);
+  border-color: var(--eu-hairline);
 }
 
 /* ---- portrait: widen the frame ---------------------------------------------- */

@@ -16,9 +16,6 @@ export const FRAME_ASPECT = 16 / 9;
 export const AWAKENING_SECONDS = 36;
 export const ARRIVAL_SECONDS = 34;
 
-/** Give up waiting for the awakening after this long and show the rest state. */
-export const INTRO_TIMEOUT_MS = 12_000;
-
 /** The awakening plays once per browser session. */
 export const SESSION_KEY = "eu-fountain-awakened";
 
@@ -110,6 +107,64 @@ export function openingReason(input: OpeningInput): OpeningReason {
   if (input.saveData) return "save_data";
   if (input.effectiveType === "slow-2g" || input.effectiveType === "2g") return "slow_network";
   return input.seen ? "seen" : "first_visit";
+}
+
+/* ---- slow connections ------------------------------------------------------------
+ * The awakening is downloaded whole before it plays (Workers static assets
+ * don't serve byte ranges), and a first visit waits for it in darkness. That
+ * wait is kept short: the awakening plays only if its download shows it can
+ * be here within INTRO_BUDGET_MS; otherwise the visit falls back to the still
+ * with the orbs, and "Play the awakening" is offered instead.
+ */
+
+/** The longest a first visit waits in darkness for the awakening to download. */
+export const INTRO_BUDGET_MS = 6_000;
+
+/** How long a download runs before its pace is judged (connections ramp up). */
+export const INTRO_PROBE_MS = 2_000;
+
+/** Byte sizes of the clips in public/fountain (a test checks them against the files). */
+export const CLIP_BYTES: Readonly<Record<string, number>> = {
+  "awakening-1080.webm": 14_201_291,
+  "awakening-540.webm": 3_683_697,
+  "awakening-720.mp4": 11_765_356,
+  "loop-1080.webm": 3_206_289,
+  "loop-540.webm": 729_114,
+  "loop-720.mp4": 4_079_158,
+};
+
+export function clipBytes(clip: Clip, format: VideoFormat, size: VideoSize): number {
+  const name = clipUrl("", clip, format, size).replace(/^fountain\//, "");
+  const bytes = CLIP_BYTES[name];
+  if (bytes === undefined) throw new Error(`no size for ${name}`);
+  return bytes;
+}
+
+/**
+ * During the download: true once it is clear it won't finish within the
+ * budget, judged from its pace after INTRO_PROBE_MS.
+ */
+export function downloadTooSlow(elapsedMs: number, receivedBytes: number, totalBytes: number): boolean {
+  if (elapsedMs < INTRO_PROBE_MS) return false;
+  if (receivedBytes >= totalBytes) return false;
+  if (receivedBytes <= 0) return true;
+  const projected = elapsedMs + ((totalBytes - receivedBytes) * elapsedMs) / receivedBytes;
+  return projected > INTRO_BUDGET_MS;
+}
+
+/**
+ * When the 1080p download is too slow: the 540p awakening instead, if at the
+ * pace measured so far it would arrive within a fresh budget; else null.
+ */
+export function smallerAwakening(
+  format: VideoFormat,
+  size: VideoSize,
+  elapsedMs: number,
+  receivedBytes: number,
+): VideoSize | null {
+  if (format !== "webm" || size !== "1080" || receivedBytes <= 0 || elapsedMs <= 0) return null;
+  const ms = (clipBytes("awakening", format, "540") * elapsedMs) / receivedBytes;
+  return ms <= INTRO_BUDGET_MS ? "540" : null;
 }
 
 export function chooseOpening(input: OpeningInput): Opening {

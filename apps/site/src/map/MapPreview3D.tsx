@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { imageToNormalizedCoords } from "./coords";
 import { factionColor, type MapMarker } from "./markers";
 
-const MAP_SRC = `${import.meta.env.BASE_URL}maps/euphoria-base-map.png`;
+const MAP_SRC = `${import.meta.env.BASE_URL}maps/euphoria-base-map.webp`;
 
 interface MapPreview3DProps {
   /** The same marker set the 2D notation system edits — read-only here. */

@@ -51,7 +51,7 @@ import {
   worldDepthFor,
 } from "./flight-math";
 
-const MAP_SRC = `${import.meta.env.BASE_URL}maps/euphoria-base-map.png`;
+const MAP_SRC = `${import.meta.env.BASE_URL}maps/euphoria-base-map.webp`;
 /** Optional terrain heightmap (see module doc); missing file = flat plane. */
 const HEIGHT_SRC = `${import.meta.env.BASE_URL}maps/euphoria-heightmap.png`;
 
