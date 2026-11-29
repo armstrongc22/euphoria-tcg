@@ -34,6 +34,8 @@ const MIME: Record<string, string> = {
   ".webmanifest": "application/manifest+json",
   ".webm": "video/webm",
   ".mp4": "video/mp4",
+  ".ttf": "font/ttf",
+  ".woff2": "font/woff2",
 };
 
 function rootPublicAssets(dir: string): Plugin {
