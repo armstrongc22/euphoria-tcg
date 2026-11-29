@@ -1,27 +1,47 @@
 import { Link } from "react-router-dom";
+import { PLATFORM_FOOTER_COLUMNS } from "./platform";
+import { BrandMark } from "./BrandMark";
+import { VERTICALS } from "./siteLinks";
 
-/** Site footer: faction accent bar, section links, and a beta note. */
+/** Site footer: the mark, the destinations in three short columns, and a beta note. */
 export function Footer() {
   return (
-    <footer className="eu-footer">
-      <div className="eu-footer__accents" aria-hidden="true">
-        <span className="eu-accent eu-accent--red" />
-        <span className="eu-accent eu-accent--blue" />
-        <span className="eu-accent eu-accent--white" />
-        <span className="eu-accent eu-accent--green" />
-        <span className="eu-accent eu-accent--purple" />
-      </div>
-      <div className="eu-footer__row">
-        <span className="eu-footer__brand">Euphoria Universe</span>
-        <nav className="eu-footer__links" aria-label="Footer">
-          <Link to="/play">Play</Link>
-          <Link to="/cards">Cards</Link>
-          <Link to="/manga">Manga</Link>
-          <Link to="/shop">Shop</Link>
-          <Link to="/blog">Blog</Link>
-          <Link to="/map">Map</Link>
+    <footer className="bw-footer">
+      <div className="bw-footer__inner">
+        <div className="bw-footer__brand">
+          <BrandMark />
+          <p className="bw-footer__line">A dark-fantasy universe in manga, cards and lore. Beta: worlds in progress.</p>
+        </div>
+        <nav className="bw-footer__links" aria-label="Footer">
+          <div className="bw-footer__col">
+            <p className="bw-footer__head">Explore</p>
+            <ul>
+              {VERTICALS.map((v) => (
+                <li key={v.key}>
+                  <Link to={v.to}>{v.label}</Link>
+                </li>
+              ))}
+              <li>
+                <Link to="/cards">Cards</Link>
+              </li>
+              <li>
+                <Link to="/map">World map</Link>
+              </li>
+            </ul>
+          </div>
+          {PLATFORM_FOOTER_COLUMNS.map((col) => (
+            <div className="bw-footer__col" key={col.head}>
+              <p className="bw-footer__head">{col.head}</p>
+              <ul>
+                {col.links.map((l) => (
+                  <li key={l.to}>
+                    <Link to={l.to}>{l.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
-        <span className="eu-footer__note">Beta · worlds in progress</span>
       </div>
     </footer>
   );

@@ -1,108 +1,130 @@
 /**
- * Universe-hub smoke tests (ux-reboot Phase C): the Home hub renders all six
- * sections with working destinations, and the reworked Nav exposes the
- * Play/World/Manga trio, the secondary links, and the mobile menu button.
- * Rendered with react-dom/server (no DOM/browser needed) inside a MemoryRouter.
+ * The way in and the way around: the homepage is the fountain and nothing
+ * else, interior pages carry the compact nav and footer, and the nav follows
+ * the orbs (order, colours, destinations). Rendered with react-dom/server
+ * inside a MemoryRouter (no DOM needed).
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from "react-router-dom";
 import { Home } from "../src/pages/Home";
 import { Nav } from "../src/layout/Nav";
+import { Footer } from "../src/layout/Footer";
+import { Layout } from "../src/layout/Layout";
+import { VERTICALS, verticalFor } from "../src/layout/siteLinks";
+import { FOUNTAIN_ORBS } from "../src/fountain/fountain";
 
-const render = (node: React.ReactElement): string =>
-  renderToStaticMarkup(<MemoryRouter>{node}</MemoryRouter>);
+const render = (node: React.ReactElement, path = "/"): string =>
+  renderToStaticMarkup(<MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>);
 
-describe("Home — the universe hub", () => {
+describe("Home — the Black Water Fountain, full screen", () => {
   const html = render(<Home />);
 
-  it("opens on the fountain stage, its carved title the only header", () => {
-    expect(html).toContain("hub-hero hub-hero--fountain");
+  it("is the fountain stage and nothing else: one heading, no landing sections", () => {
+    expect(html).toContain('class="bwf-stage"');
     expect(html).toContain('<h1 class="bwf-title');
     expect((html.match(/<h1[ >]/g) ?? []).length).toBe(1);
-    // The previous hero copy and CTAs are gone (the beta promo keeps its own).
-    expect(html).not.toContain("A world at war.");
-    expect(html).not.toContain("hub-hero__eyebrow");
-    expect(html).not.toContain("Explore the World");
-    expect(html).toContain("Play the Beta");
+    expect((html.match(/<section[ >]/g) ?? []).length).toBe(0);
+    for (const gone of ["hub-panel", "Join the Euphoria Dispatch", "hub-hero", "eu-signup", "maps/"]) {
+      expect(html).not.toContain(gone);
+    }
   });
 
-  it("renders the beta promo with a LIVE chip and three card cabinets", () => {
-    expect(html).toContain("hub-panel--beta");
-    expect(html).toContain("hub-chip--live");
-    expect((html.match(/hub-cabinet--/g) ?? []).length).toBe(3);
-    // Mobile rehab: cabinets load the ~60KB optimized thumbs, NOT the ~3MB
-    // full PNGs that stalled mobile connections.
-    expect((html.match(/optimized\/[\w-]+\/[\w-]+\.webp/g) ?? []).length).toBe(3);
-    expect(html).not.toContain('src="/monk/'); // no full-art srcs on the hub
+  it("keeps the four orb links, named for screen readers, behind a skip target", () => {
+    expect(html).toContain('id="fountain-orbs"');
+    for (const orb of FOUNTAIN_ORBS) expect(html).toContain(`href="${orb.to}"`);
+    expect(html).toContain("Four lights over the Black Water Fountain lead into it");
   });
 
-  it("renders the world section with the LIGHT map teaser and live marker pins", () => {
-    expect(html).toContain("hub-panel--world");
-    // Mobile rehab: the ~150KB teaser, not the 2.8MB full base map.
-    expect(html).toContain("maps/euphoria-base-map-teaser.webp");
-    expect(html).not.toContain("maps/euphoria-base-map.png");
-    expect((html.match(/hub-map__pin/g) ?? []).length).toBeGreaterThanOrEqual(4);
+  it("puts the menu in the fountain's own corner chrome, not a bar", () => {
+    expect(html).toContain("bwf-chrome-slot");
+    expect(html).toContain('aria-controls="bw-sheet"');
+    expect(html).not.toContain('class="bw-nav"');
+  });
+});
+
+describe("Layout — fountain versus interior", () => {
+  // Layout uses ScrollRestoration, which needs a data router.
+  const page = (path: string): string =>
+    renderToStaticMarkup(
+      <RouterProvider
+        router={createMemoryRouter(
+          [
+            {
+              element: <Layout />,
+              children: [
+                { path: "/", element: <p>fountain</p> },
+                { path: "*", element: <p>interior</p> },
+              ],
+            },
+          ],
+          { initialEntries: [path] },
+        )}
+      />,
+    );
+
+  it("gives the fountain the whole screen: no nav, no footer", () => {
+    const html = page("/");
+    expect(html).toContain("eu-shell--fountain");
+    expect(html).not.toContain('class="bw-nav"');
+    expect(html).not.toContain("bw-footer");
+    expect(html).toContain('href="#fountain-orbs"');
+  });
+
+  it("gives interior pages the nav, the footer and their vertical's accent", () => {
+    const manga = page("/manga/chapters");
+    expect(manga).toContain('class="bw-nav"');
+    expect(manga).toContain("bw-footer");
+    expect(manga).toContain('data-vertical="manga"');
+    expect(page("/play")).toContain('data-vertical="tcg"');
+    expect(page("/map")).not.toContain("data-vertical");
+  });
+});
+
+describe("Nav — the orbs, as a compact bar", () => {
+  const html = render(<Nav />, "/shop");
+
+  it("lists the four verticals in the fountain's order, with the orbs' colours", () => {
+    expect(VERTICALS.map((v) => [v.to, v.label, v.color])).toEqual(FOUNTAIN_ORBS.map((o) => [o.to, o.label, o.color]));
+    const order = VERTICALS.map((v) => html.indexOf(`href="${v.to}"`));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect((html.match(/bw-nav__link--vertical/g) ?? []).length).toBe(4);
+  });
+
+  it("marks the current vertical and leads back to the fountain", () => {
+    expect(html).toMatch(/href="\/shop"[^>]*data-current="true"|data-current="true"[^>]*href="\/shop"/);
+    expect((html.match(/data-current="true"/g) ?? []).length).toBe(1);
+    expect(html).toContain('aria-label="EUPHORIA: return to the fountain"');
+    expect(html).toContain('href="/"');
+  });
+
+  it("keeps the quieter links and a closed menu", () => {
+    expect(html).toContain('href="/cards"');
     expect(html).toContain('href="/map"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("bw-sheet-backdrop");
   });
 
-  it("renders manga, dispatch, and shop sections with their destinations", () => {
-    expect(html).toContain("hub-panel--manga");
-    expect(html).toContain('href="/manga"');
-    expect(html).toContain("hub-panel--founders");
-    expect(html).toContain("Euphoria Dispatch");
-    expect(html).toContain("Kickstarter");
-    expect(html).toContain("hub-panel--shop");
-    expect(html).toContain("Volume 1");
-    expect(html).toContain('href="/shop"');
+  it("maps every route to its vertical", () => {
+    expect(verticalFor("/manga")).toBe("manga");
+    expect(verticalFor("/manga/read/x")).toBe("manga");
+    expect(verticalFor("/premium")).toBe("manga");
+    expect(verticalFor("/shop")).toBe("shop");
+    expect(verticalFor("/blog/dwarves")).toBe("blog");
+    expect(verticalFor("/play")).toBe("tcg");
+    expect(verticalFor("/cards")).toBe("tcg");
+    expect(verticalFor("/map")).toBeNull();
+    expect(verticalFor("/account")).toBeNull();
   });
+});
 
-  it("renders the Dispatch email form when Supabase is configured (never the fallback)", () => {
-    // The ONE shared InterestForm serves every viewport — there is no
-    // desktop/mobile branch. With env present it must render the real form;
-    // the "Signups open with the campaign" line is only the no-env fallback.
-    vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("VITE_SUPABASE_ANON_KEY", "anon-key");
-    try {
-      const configured = render(<Home />);
-      expect(configured).toContain("Join the Euphoria Dispatch");
-      expect(configured).toContain("eu-signup");
-      expect(configured).toContain("Join the List");
-      expect(configured).not.toContain("Signups open with the campaign");
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("carves the EUPHORIA title into the hero (a render, not the 2.4MB logo png)", () => {
-    expect(html).toContain('<h1 class="bwf-title');
-    expect(html).toContain("fountain/title/euphoria-glow-1200.jpg");
-    expect(html).not.toContain("images/brand/euphoria.png");
-  });
-
-  it("renders the four-nation faction strip with emblems and destinations", () => {
-    expect(html).toContain("hub-panel--factions");
-    expect((html.match(/hub-faction__logo/g) ?? []).length).toBe(4);
-    for (const img of [
-      "images/factions/dwarf_faction.webp",
-      "images/factions/monk_faction.webp",
-      "images/factions/surfer_faction.webp",
-      "images/factions/sonic_faction.webp",
-    ]) {
-      expect(html).toContain(img);
-    }
-    expect(html).toContain('href="/blog/dwarves"');
-    expect(html).toContain('href="/blog/monks"');
-    expect(html).toContain('href="/blog/surfers"');
-    expect(html).toContain('href="/cards?faction=Sonic"');
-    // Dossier tiles: emblem bloom wrapper + faction title under each crest.
-    expect((html.match(/hub-faction__emblem/g) ?? []).length).toBe(4);
-    for (const title of ["Dwarf", "Monk", "Sonic", "Surfer"]) {
-      expect(html).toContain(`<span class="hub-faction__title">${title}</span>`);
-    }
-    expect((html.match(/Read the File/g) ?? []).length).toBe(4);
-    // Shamans are an anomaly, never a nation tile.
-    expect(html).not.toContain("shaman_faction");
+describe("Footer", () => {
+  it("links every vertical and the world", () => {
+    const html = render(<Footer />, "/blog");
+    for (const v of VERTICALS) expect(html).toContain(`href="${v.to}"`);
+    expect(html).toContain('href="/cards"');
+    expect(html).toContain('href="/map"');
   });
 });
 
@@ -126,32 +148,13 @@ describe("BlogPost — faction banner", () => {
   });
 });
 
-describe("Nav — hub rework", () => {
-  const html = render(<Nav />);
-
-  it("puts the Play / World / Manga trio first-class", () => {
-    for (const [href, label] of [
-      ["/play", "Play"],
-      ["/map", "World"],
-      ["/manga", "Manga"],
-    ] as const) {
-      expect(html).toContain(`href="${href}"`);
-      expect(html).toContain(label);
-    }
-    expect((html.match(/hub-nav__link--primary/g) ?? []).length).toBe(3);
-  });
-
-  it("keeps the secondary links and the beta CTA reachable", () => {
-    expect((html.match(/hub-nav__link--secondary/g) ?? []).length).toBe(3);
-    expect(html).toContain('href="/cards"');
-    expect(html).toContain('href="/shop"');
-    expect(html).toContain('href="/blog"');
-    expect(html).toContain("Play Beta");
-  });
-
-  it("exposes the mobile menu button, sheet closed by default", () => {
-    expect(html).toContain("hub-nav__menu");
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain("hub-sheet-backdrop");
+describe("Play — the TCG landing", () => {
+  it("launches the beta with a real navigation and shows real card art", async () => {
+    const { Play } = await import("../src/pages/Play");
+    const html = render(<Play />, "/play");
+    expect(html).toContain('href="/beta/"');
+    expect(html).toContain("Launch the Beta");
+    expect((html.match(/class="tcg-card /g) ?? []).length).toBe(3);
+    expect(html).toContain("optimized/");
   });
 });

@@ -19,3 +19,8 @@ createRoot(rootEl).render(
     <RouterProvider router={router} />
   </StrictMode>,
 );
+
+// The design system last: it re-points the legacy tokens and owns the chrome.
+import "./design/tokens.css";
+import "./design/base.css";
+import "./design/chrome.css";
