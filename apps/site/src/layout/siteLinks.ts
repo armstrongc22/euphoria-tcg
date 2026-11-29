@@ -5,7 +5,7 @@
  * way in, and the nav repeats its order so it stays recognisable.
  */
 import { FOUNTAIN_ORBS, type OrbKey } from "../fountain/fountain";
-import { PLATFORM_MORE_LINKS, type ChromeLink } from "./platform";
+import { PLATFORM_ENABLED, PLATFORM_MORE_LINKS, type ChromeLink } from "./platform";
 
 export interface Vertical {
   key: OrbKey;
@@ -17,7 +17,8 @@ export interface Vertical {
 }
 
 const BLURB: Record<OrbKey, string> = {
-  manga: "Read the chapters",
+  // Until the reader launches (Phase 2) nothing is readable yet.
+  manga: PLATFORM_ENABLED ? "Read the chapters" : "In production",
   shop: "Wear the universe",
   blog: "Lore and development",
   tcg: "Play the card game",

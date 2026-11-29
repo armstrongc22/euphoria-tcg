@@ -1,211 +1,176 @@
 import { Link } from "react-router-dom";
 import { InterestForm } from "../signup/InterestForm";
 import { usePageTitle } from "../usePageTitle";
+import { EXTERNAL_LINKS } from "../siteConfig";
+import "./manga.css";
 
-const SUPPORT: ReadonlyArray<{
-  to: string;
-  label: string;
-  blurb: string;
-  tone: string;
-  cta: string;
-}> = [
+const BASE = import.meta.env.BASE_URL;
+
+const SUPPORT: ReadonlyArray<{ to: string; label: string; blurb: string }> = [
   {
     to: "#kickstarter",
-    label: "Get Kickstarter updates",
-    blurb:
-      "Be first to know when the campaign goes live. Until then, every update lands on the blog.",
-    tone: "purple",
-    cta: "Join the list",
+    label: "Join the Founder List",
+    blurb: "Be first to know when the Kickstarter goes live. Until then, every update lands on the blog.",
   },
   {
     to: "/shop",
     label: "Support through the shop",
-    blurb:
-      "Every purchase helps support Euphoria’s manga production and launch.",
-    tone: "green",
-    cta: "Visit the shop",
+    blurb: "Every purchase helps fund the manga's production, from art to printing.",
   },
   {
     to: "/play",
-    label: "Play & share the TCG beta",
-    blurb:
-      "The game is live. Playing and sharing it grows the universe the manga lives in.",
-    tone: "red",
-    cta: "Play the beta",
+    label: "Play and share the TCG beta",
+    blurb: "The game is live. Playing and sharing it grows the universe the manga lives in.",
   },
   {
     to: "/blog",
     label: "Follow development",
-    blurb:
-      "Lore drops, art direction, and progress updates as the universe takes shape.",
-    tone: "blue",
-    cta: "Read the blog",
+    blurb: "Lore, art direction and progress as the universe takes shape.",
   },
 ];
 
-const PROOF: ReadonlyArray<{
-  to: string;
-  label: string;
-  blurb: string;
-  tone: string;
-}> = [
-  {
-    to: "/cards",
-    label: "The Cards",
-    blurb: "A full faction-based card archive — the universe, already designed.",
-    tone: "blue",
-  },
-  {
-    to: "/play",
-    label: "The TCG Beta",
-    blurb: "A playable game with a live rules engine. Not a mockup — real.",
-    tone: "red",
-  },
-  {
-    to: "/blog",
-    label: "Development Updates",
-    blurb: "Follow the build in the open as the world comes together.",
-    tone: "green",
-  },
-  {
-    to: "/map",
-    label: "The Map",
-    blurb: "An explorable view of the Euphoria worlds — in development.",
-    tone: "white",
-  },
+const PROOF: ReadonlyArray<{ to: string; label: string; blurb: string }> = [
+  { to: "/cards", label: "The cards", blurb: "A full faction-based card archive: the universe, already designed." },
+  { to: "/play", label: "The TCG beta", blurb: "A playable game with a live rules engine. Not a mock-up." },
+  { to: "/blog", label: "Development updates", blurb: "The build, followed in the open as the world comes together." },
+  { to: "/map", label: "The world map", blurb: "An explorable view of the EUPHORIA worlds, in development." },
 ];
 
 /**
- * /manga — a pre-launch support & conversion page. There is no published manga
- * yet, so this page never presents chapters as readable; it positions Euphoria
- * as a manga-first universe being built through the TCG, merch, and community
- * support, and drives Kickstarter interest / shop support / TCG traffic. No
- * publication or campaign dates, pricing, names, or guarantees are claimed.
+ * /manga before the reader launches: the manga is in production, and this page
+ * says so plainly. It never presents chapters as readable and claims no dates,
+ * prices or names; it gathers the Founder List (Kickstarter interest) and points
+ * to the shop, the TCG and the blog. When a WEBTOON link is configured
+ * (VITE_WEBTOON_URL) it is offered alongside. The plate is the carved MANGA
+ * from the fountain's header.
  */
 export function Manga() {
   usePageTitle("Manga");
+  const webtoon = EXTERNAL_LINKS.find((l) => l.key === "webtoon");
   return (
-    <div className="eu-page eu-page--purple eu-manga">
-      <section className="eu-manga__hero">
-        <p className="eu-hero__eyebrow">A manga-first universe</p>
-        <h1 className="eu-manga__title">
-          Help bring Euphoria <span className="eu-manga__accent">to manga</span>.
-        </h1>
-        <p className="eu-manga__lede">
-          Euphoria is a high-contrast manga universe being built in the open —
-          through a playable trading card game, merch, and a founding community.
-          Before the first chapter drops, the universe is already moving. Get in
-          early and help push it to production.
-        </p>
-        <div className="eu-hero__ctas">
-          <a href="#kickstarter" className="eu-btn eu-btn--red">
-            Get Kickstarter Updates
-          </a>
-          <Link to="/shop" className="eu-btn eu-btn--blue eu-btn--ghost">
-            Support Through the Shop
-          </Link>
-          <Link to="/play" className="eu-btn eu-btn--blue eu-btn--ghost">
-            Play the TCG Beta
-          </Link>
-        </div>
-      </section>
-
-      <section className="eu-manga__section">
-        <h2 className="eu-section-title">The Vision</h2>
-        <p className="eu-manga__body">
-          Euphoria is planned as a serialized manga built around five warring
-          factions, supernatural power systems, and the conflicts that bind them.
-          It’s a connected universe by design: the same factions, characters, and
-          lore that drive the story already power the trading card game. The manga
-          is the heart of it — the cards, the map, and the merch are all windows
-          into the same world.
-        </p>
-      </section>
-
-      <section className="eu-manga__section">
-        <h2 className="eu-section-title">Why Support Matters</h2>
-        <p className="eu-manga__body">
-          A professional manga launch takes real production: original art and
-          character development, chapter writing and pacing, and the printing and
-          fulfillment prep that turns pages into something you can hold. Community
-          support is what funds that work and gets the first chapters made — and
-          early supporters are the ones who make it possible.
-        </p>
-      </section>
-
-      <section className="eu-manga__section">
-        <h2 className="eu-section-title">How to Support</h2>
-        <div className="eu-cta-grid">
-          {SUPPORT.map((item) =>
-            item.to.startsWith("#") ? (
-              <a
-                key={item.label}
-                href={item.to}
-                className={`eu-card eu-card--${item.tone}`}
-              >
-                <span className="eu-card__label">{item.label}</span>
-                <span className="eu-card__blurb">{item.blurb}</span>
-                <span className="eu-manga__card-cta">{item.cta} →</span>
+    <div className="mc">
+      <section className="mc-hero" aria-labelledby="manga-title">
+        <figure className="mc-hero__plate">
+          <img
+            src={`${BASE}fountain/title/manga-glow-1200.jpg`}
+            srcSet={`${BASE}fountain/title/manga-glow-1200.jpg 1200w, ${BASE}fountain/title/manga-glow-2400.jpg 2400w`}
+            sizes="(min-width: 900px) 30rem, 90vw"
+            width={1200}
+            height={320}
+            alt=""
+          />
+          <figcaption className="mc-hero__status">In production</figcaption>
+        </figure>
+        <div className="mc-hero__text">
+          <p className="bw-eyebrow">A manga-first universe</p>
+          <h1 id="manga-title" className="bw-display">
+            Help bring EUPHORIA to manga.
+          </h1>
+          <p className="bw-lede">
+            EUPHORIA is a high-contrast manga universe being built in the open, through a playable trading card
+            game, merch and a founding community. Before the first chapter arrives, the universe is already moving.
+            Get in early and help push it to production.
+          </p>
+          <div className="mc-hero__actions">
+            <a href="#kickstarter" className="eu-btn">
+              Join the Founder List
+            </a>
+            {webtoon !== undefined ? (
+              <a href={webtoon.href} className="eu-btn eu-btn--ghost" rel="noopener" target="_blank">
+                Read on WEBTOON<span className="bw-sr"> (opens in a new tab)</span>
               </a>
             ) : (
-              <Link
-                key={item.label}
-                to={item.to}
-                className={`eu-card eu-card--${item.tone}`}
-              >
-                <span className="eu-card__label">{item.label}</span>
-                <span className="eu-card__blurb">{item.blurb}</span>
-                <span className="eu-manga__card-cta">{item.cta} →</span>
+              <Link to="/shop" className="eu-btn eu-btn--ghost">
+                Support through the shop
               </Link>
-            ),
-          )}
+            )}
+          </div>
         </div>
       </section>
 
-      <section className="eu-manga__kickstarter" id="kickstarter">
-        <p className="eu-manga__ks-eyebrow">Kickstarter — in development</p>
-        <h2 className="eu-manga__ks-title">The campaign is being built.</h2>
-        <p className="eu-manga__body">
-          A Kickstarter campaign for the Euphoria manga is in development. It isn’t
-          live yet — this is the place to get in before it is. Add your email and
-          you’ll know the moment it goes live.
-        </p>
-        <InterestForm source="kickstarter" />
-        <p className="eu-manga__ks-secondary">
-          Prefer to lurk? <Link to="/blog">Follow development on the blog →</Link>
-        </p>
+      <section className="mc-world" aria-labelledby="manga-vision">
+        <div>
+          <p className="bw-eyebrow">The world</p>
+          <h2 id="manga-vision" className="bw-heading">
+            The vision
+          </h2>
+        </div>
+        <div className="mc-world__text">
+          <p>
+            EUPHORIA is planned as a serialized manga built around five warring factions, supernatural power systems
+            and the conflicts that bind them. It is a connected universe by design: the same factions, characters
+            and lore that drive the story already power the trading card game. The manga is the heart of it; the
+            cards, the map and the merch are all windows into the same world.
+          </p>
+          <p>
+            A professional manga takes real production: original art and character development, chapter writing and
+            pacing, and the printing and fulfilment that turn pages into something you can hold. Community support is
+            what funds that work and gets the first chapters made, and early supporters are the ones who make it
+            possible.
+          </p>
+        </div>
       </section>
 
-      <section className="eu-manga__section">
-        <h2 className="eu-section-title">The Shop Supports the Manga</h2>
-        <p className="eu-manga__body">
-          The shop isn’t just merch — it’s fuel. Every purchase helps support
-          Euphoria’s manga production and launch, from art to printing prep.
-          Wearing the universe helps build it.
-        </p>
-        <Link to="/shop" className="eu-btn eu-btn--green">
-          Support Through the Shop
-        </Link>
-      </section>
-
-      <section className="eu-manga__section">
-        <h2 className="eu-section-title">The Universe Is Already Being Built</h2>
-        <p className="eu-manga__body">
-          This isn’t a pitch for an idea — it’s an invitation into a world that’s
-          already in motion. Play the TCG. Study the factions. Support the manga.
-        </p>
-        <div className="eu-cta-grid eu-manga__proof">
-          {PROOF.map((item) => (
-            <Link
-              key={item.label}
-              to={item.to}
-              className={`eu-card eu-card--${item.tone}`}
-            >
-              <span className="eu-card__label">{item.label}</span>
-              <span className="eu-card__blurb">{item.blurb}</span>
-            </Link>
+      <section className="mc-section" aria-labelledby="manga-support">
+        <h2 id="manga-support" className="bw-heading">
+          How to support
+        </h2>
+        <ul className="mc-list">
+          {SUPPORT.map((item) => (
+            <li key={item.label}>
+              {item.to.startsWith("#") ? (
+                <a href={item.to} className="mc-list__item">
+                  <span className="mc-list__label">{item.label}</span>
+                  <span className="mc-list__blurb">{item.blurb}</span>
+                </a>
+              ) : (
+                <Link to={item.to} className="mc-list__item">
+                  <span className="mc-list__label">{item.label}</span>
+                  <span className="mc-list__blurb">{item.blurb}</span>
+                </Link>
+              )}
+            </li>
           ))}
+        </ul>
+      </section>
+
+      <section className="mc-founders" id="kickstarter" aria-labelledby="manga-founders">
+        <div className="mc-founders__body">
+          <p className="bw-eyebrow">Kickstarter · in development</p>
+          <h2 id="manga-founders" className="bw-heading">
+            The campaign is being built.
+          </h2>
+          <p>
+            A Kickstarter campaign for the EUPHORIA manga is in development. It isn't live yet; this is the place to
+            get in before it is. Add your email and you'll know the moment it goes live.
+          </p>
+          <p className="mc-founders__alt">
+            Prefer to lurk? <Link to="/blog">Follow development on the blog</Link>.
+          </p>
         </div>
+        <div className="mc-founders__form">
+          <InterestForm source="kickstarter" submitLabel="Join the Founder List" />
+        </div>
+      </section>
+
+      <section className="mc-section" aria-labelledby="manga-built">
+        <h2 id="manga-built" className="bw-heading">
+          The universe is already being built
+        </h2>
+        <p className="mc-section__lede">
+          This isn't a pitch for an idea; it's an invitation into a world that's already in motion. Play the TCG.
+          Study the factions. Support the manga.
+        </p>
+        <ul className="mc-list mc-list--four">
+          {PROOF.map((item) => (
+            <li key={item.label}>
+              <Link to={item.to} className="mc-list__item">
+                <span className="mc-list__label">{item.label}</span>
+                <span className="mc-list__blurb">{item.blurb}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

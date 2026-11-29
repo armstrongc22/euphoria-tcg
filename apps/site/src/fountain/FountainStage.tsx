@@ -22,6 +22,7 @@ import {
   activeOrb,
   chooseOpening,
   isTapPointer,
+  openingReason,
   selectOrb,
   tapAction,
   clipMime,
@@ -35,6 +36,7 @@ import {
   type VideoSize,
 } from "./fountain";
 import { FountainTitle } from "./FountainTitle";
+import { track } from "../analytics";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -44,6 +46,8 @@ type Phase = "waiting" | "intro" | "rest";
 
 interface Setup {
   opening: Opening;
+  /** Why it opened that way: an OpeningReason, or "replay" (asked for from the menu). */
+  reason: string;
   format: VideoFormat | null;
   size: VideoSize;
 }
@@ -87,9 +91,9 @@ function rememberAwakening(): void {
  * flash before the awakening's darkness. Without a window (server rendering,
  * tests) the stage renders its rest state as a still.
  */
-function readSetup(): Setup {
+function readSetup(replay: boolean): Setup {
   if (typeof window === "undefined" || typeof document === "undefined") {
-    return { opening: "still", format: null, size: "1080" };
+    return { opening: "still", reason: "no_video", format: null, size: "1080" };
   }
   const probe = document.createElement("video");
   const format =
@@ -102,17 +106,11 @@ function readSetup(): Setup {
   const reducedMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return {
-    opening: chooseOpening({
-      format,
-      reducedMotion,
-      saveData: conn?.saveData === true,
-      effectiveType: conn?.effectiveType,
-      seen,
-    }),
-    format,
-    size,
-  };
+  const input = { format, reducedMotion, saveData: conn?.saveData === true, effectiveType: conn?.effectiveType, seen };
+  // A replay is asked for by name, so it plays even where the visit would
+  // otherwise open on the still (reduced motion, Save-Data), if video can play.
+  if (replay && format !== null) return { opening: "awakening", reason: "replay", format, size };
+  return { opening: chooseOpening(input), reason: openingReason(input), format, size };
 }
 
 /** Keyboard focus (not the focus a mouse click or tap leaves behind). */
@@ -152,9 +150,11 @@ async function loadClip(url: string, mime: string, signal: AbortSignal): Promise
  * second tap on the same orb goes, a tap elsewhere clears. Keyboard: focus
  * reveals, Enter or Space goes.
  */
-export function FountainStage({ children }: { children?: ReactNode } = {}) {
-  const [setup] = useState(readSetup);
+export function FountainStage({ children, replay = false }: { children?: ReactNode; replay?: boolean } = {}) {
+  const [setup] = useState(() => readSetup(replay));
   const awakening = setup.opening === "awakening";
+  const replaying = setup.reason === "replay";
+  const openedAt = useRef(0);
   const [phase, setPhase] = useState<Phase>(awakening ? "waiting" : "rest");
   const [arrived, setArrived] = useState(!awakening);
   const [introSrc, setIntroSrc] = useState<string | null>(null);
@@ -179,6 +179,23 @@ export function FountainStage({ children }: { children?: ReactNode } = {}) {
     setArrived(true);
   }, []);
 
+  // How this visit opened, once.
+  useEffect(() => {
+    openedAt.current = performance.now();
+    track("fountain_open", { opening: setup.opening, reason: setup.reason });
+  }, [setup]);
+
+  // Which orb lit up, and how (mouse, touch, keyboard). Only a change of orb
+  // is an event, so the effect depends on the active orb alone.
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
+  useEffect(() => {
+    if (active === null) return;
+    const sel = selectionRef.current;
+    const input = sel.hover === active ? "mouse" : sel.tap === active ? "touch" : "keyboard";
+    track("orb_highlight", { orb: active, input });
+  }, [active]);
+
   // The awakening: download (time-limited), then play.
   useEffect(() => {
     if (!awakening || setup.format === null) return;
@@ -196,7 +213,10 @@ export function FountainStage({ children }: { children?: ReactNode } = {}) {
       })
       .catch(() => {
         if (ac.signal.aborted && !timedOut) return; // unmounted
-        if (phaseRef.current === "waiting") toRest();
+        if (phaseRef.current === "waiting") {
+          track("awakening_fallback", { reason: timedOut ? "timeout" : "download_failed" });
+          toRest();
+        }
       })
       .finally(() => window.clearTimeout(timer));
     return () => {
@@ -215,15 +235,19 @@ export function FountainStage({ children }: { children?: ReactNode } = {}) {
         if (cancelled || phaseRef.current !== "waiting") return;
         setPhase("intro");
         rememberAwakening();
+        track("awakening_start", { replay: replaying });
       })
       .catch(() => {
         // Autoplay refused (e.g. iOS Low Power Mode): open on the rest state.
-        if (!cancelled && phaseRef.current === "waiting") toRest();
+        if (!cancelled && phaseRef.current === "waiting") {
+          track("awakening_fallback", { reason: "autoplay_blocked" });
+          toRest();
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [introSrc, toRest]);
+  }, [introSrc, toRest, replaying]);
 
   // The ambient loop. During an awakening it waits until the awakening has
   // started, so the two downloads don't compete for the opening seconds.
@@ -291,7 +315,13 @@ export function FountainStage({ children }: { children?: ReactNode } = {}) {
       if (isTapPointer(press) && tapAction(selection, key) === "reveal") {
         e.preventDefault();
         dispatchOrb({ type: "tap", key });
+        return;
       }
+      track("orb_select", {
+        orb: key,
+        input: press === null ? "keyboard" : isTapPointer(press) ? "touch" : "mouse",
+        seconds_on_page: Math.round((performance.now() - openedAt.current) / 1000),
+      });
     },
     onFocus: (e: FocusEvent<HTMLAnchorElement>) => {
       if (hasVisibleFocus(e.currentTarget)) dispatchOrb({ type: "focus", key });
@@ -366,7 +396,10 @@ export function FountainStage({ children }: { children?: ReactNode } = {}) {
             onTimeUpdate={(e) => {
               if (e.currentTarget.currentTime >= ARRIVAL_SECONDS) setArrived(true);
             }}
-            onEnded={toRest}
+            onEnded={() => {
+              track("awakening_complete", { replay: replaying });
+              toRest();
+            }}
           />
         ) : null}
 
@@ -440,6 +473,11 @@ export function FountainStage({ children }: { children?: ReactNode } = {}) {
             type="button"
             className="bwf-control"
             onClick={() => {
+              track("awakening_skip", {
+                at_seconds: Math.round(introRef.current?.currentTime ?? 0),
+                started: phaseRef.current === "intro",
+                replay: replaying,
+              });
               rememberAwakening();
               toRest();
             }}

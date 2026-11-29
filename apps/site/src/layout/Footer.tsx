@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { EXTERNAL_LINKS } from "../siteConfig";
 import { PLATFORM_FOOTER_COLUMNS } from "./platform";
 import { BrandMark } from "./BrandMark";
 import { VERTICALS } from "./siteLinks";
@@ -27,6 +28,22 @@ export function Footer() {
               <li>
                 <Link to="/map">World map</Link>
               </li>
+            </ul>
+          </div>
+          <div className="bw-footer__col">
+            <p className="bw-footer__head">Follow</p>
+            <ul>
+              <li>
+                <Link to="/manga#kickstarter">Founder List</Link>
+              </li>
+              {EXTERNAL_LINKS.map((l) => (
+                <li key={l.key}>
+                  <a href={l.href} rel="noopener" target="_blank">
+                    {l.label}
+                    <span className="bw-sr"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
           {PLATFORM_FOOTER_COLUMNS.map((col) => (

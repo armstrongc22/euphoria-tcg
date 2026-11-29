@@ -67,6 +67,10 @@ jobs:
           # catalog token (ptkn_…) — safe to embed in the client bundle.
           VITE_FOURTHWALL_STOREFRONT_TOKEN: ${{ secrets.FOURTHWALL_STOREFRONT_TOKEN }}
           VITE_FOURTHWALL_SHOP_DOMAIN: ${{ secrets.FOURTHWALL_SHOP_DOMAIN }}
+          # Optional outside links in the menu and footer (repo variables;
+          # https URLs only). Unset or empty, the link is simply not shown.
+          VITE_SUBSTACK_URL: ${{ vars.VITE_SUBSTACK_URL }}
+          VITE_WEBTOON_URL: ${{ vars.VITE_WEBTOON_URL }}
 
       - name: Deploy to Cloudflare
         run: npx wrangler deploy

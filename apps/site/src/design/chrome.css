@@ -305,8 +305,65 @@
   color: var(--bw-ivory);
   border-color: var(--bw-hairline-strong);
 }
-.bw-sheet__home {
+.bw-sheet__elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bw-space-2);
+  margin: var(--bw-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bw-sheet__elsewhere .bw-sheet__minor::after {
+  content: " ↗";
+  color: var(--bw-ash);
+}
+/* The Dispatch: a quiet ruled block, never a pop-up. */
+.bw-sheet__dispatch {
+  display: grid;
+  gap: var(--bw-space-2);
+  padding-top: var(--bw-space-5);
+  border-top: 1px solid var(--bw-hairline);
+}
+.bw-sheet__dispatch-title {
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-lg);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--bw-ivory);
+}
+.bw-sheet__dispatch-line {
+  margin: 0 0 var(--bw-space-2);
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+}
+.bw-sheet__dispatch .eu-signup {
+  max-width: none;
+}
+.bw-sheet__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bw-space-3);
   margin-top: auto;
+  padding-top: var(--bw-space-4);
+}
+.bw-sheet__replay {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: 0.12em;
+  color: var(--bw-ash-dim);
+  cursor: pointer;
+}
+.bw-sheet__replay:hover {
+  color: var(--bw-bone);
+}
+.bw-sheet__home {
   align-self: flex-start;
   font-family: var(--bw-font-display);
   font-size: var(--bw-text-sm);
@@ -512,4 +569,30 @@ html:has(.eu-shell--fountain) body {
     letter-spacing: 0.16em;
     padding-left: 0.16em;
   }
+}
+
+/* ---- not found ---------------------------------------------------------------------- */
+.bw-notfound {
+  display: grid;
+  gap: var(--bw-space-4);
+  justify-items: start;
+  max-width: 40rem;
+  padding: var(--bw-space-8) 0;
+}
+.bw-notfound > * {
+  margin: 0;
+}
+.bw-notfound__routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bw-space-2) var(--bw-space-5);
+  margin-top: var(--bw-space-3);
+  padding: var(--bw-space-4) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--bw-hairline);
+}
+.bw-notfound__routes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
