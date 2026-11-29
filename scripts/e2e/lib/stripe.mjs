@@ -8,13 +8,16 @@ import { sleep, SITE, vars } from "./env.mjs";
 const SANDBOX = vars.STRIPE_SANDBOX_ACCOUNT_ID ?? "";
 if (!/^acct_[A-Za-z0-9]+$/.test(SANDBOX)) throw new Error("Refusing: set STRIPE_SANDBOX_ACCOUNT_ID in apps/edge/.dev.vars (the sandbox's acct_ id)");
 if (!/^rk_test_/.test(vars.STRIPE_SECRET_KEY ?? "")) throw new Error("Refusing: the Worker's Stripe key must be a restricted sandbox key (rk_test_)");
-const cfg = spawnSync("stripe", ["config", "--list"], { encoding: "utf8", shell: true }).stdout ?? "";
+// The CLI is often an npm shim (stripe.cmd on Windows), which needs a shell: pass one quoted command line.
+const quote = (a) => (/^[A-Za-z0-9_.,:=\/@-]+$/.test(a) ? a : `"${String(a).replace(/"/g, '\\"')}"`);
+const run = (args, opts = {}) => spawnSync(["stripe", ...args.map(quote)].join(" "), { encoding: "utf8", shell: true, ...opts });
+const cfg = run(["config", "--list"]).stdout ?? "";
 if (!cfg.includes(`account_id = '${SANDBOX}'`)) throw new Error("Refusing: the Stripe CLI is not logged in to the staging sandbox (stripe login)");
 
 /** Runs a Stripe CLI API command in test mode and returns its JSON. Destructive commands need "--confirm". */
 export function stripe(...args) {
   if (args.includes("--live")) throw new Error("Refusing: live mode");
-  const r = spawnSync("stripe", args.map((a) => (/[\s&|<>^]/.test(a) ? `"${a}"` : a)), { encoding: "utf8", shell: true, timeout: 120000 });
+  const r = run(args, { timeout: 120000 });
   const out = (r.stdout ?? "").trim();
   try {
     const j = JSON.parse(out.startsWith("{") ? out : out.slice(out.indexOf("\n{") + 1)); // DELETE prints a banner first

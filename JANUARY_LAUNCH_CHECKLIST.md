@@ -693,8 +693,8 @@ Infrastructure stays under 1 % of gross at every scale. The step-ups are:
    pre-tax "$4.99" headline is high-risk in the UK, EU and Australia (§15.7, `docs/premium-country-coverage.md`).
    Safe $0 option: sell only where a pre-tax display is allowed (US, CA, SG, ZA, ID) until localized
    tax-inclusive prices exist.
-4. **Real-browser E2E** (§15.2): done on staging 2026-11-29, except the refund webhook, which waits on the sandbox
-   key's Charges Read permission (§16).
+4. **Real-browser E2E** (§15.2): done on staging 2026-11-29, refunds included (11/11). The website sign-up runs
+   (ownership, checkout, lifecycle) wait on staging's Confirm email setting (§16, `docs/staging-acceptance.md`).
 5. **January approvals and setup:** Supabase Pro, Workers Paid, R2 (§1); Resend domain and Supabase SMTP (§9);
    secrets (§4); WAF rule (§11.10).
 6. **Content:** chapters 1 and 2 uploaded and previewed; chapter 1 Featured; Amazon KDP Select check (§3).
@@ -725,11 +725,12 @@ Nothing below happens without you. The items are in the order that unblocks the 
     backups.
   - The PvP integrity fix (`docs/security-roadmap.md`, SR-8) is approved for staging and applied there (2026-11-29).
     Approve or decline it **for production** separately: it protects match behaviour (ENGINE_LOCK).
-- [ ] **Stripe sandbox key** (Dashboard → Developers → API keys → `euphoria-edge-dev` → Edit): grant **Charges:
-  Read** (the refund and dispute webhooks fail without it: found in the staging run), and set **Refunds** and
-  **Payment Methods** to **None**. Then run `node scripts/stripe-check-key.mjs`, which should report no problems,
-  and tell me: I'll resend the three refund events and finish the refund checks. Apply the same list to the live key
-  later (§7.4).
+- [ ] **Stripe sandbox key** (Dashboard → Developers → API keys → `euphoria-edge-dev` → Edit). Charges can be read
+  now (2026-11-29), and the refund checks passed (11/11). What's left is least privilege:
+  - Charges and Refunds: **Read**, not Write.
+  - **Refunds** and **Payment Methods**: **None**.
+
+  Then `node scripts/stripe-check-key.mjs` should report no problems. Apply the same list to the live key (§7.4).
 - [ ] **Staging Auth settings** (staging project → Authentication; `docs/staging.md` steps 4–5): **Confirm email
   OFF**, as in production (it was ON), and Site URL `http://localhost:5173` (it was `http://localhost:3000`).
 - [x] ~~Choose the database for the browser tests~~: (b), the free staging project, set up 2026-11-29.

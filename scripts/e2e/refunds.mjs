@@ -4,10 +4,13 @@
 // Stripe, and the webhook ends access at once. The public refund policy text is still a placeholder for the legal
 // review ([refund policy to be confirmed] in legalContent.ts); this suite tests what the code does.
 //
-// Uses the two subscribers checkout.mjs left (monthly M, annual Y; run it first). Replays any refund notifications
-// that earlier failed. Refund webhooks need the Worker's key to have Charges: Read.
+// Replays any refund notifications that failed earlier, then refunds two active subscribers (monthly M, annual Y):
+// the ones checkout.mjs left in E2E_OUT/state, or else the newest active sandbox subscribers in staging (synthetic
+// accounts only; each gets a fresh random password for this run, kept in memory). Refund webhooks need the Worker's
+// key to have Charges and Refunds: Read.
+import { randomBytes } from "node:crypto";
 import { launch } from "./lib/cdp.mjs";
-import { CHAPTERS, OUT, SITE, adminSession, assertSyntheticProject, check, edge, note, passwordToken, rest, shot, sleep, state, summary, vars } from "./lib/env.mjs";
+import { CHAPTERS, OUT, SITE, TEST_EMAIL, adminSession, assertSyntheticProject, authAdmin, check, edge, note, passwordToken, rest, shot, sleep, state, summary, vars } from "./lib/env.mjs";
 import { stripe } from "./lib/stripe.mjs";
 
 const REFUND_EVENTS = "(refund.created,refund.updated,refund.failed,charge.refund.updated)";
@@ -24,13 +27,25 @@ async function access(acct) {
 }
 const latestCharge = (customer) => stripe("charges", "list", "-d", `customer=${customer}`, "--limit", "1").data[0];
 
+/** Active, not-cancelling sandbox subscribers in staging, newest first: one monthly (M) and one annual (Y). */
+async function fromStaging() {
+  const subs = (await rest("subscriptions?status=eq.active&livemode=is.false&cancel_at=is.null&cancel_at_period_end=is.false&select=user_id,stripe_subscription_id,stripe_customer_id&order=created_at.desc")).json ?? [];
+  const pick = {};
+  for (const s of subs) {
+    const key = stripe("subscriptions", "retrieve", s.stripe_subscription_id).items.data[0].price.recurring.interval === "year" ? "Y" : "M";
+    if (pick[key]) continue;
+    const u = (await authAdmin(`admin/users/${s.user_id}`)).json;
+    if (!TEST_EMAIL.test(u?.email ?? "")) continue;
+    const password = randomBytes(18).toString("base64url");
+    if ((await authAdmin(`admin/users/${s.user_id}`, { method: "PUT", body: { password } })).status !== 200) continue;
+    pick[key] = { id: s.user_id, email: u.email, password, customer: s.stripe_customer_id, sub: s.stripe_subscription_id };
+  }
+  return pick.M && pick.Y ? pick : null;
+}
+
 await assertSyntheticProject();
-const saved = state.load("checkout");
 let browser;
 try {
-  if (!saved?.M?.customer || !saved?.Y?.customer) throw new Error("no subscribers from checkout.mjs in E2E_OUT/state: run checkout.mjs first");
-  const { M, Y } = saved;
-
   // ── 0. The key the Worker uses ────────────────────────────────────────────
   const probe = await fetch("https://api.stripe.com/v1/charges?limit=1", { headers: { authorization: `Bearer ${vars.STRIPE_SECRET_KEY}` } });
   const canRead = probe.status === 200;
@@ -49,6 +64,12 @@ try {
     check(`replayed ${ev.type} (${ev.event_id.slice(-6)}): processed, and the refund it describes is recorded against its account`,
       !!row && !!rr?.user_id && rr.livemode === false, rr ? `${rr.amount} ${rr.currency} ${rr.status}` : "not processed");
   }
+
+  const saved = state.load("checkout");
+  const subjects = saved?.M?.customer && saved?.Y?.customer ? saved : await fromStaging();
+  if (!subjects) throw new Error("no active monthly and annual sandbox subscribers: run checkout.mjs first");
+  const { M, Y } = subjects;
+  note(`subscribers: ${subjects === saved ? "from this checkout run" : "the newest active sandbox subscribers in staging"}`);
 
   // ── 2. Partial refund on an active monthly subscription ────────────────────
   const chM = latestCharge(M.customer);
