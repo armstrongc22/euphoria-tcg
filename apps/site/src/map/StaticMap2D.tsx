@@ -34,7 +34,7 @@ import {
   type TapState,
 } from "./notation";
 
-const MAP_SRC = `${import.meta.env.BASE_URL}maps/euphoria-base-map.png`;
+const MAP_SRC = `${import.meta.env.BASE_URL}maps/euphoria-base-map.webp`;
 const MIN_SCALE = 1;
 const MAX_SCALE = 6;
 /** Pointer travel (px) under which a gesture counts as a click, not a drag/pan. */
