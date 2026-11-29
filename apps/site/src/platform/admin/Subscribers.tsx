@@ -15,6 +15,7 @@ import {
   grantKindLabel,
   localTimeZone,
   parseGrantCsv,
+  subscriptionEndNote,
   validateEmailGrant,
   validateGrant,
   type GrantImportRow,
@@ -32,6 +33,8 @@ interface FoundUser {
   subscription_status: string | null;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
+  /** The billing portal's cancellation date. Absent until the admin_find_users cancel_at fix is applied. */
+  cancel_at?: string | null;
   has_active_grant: boolean;
 }
 
@@ -173,11 +176,14 @@ export function AdminSubscribers() {
                     <td>{u.email_verified ? "Yes" : "No"}</td>
                     <td>
                       {u.subscription_status ? SUB_LABEL[u.subscription_status] ?? u.subscription_status : DASH}
-                      {u.subscription_status && u.current_period_end ? (
-                        <span className="adm-sub">
-                          {u.cancel_at_period_end ? "Ends" : "Period ends"} {formatDate(u.current_period_end)}
-                        </span>
-                      ) : null}
+                      {(() => {
+                        const end = u.subscription_status ? subscriptionEndNote(u) : null;
+                        return end?.at ? (
+                          <span className="adm-sub">
+                            {end.label} {formatDate(end.at)}
+                          </span>
+                        ) : null;
+                      })()}
                     </td>
                     <td>{u.has_active_grant ? "Yes" : "No"}</td>
                     <td className="nowrap">

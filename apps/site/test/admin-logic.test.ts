@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  subscriptionEndNote,
   centsToDollarsInput,
   chapterState,
   chunk,
@@ -458,5 +459,20 @@ describe("overview arithmetic (shown, never estimated)", () => {
     expect(moneyCombine([{ usd: 100, eur: 50 }], [{ eur: 10 }])).toEqual({ usd: 100, eur: 40 });
     expect(moneyCombine([undefined], [undefined])).toEqual({});
     expect(moneyScale({ usd: 917 }, 12)).toEqual({ usd: 11004 });
+  });
+});
+
+describe("subscriptionEndNote (Admin → Subscribers)", () => {
+  const base = { current_period_end: "2026-12-26T00:00:00Z", cancel_at_period_end: false };
+  it("a renewing subscription shows when its period ends", () => {
+    expect(subscriptionEndNote(base)).toEqual({ label: "Period ends", at: base.current_period_end });
+    expect(subscriptionEndNote({ ...base, cancel_at: null })).toEqual({ label: "Period ends", at: base.current_period_end });
+  });
+  it("cancel_at_period_end reads as ending at the period end", () => {
+    expect(subscriptionEndNote({ ...base, cancel_at_period_end: true })).toEqual({ label: "Ends", at: base.current_period_end });
+  });
+  it("a billing-portal cancellation (cancel_at set, cancel_at_period_end false) reads as ending, on cancel_at", () => {
+    expect(subscriptionEndNote({ ...base, cancel_at: "2026-12-26T00:00:00Z" })).toEqual({ label: "Ends", at: "2026-12-26T00:00:00Z" });
+    expect(subscriptionEndNote({ ...base, cancel_at: "2026-12-10T00:00:00Z" })).toEqual({ label: "Ends", at: "2026-12-10T00:00:00Z" });
   });
 });

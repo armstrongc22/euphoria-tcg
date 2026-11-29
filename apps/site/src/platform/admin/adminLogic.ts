@@ -809,3 +809,18 @@ export function moneyScale(v: unknown, factor: number): Record<string, number> {
   return out;
 }
 
+
+/**
+ * The Subscribers list's note under a subscription's status. Stripe marks a subscription that won't renew either
+ * way: cancel_at_period_end, or (the billing portal, API 2026-11-18) cancel_at, which can also be earlier than the
+ * period end. cancel_at is absent until supabase/proposed/production/admin_find_users_cancel_at.sql is applied;
+ * then this falls back to cancel_at_period_end, as before.
+ */
+export function subscriptionEndNote(s: {
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  cancel_at?: string | null;
+}): { label: "Ends" | "Period ends"; at: string | null } {
+  if (s.cancel_at) return { label: "Ends", at: s.cancel_at };
+  return { label: s.cancel_at_period_end ? "Ends" : "Period ends", at: s.current_period_end };
+}
