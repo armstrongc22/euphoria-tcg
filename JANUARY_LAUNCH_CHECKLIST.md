@@ -149,17 +149,18 @@ additive and idempotent. It creates new tables and functions only, never alters
 `feedback_reports` or `interest_signups`, and seeds settings with
 `premium_enabled = false`.
 
-1. [ ] Rehearse on the staging project first: apply it, run the staging E2E list (§12), and confirm the beta still signs in against staging.
-2. [ ] Back up production the same day, before the merge (`docs/backup-recovery.md`). After the Pro upgrade, confirm a fresh daily backup exists, and **also** take the manual `pg_dump` backup (custom format, `public`, `auth` and `supabase_migrations`, plus a schema-only SQL file). Check it with `pg_restore --list`, then encrypt it and store it off-repo. It holds every player's email and password hash.
-3. [ ] Record baselines: `select count(*) from interest_signups;` plus counts for `profiles`, `owned_cards`, `reward_events`.
+1. [ ] Rehearse on the staging project first: apply it, run the staging E2E list (§12), and confirm the beta still signs in against staging. Staging's TCG schema is proved identical to production's (`docs/production-schema.md`).
+2. [ ] Back up production the same day, before the merge (`docs/backup-recovery.md`). After the Pro upgrade, confirm a fresh daily backup exists, and **also** take the manual `pg_dump` 17 backup (custom format, `public`, `auth` and `supabase_migrations`, plus a schema-only SQL file). Verify it (table of contents, full read, SHA-256), then encrypt it and store it off-repo. It holds every player's email and password hash. The Realtime entries for PvP are not in a schema-filtered dump: after any restore, re-add them.
+3. [ ] Record baselines, read-only: `supabase/verify/row_counts.sql` (one count per table, accounts included). Save the CSV, plus the project settings record (`docs/backup-recovery.md`).
 3a. [ ] Run `supabase/verify/manga_preflight.sql` (read-only) in the production SQL editor and save the output.
     Go ahead only with **no `STOP` rows** and step 7 "not applied yet". A `STOP` row is a hand-made object with a
     manga name, which the migration would silently keep or replace. See `docs/unified-accounts.md`. (First run,
     2026-11-29: passed.)
 3b. [ ] Run `supabase/verify/schema_capture.sql` (read-only) and save the CSV next to the preflight's. It records the
-    exact structure as it was before the migration (`docs/production-schema.md`).
+    exact structure as it was before the migration (`docs/production-schema.md`). Compare it with the repo's
+    record: `node scripts/staging/capture.mjs compare supabase/staging/production-structure.json <capture.csv>`.
 4. [ ] Apply. The normal path is the merge to `master` (§11), where `.github/workflows/supabase-migrations.yml` runs `supabase db push`. The manual alternative is `supabase db push --linked` with the CLI linked to production.
-5. [ ] Verify: the 21 new tables exist with RLS enabled; baseline counts are unchanged; a beta login and reward claim still work; a Founder List signup still inserts. Run the preflight again: its "TCG fingerprint" rows must equal the saved output, and step 7 must say "already applied".
+5. [ ] Verify: the 21 new tables exist with RLS enabled; `row_counts.sql` shows the TCG, site and auth counts unchanged; a beta login and reward claim still work; a Founder List signup still inserts. Run the preflight again: its "TCG fingerprint" rows must equal the saved output, and step 7 must say "already applied". Run `supabase/verify/access_probe.sql` (read-only): no `EXPOSED` rows, now with the manga tables included.
 5a. [ ] One account: sign in at `/beta/`, then open `/manga`. You should already be signed in, with no new sign-up.
 6. [ ] Auth settings (Supabase → Authentication). **Keep "Confirm email" OFF** (ENGINE_LOCK). Add `https://euphoriauniverse.com/account/update-password` to Redirect URLs. Configure custom SMTP with Resend (§9) so password-reset emails reach real users; Supabase's built-in sender only delivers to project team addresses.
 7. [ ] Grant the first admin in the SQL editor: `insert into public.app_admins (user_id, note) values ('<your auth user id>', 'owner');`. Admin requires an MFA-verified session in every environment (a database constraint; it can't be switched off): enroll TOTP on first visit to `/admin`.
@@ -253,9 +254,10 @@ until §11.
    - Offer screenshots of the local build and the draft Subscription Terms instead.
    - A hosted staging copy needs R2 enabled (metered, §1.3). Ask for it to be set up only if you approve that.
 6. [ ] Answer Stripe's follow-up questions in the Dashboard. Note the outcome and date here: ____________.
-   You activated it on 2026-11-29. Confirm it is live **without a payment or a key**: the Dashboard checks, Stripe
-   Support's written confirmation and an optional unpaid, expired Workbench session, all in
-   `docs/payment-methods.md` ("Live activation"). The sandbox result doesn't carry over: it is a separate account.
+   You activated it on 2026-11-29. **Live activation stays an open external dependency** until the Dashboard or
+   Stripe Support confirms it (`docs/payment-methods.md`, "Live activation"; `docs/security-roadmap.md`, SR-9). No
+   live Checkout Session and no real transaction is created to check it. The sandbox result doesn't carry over: it
+   is a separate account.
 7. [ ] Once approved: create the live product and prices with the confirmed tax code (§7.1). No code changes.
 
 I haven't been able to see the live Dashboard, so screen names may differ slightly. Stripe's setup guide links the
@@ -635,8 +637,9 @@ Fixed in this pass: the Subscribe button was missing at the end of free chapters
 | 11 | No minimum length for `MEDIA_SIGNING_KEY` | Low | **Fixed** |
 | — | Dependencies: react-router-dom 7.18.0 and zod 4.4.3 | High (npm) | **Fixed** (7.18.5, 4.6.7): `npm audit --omit=dev` reports 0. **Open:** 14 dev-tooling advisories (vitest, vite, esbuild, wrangler, sharp) that matter only on a dev machine or CI; update them in a separate change |
 
-Open items and their gates (the TCG's browser-granted reward cards, the service key, legacy Supabase keys, the
-production schema gap) are tracked in `docs/security-roadmap.md`. Since this audit, the Worker refuses any
+Open items and their gates (the TCG's browser-granted reward cards, server permissions, legacy Supabase keys, the PvP
+integrity gap, Managed Payments live activation) are tracked in `docs/security-roadmap.md`. The production schema gap
+is closed: the capture showed no cross-account exposure, and staging is proved identical. Since this audit, the Worker refuses any
 Supabase project that isn't declared and provably non-production. It also reaches only its 10 manga tables and 8
 functions.
 
@@ -708,13 +711,15 @@ Merchandise stays on **Fourthwall**, unchanged. This codebase has no merchandise
 Nothing below happens without you. The items are in the order that unblocks the most.
 
 **This week, at no cost**
-- [ ] **Supabase follow-ups** (`docs/unified-accounts.md`). The preflight passed on 2026-11-29.
+- [ ] **Supabase follow-ups** (`docs/unified-accounts.md`). The preflight passed and the schema capture is in
+  (2026-11-29). The read-only restriction for `service_role` is approved for staging only.
   - Confirm which projects and organisations exist (names only).
-  - Run `supabase/verify/schema_capture.sql` (read-only) in production, check its `REVIEW` rows, and save the CSV
-    to `supabase/verify/` (`docs/production-schema.md`).
-  - **Take a backup now**: Free has no automatic backups (`docs/backup-recovery.md`).
-  - Approve or decline the proposed read-only grants for `service_role` on TCG tables (`docs/security-roadmap.md`,
-    SR-2). Staging first.
+  - Run `supabase/verify/access_probe.sql` (read-only, counts only) in production, and save the CSV to
+    `supabase/verify/`. Expect no `EXPOSED` rows and one `REVIEW` row (`pvp_matches_insert`).
+  - **Take a backup now** and run the isolated restore test (`docs/backup-recovery.md`). Free has no automatic
+    backups.
+  - Approve or decline the PvP integrity fix (`docs/security-roadmap.md`, SR-8). It protects match behaviour
+    (ENGINE_LOCK), and it runs on staging first.
 - [ ] **Stripe sandbox key** (Dashboard → Developers → API keys → `euphoria-edge-dev` → Edit): set **Refunds** and
   **Payment Methods** to **None**. Then run `node scripts/stripe-check-key.mjs`, which should report no problems.
   Apply the same list to the live key later (§7.4).
@@ -724,9 +729,9 @@ Nothing below happens without you. The items are in the order that unblocks the 
     explicitly or run it yourself.
 
   Then tell me, and I'll run the browser E2E.
-- [ ] **Managed Payments live check** (activated 2026-11-29). Work through the Dashboard checks, get Stripe
-  Support's written confirmation, and optionally create and expire an unpaid Workbench session. No payment and no
-  key are involved (`docs/payment-methods.md`, "Live activation"). Send me the Settings → Managed Payments wording.
+- [ ] **Managed Payments live check** (activated 2026-11-29; an **open external dependency** until confirmed). Work
+  through the Dashboard checks and get Stripe Support's written confirmation (`docs/payment-methods.md`, "Live
+  activation"). No live Checkout Session, no payment, no key. Send me the Settings → Managed Payments wording.
 - [ ] **Send the Stripe Support questions** in `docs/payment-methods.md` (10), plus this one: if the Stripe account
   is connected to Substack, does that affect Managed Payments eligibility?
 

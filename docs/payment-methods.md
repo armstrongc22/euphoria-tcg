@@ -117,8 +117,9 @@ Payments made: US test card paid; declined card refused; China and Russia refuse
 ("Euphoria Universe sandbox"). The evidence above shows that **the integration** is right. It doesn't show that the
 **live account** is activated and eligible. Stripe's docs (read 2026-11-29) describe no status field in the API and
 don't name the statuses of the settings page. They only say that access follows "an eligibility review that
-considers factors such as business type and geography". So live activation is confirmed in three layers. The first
-two create nothing, and none needs a key in a file or a chat.
+considers factors such as business type and geography". So live activation is confirmed by the Dashboard and by
+Stripe Support. Neither creates anything, and neither needs a key in a file or a chat. **Until one of them confirms
+it, live activation is an open external dependency** (`security-roadmap.md`, SR-9).
 
 **1. Dashboard checks.** Live mode (sandbox switched off), read-only, about 10 minutes:
 1. **Settings → Managed Payments** (`dashboard.stripe.com/settings/managed-payments`): note the exact wording the
@@ -143,23 +144,11 @@ active for live charges on this account, for a browser-only digital manga subscr
 review or action is pending."* Add the questions in "Questions for Stripe Support" below. Keep the reply: it is the
 evidence the docs can't provide.
 
-**3. Optional, the strongest proof with no money involved.** This needs the live product and prices (§7.1). In live
-mode, open **Workbench → Shell**. It runs in your own Dashboard session, so no key is copied anywhere. Create one
-Checkout Session, don't open its link, and expire it at once:
+**3. Not done: no live test objects.** The owner ruled out live Checkout Sessions and real transactions for this
+check (2026-11-29). An earlier draft of this page suggested creating and expiring an unpaid live session. That step
+is withdrawn.
 
-```
-stripe post /v1/checkout/sessions --stripe-version 2026-11-18.endive -d mode=subscription -d "line_items[0][price]=<live monthly price id>" -d "line_items[0][quantity]=1" -d "managed_payments[enabled]=true" -d success_url=https://euphoriauniverse.com/ -d cancel_url=https://euphoriauniverse.com/
-stripe post /v1/checkout/sessions/<the cs_live_… id it returned>/expire
-```
-
-- A returned `cs_live_…` session means Stripe accepts Managed Payments sessions on the live account.
-- An error that mentions Managed Payments means it is not active yet. Copy the message.
-- This creates an unpaid session object: no charge, no customer, no invoice. Expiring it closes it.
-- Skip this step if you'd rather create no live objects at all; 1 and 2 are enough until launch.
-- If Workbench rejects `--stripe-version`, use **Workbench → API Explorer** with the same fields. The API version
-  matters, because `managed_payments` needs 2025-03-31.basil or later.
-
-**4. At launch:** the first real invoice must show `issuer: stripe` and tax liability "Managed Payments", the same
+**At launch:** the first real invoice must show `issuer: stripe` and tax liability "Managed Payments", the same
 fields as the sandbox check (`JANUARY_LAUNCH_CHECKLIST.md` §8).
 
 The integration already follows Stripe's live rules. Its Managed Payments sessions send none of the parameters

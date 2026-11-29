@@ -1,8 +1,11 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- PROPOSED, NOT APPLIED. Not a migration: `supabase db push` and CI never read
--- this folder. It changes production permissions, so it needs the owner's
--- approval, a staging run first (docs/security-roadmap.md, SR-2), and
--- then a move into supabase/migrations/ with a new timestamp.
+-- PROPOSED FOR PRODUCTION, NOT APPLIED. APPROVED FOR STAGING ONLY (owner,
+-- 2026-11-29). Not a migration: `supabase db push` and CI never read this folder.
+-- It refuses to run on any project with a real account (see the second guard),
+-- so as written it runs on staging and nowhere else. Production needs the
+-- owner's separate approval after the staging run (docs/security-roadmap.md,
+-- SR-2). The guard is then removed and the file moves into supabase/migrations/
+-- with a new timestamp.
 --
 -- What it does: the TCG and site tables become READ-ONLY for service_role. Every
 -- server-side Supabase key resolves to that role: the legacy service_role key
@@ -36,6 +39,11 @@ begin
    where to_regclass('public.' || t) is null;
   if missing is not null then
     raise exception 'Refusing: these tables are missing, so this is not the expected project: %', missing;
+  end if;
+  -- Staging only: every account must use a reserved test domain. Production has real accounts.
+  if exists (select 1 from auth.users
+              where email is null or email !~* '@((.+\.)?example\.(com|net|org)|.+\.(test|example|invalid))$') then
+    raise exception 'Refusing: this project has accounts outside reserved test domains, so it is not staging. Approved for staging only.';
   end if;
 end
 $$;

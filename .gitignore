@@ -37,3 +37,5 @@ supabase/.branches/
 supabase/verify/*.csv
 *.dump
 backups/
+*.7z
+euphoria-prod-*

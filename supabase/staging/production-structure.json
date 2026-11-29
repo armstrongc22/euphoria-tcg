@@ -1,0 +1,1368 @@
+{
+  "source": "supabase/verify/schema_capture.sql, run read-only on production. Definitions only, no row data.",
+  "capturedOn": "2026-11-29",
+  "serverVersion": "17.11",
+  "preflightFingerprints": {
+    "active_decks": "RLS on; 4 policies; policies d9e24d73; columns 326e28f0; grants 314ce422",
+    "feedback_reports": "RLS on; 1 policies; policies 1f3e9d9e; columns 9343d590; grants ba1ef444",
+    "interest_signups": "RLS on; 1 policies; policies 7f85645f; columns 594cf142; grants 314ce422",
+    "match_history": "RLS on; 5 policies; policies 6f24724a; columns 82b06282; grants 314ce422",
+    "owned_cards": "RLS on; 3 policies; policies b8e43e3a; columns 78988421; grants 314ce422",
+    "profiles": "RLS on; 3 policies; policies 64eaca0b; columns 743835a7; grants 314ce422",
+    "pvp_matches": "RLS on; 3 policies; policies 469a54a1; columns e828fdf2; grants 314ce422",
+    "pvp_rooms": "RLS on; 3 policies; policies e1495714; columns 45a2c268; grants 314ce422",
+    "reward_events": "RLS on; 3 policies; policies 40f176ad; columns 76e8514e; grants 314ce422"
+  },
+  "rows": [
+    {
+      "step": 5,
+      "kind": "relation",
+      "object": "active_decks",
+      "definition": "table; owner postgres; RLS on"
+    },
+    {
+      "step": 5,
+      "kind": "relation",
+      "object": "feedback_reports",
+      "definition": "table; owner postgres; RLS on"
+    },
+    {
+      "step": 5,
+      "kind": "relation",
+      "object": "interest_signups",
+      "definition": "table; owner postgres; RLS on"
+    },
+    {
+      "step": 5,
+      "kind": "relation",
+      "object": "match_history",
+      "definition": "table; owner postgres; RLS on"
+    },
+    {
+      "step": 5,
+      "kind": "relation",
+      "object": "owned_cards",
+      "definition": "table; owner postgres; RLS on"
+    },
+    {
+      "step": 5,
+      "kind": "relation",
+      "object": "profiles",
+      "definition": "table; owner postgres; RLS on"
+    },
+    {
+      "step": 5,
+      "kind": "relation",
+      "object": "pvp_matches",
+      "definition": "table; owner postgres; RLS on"
+    },
+    {
+      "step": 5,
+      "kind": "relation",
+      "object": "pvp_rooms",
+      "definition": "table; owner postgres; RLS on"
+    },
+    {
+      "step": 5,
+      "kind": "relation",
+      "object": "reward_events",
+      "definition": "table; owner postgres; RLS on"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "active_decks.001 id",
+      "definition": "uuid not null default gen_random_uuid()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "active_decks.002 user_id",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "active_decks.003 faction",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "active_decks.004 cards",
+      "definition": "jsonb not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "active_decks.005 created_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "active_decks.006 updated_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.001 id",
+      "definition": "uuid not null default gen_random_uuid()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.002 client_key",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.003 user_id",
+      "definition": "uuid not null default auth.uid()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.004 email",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.005 type",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.006 message",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.007 view",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.008 build",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.009 user_agent",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.010 mobile",
+      "definition": "boolean not null default false"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.011 selected_faction",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.012 context",
+      "definition": "jsonb not null default '{}'::jsonb"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "feedback_reports.013 created_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "interest_signups.001 id",
+      "definition": "uuid not null default gen_random_uuid()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "interest_signups.002 email",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "interest_signups.003 source",
+      "definition": "text not null default 'manga'::text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "interest_signups.004 interests",
+      "definition": "text[] not null default ARRAY[]::text[]"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "interest_signups.005 consent",
+      "definition": "boolean not null default false"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "interest_signups.006 referrer",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "interest_signups.007 user_agent",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "interest_signups.008 created_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.001 id",
+      "definition": "uuid not null default gen_random_uuid()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.002 user_id",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.003 player_faction",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.004 opponent_faction",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.005 winner",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.006 result",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.007 turns",
+      "definition": "integer not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.008 lives_left_player",
+      "definition": "integer not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.009 lives_left_opponent",
+      "definition": "integer not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.010 warriors_summoned_player",
+      "definition": "integer not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.011 warriors_summoned_opponent",
+      "definition": "integer not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.012 direct_attacks_player",
+      "definition": "integer not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.013 direct_attacks_opponent",
+      "definition": "integer not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "match_history.014 created_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "owned_cards.001 id",
+      "definition": "uuid not null default gen_random_uuid()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "owned_cards.002 user_id",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "owned_cards.003 card_slug",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "owned_cards.004 source",
+      "definition": "text not null default 'reward'::text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "owned_cards.005 created_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "owned_cards.006 card_name",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "owned_cards.007 card_type",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "owned_cards.008 faction",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "profiles.001 id",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "profiles.002 email",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "profiles.003 selected_faction",
+      "definition": "text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "profiles.004 created_at",
+      "definition": "timestamp with time zone default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "profiles.005 updated_at",
+      "definition": "timestamp with time zone default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.001 id",
+      "definition": "uuid not null default gen_random_uuid()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.002 room_id",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.003 player_one",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.004 player_two",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.005 seed",
+      "definition": "bigint not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.006 player_one_deck",
+      "definition": "jsonb"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.007 player_two_deck",
+      "definition": "jsonb"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.008 current_player",
+      "definition": "uuid"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.009 status",
+      "definition": "text not null default 'active'::text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.010 action_log",
+      "definition": "jsonb not null default '[]'::jsonb"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.011 version",
+      "definition": "integer not null default 0"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.012 winner",
+      "definition": "uuid"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.013 created_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.014 updated_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_matches.015 completed_at",
+      "definition": "timestamp with time zone"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.001 id",
+      "definition": "uuid not null default gen_random_uuid()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.002 room_code",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.003 created_by",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.004 player_one",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.005 player_two",
+      "definition": "uuid"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.006 player_one_ready",
+      "definition": "boolean not null default false"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.007 player_two_ready",
+      "definition": "boolean not null default false"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.008 player_one_deck",
+      "definition": "jsonb"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.009 player_two_deck",
+      "definition": "jsonb"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.010 status",
+      "definition": "text not null default 'waiting'::text"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.011 match_id",
+      "definition": "uuid"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.012 created_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.013 updated_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "pvp_rooms.014 expires_at",
+      "definition": "timestamp with time zone not null default (now() + '00:30:00'::interval)"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "reward_events.001 id",
+      "definition": "uuid not null default gen_random_uuid()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "reward_events.002 user_id",
+      "definition": "uuid not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "reward_events.003 player_faction",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "reward_events.004 chosen_slug",
+      "definition": "text not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "reward_events.005 option_slugs",
+      "definition": "text[] not null"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "reward_events.006 created_at",
+      "definition": "timestamp with time zone not null default now()"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "reward_events.007 milestone",
+      "definition": "integer"
+    },
+    {
+      "step": 6,
+      "kind": "column",
+      "object": "reward_events.008 tier",
+      "definition": "text"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "active_decks.active_decks_faction_check",
+      "definition": "CHECK ((faction = ANY (ARRAY['Dwarf'::text, 'Monk'::text, 'Sonic'::text, 'Surfer'::text])))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "active_decks.active_decks_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "active_decks.active_decks_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_build_check",
+      "definition": "CHECK (((build IS NULL) OR (char_length(build) <= 100)))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_client_key_key",
+      "definition": "UNIQUE (client_key)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_context_check",
+      "definition": "CHECK ((pg_column_size(context) <= 32768))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_email_check",
+      "definition": "CHECK (((email IS NULL) OR (char_length(email) <= 320)))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_message_check",
+      "definition": "CHECK (((char_length(message) >= 1) AND (char_length(message) <= 5000)))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_selected_faction_check",
+      "definition": "CHECK (((selected_faction IS NULL) OR (char_length(selected_faction) <= 40)))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_type_check",
+      "definition": "CHECK ((type = ANY (ARRAY['bug'::text, 'confusing-ux'::text, 'balance'::text, 'card-issue'::text, 'mobile'::text, 'general'::text])))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_user_agent_check",
+      "definition": "CHECK (((user_agent IS NULL) OR (char_length(user_agent) <= 500)))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "feedback_reports.feedback_reports_view_check",
+      "definition": "CHECK (((view IS NULL) OR (char_length(view) <= 100)))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "interest_signups.interest_signups_email_format",
+      "definition": "CHECK (((email ~* '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'::text) AND (char_length(email) <= 200)))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "interest_signups.interest_signups_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "interest_signups.interest_signups_source_allowed",
+      "definition": "CHECK ((source = ANY (ARRAY['manga'::text, 'shop'::text, 'blog'::text, 'kickstarter'::text, 'home'::text])))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "match_history.match_history_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "match_history.match_history_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "owned_cards.owned_cards_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "owned_cards.owned_cards_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "profiles.profiles_id_fkey",
+      "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "profiles.profiles_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "profiles.profiles_selected_faction_check",
+      "definition": "CHECK ((selected_faction = ANY (ARRAY['Dwarf'::text, 'Monk'::text, 'Sonic'::text, 'Surfer'::text])))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_matches.pvp_matches_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_matches.pvp_matches_player_one_fkey",
+      "definition": "FOREIGN KEY (player_one) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_matches.pvp_matches_player_two_fkey",
+      "definition": "FOREIGN KEY (player_two) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_matches.pvp_matches_room_id_fkey",
+      "definition": "FOREIGN KEY (room_id) REFERENCES pvp_rooms(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_matches.pvp_matches_status_check",
+      "definition": "CHECK ((status = ANY (ARRAY['active'::text, 'completed'::text, 'abandoned'::text])))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_rooms.pvp_rooms_created_by_fkey",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_rooms.pvp_rooms_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_rooms.pvp_rooms_player_one_fkey",
+      "definition": "FOREIGN KEY (player_one) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_rooms.pvp_rooms_player_two_fkey",
+      "definition": "FOREIGN KEY (player_two) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_rooms.pvp_rooms_room_code_key",
+      "definition": "UNIQUE (room_code)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "pvp_rooms.pvp_rooms_status_check",
+      "definition": "CHECK ((status = ANY (ARRAY['waiting'::text, 'ready'::text, 'active'::text, 'completed'::text, 'abandoned'::text])))"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "reward_events.reward_events_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "step": 7,
+      "kind": "constraint",
+      "object": "reward_events.reward_events_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "active_decks.active_decks_pkey",
+      "definition": "CREATE UNIQUE INDEX active_decks_pkey ON public.active_decks USING btree (id)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "active_decks.active_decks_user_faction_uniq",
+      "definition": "CREATE UNIQUE INDEX active_decks_user_faction_uniq ON public.active_decks USING btree (user_id, faction)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "active_decks.active_decks_user_updated_idx",
+      "definition": "CREATE INDEX active_decks_user_updated_idx ON public.active_decks USING btree (user_id, updated_at DESC)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "feedback_reports.feedback_reports_client_key_key",
+      "definition": "CREATE UNIQUE INDEX feedback_reports_client_key_key ON public.feedback_reports USING btree (client_key)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "feedback_reports.feedback_reports_pkey",
+      "definition": "CREATE UNIQUE INDEX feedback_reports_pkey ON public.feedback_reports USING btree (id)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "feedback_reports.feedback_reports_user_created_idx",
+      "definition": "CREATE INDEX feedback_reports_user_created_idx ON public.feedback_reports USING btree (user_id, created_at DESC)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "interest_signups.interest_signups_email_unique",
+      "definition": "CREATE UNIQUE INDEX interest_signups_email_unique ON public.interest_signups USING btree (lower(email))"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "interest_signups.interest_signups_pkey",
+      "definition": "CREATE UNIQUE INDEX interest_signups_pkey ON public.interest_signups USING btree (id)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "match_history.match_history_pkey",
+      "definition": "CREATE UNIQUE INDEX match_history_pkey ON public.match_history USING btree (id)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "match_history.match_history_user_created_at_idx",
+      "definition": "CREATE INDEX match_history_user_created_at_idx ON public.match_history USING btree (user_id, created_at DESC)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "owned_cards.owned_cards_pkey",
+      "definition": "CREATE UNIQUE INDEX owned_cards_pkey ON public.owned_cards USING btree (id)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "owned_cards.owned_cards_user_created_idx",
+      "definition": "CREATE INDEX owned_cards_user_created_idx ON public.owned_cards USING btree (user_id, created_at DESC)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "profiles.profiles_pkey",
+      "definition": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "pvp_matches.pvp_matches_pkey",
+      "definition": "CREATE UNIQUE INDEX pvp_matches_pkey ON public.pvp_matches USING btree (id)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "pvp_rooms.pvp_rooms_participants_idx",
+      "definition": "CREATE INDEX pvp_rooms_participants_idx ON public.pvp_rooms USING btree (player_one, player_two)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "pvp_rooms.pvp_rooms_pkey",
+      "definition": "CREATE UNIQUE INDEX pvp_rooms_pkey ON public.pvp_rooms USING btree (id)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "pvp_rooms.pvp_rooms_room_code_idx",
+      "definition": "CREATE INDEX pvp_rooms_room_code_idx ON public.pvp_rooms USING btree (room_code)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "pvp_rooms.pvp_rooms_room_code_key",
+      "definition": "CREATE UNIQUE INDEX pvp_rooms_room_code_key ON public.pvp_rooms USING btree (room_code)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "reward_events.reward_events_pkey",
+      "definition": "CREATE UNIQUE INDEX reward_events_pkey ON public.reward_events USING btree (id)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "reward_events.reward_events_user_created_idx",
+      "definition": "CREATE INDEX reward_events_user_created_idx ON public.reward_events USING btree (user_id, created_at DESC)"
+    },
+    {
+      "step": 8,
+      "kind": "index",
+      "object": "reward_events.reward_events_user_milestone_unique_idx",
+      "definition": "CREATE UNIQUE INDEX reward_events_user_milestone_unique_idx ON public.reward_events USING btree (user_id, milestone) WHERE (milestone IS NOT NULL)"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "active_decks.active_decks_delete_own",
+      "definition": "as permissive for delete to public using ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "active_decks.active_decks_insert_own",
+      "definition": "as permissive for insert to public with check ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "active_decks.active_decks_select_own",
+      "definition": "as permissive for select to public using ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "active_decks.active_decks_update_own",
+      "definition": "as permissive for update to public using ((auth.uid() = user_id)) with check ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "feedback_reports.feedback_reports_insert",
+      "definition": "as permissive for insert to authenticated with check ((user_id = auth.uid()))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "interest_signups.interest_signups_insert_anon",
+      "definition": "as permissive for insert to anon, authenticated with check (((consent = true) AND (char_length(email) <= 200) AND (source = ANY (ARRAY['manga'::text, 'shop'::text, 'blog'::text, 'kickstarter'::text, 'home'::text]))))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "match_history.Users can insert their own match history",
+      "definition": "as permissive for insert to public with check ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "match_history.Users can view their own match history",
+      "definition": "as permissive for select to public using ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "match_history.match_history_delete_own",
+      "definition": "as permissive for delete to public using ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "match_history.match_history_insert_own",
+      "definition": "as permissive for insert to public with check ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "match_history.match_history_select_own",
+      "definition": "as permissive for select to public using ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "owned_cards.owned_cards_delete_own",
+      "definition": "as permissive for delete to public using ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "owned_cards.owned_cards_insert_own",
+      "definition": "as permissive for insert to public with check ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "owned_cards.owned_cards_select_own",
+      "definition": "as permissive for select to public using ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "profiles.Users can insert their own profile",
+      "definition": "as permissive for insert to public with check ((auth.uid() = id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "profiles.Users can update their own profile",
+      "definition": "as permissive for update to public using ((auth.uid() = id)) with check ((auth.uid() = id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "profiles.Users can view their own profile",
+      "definition": "as permissive for select to public using ((auth.uid() = id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "pvp_matches.pvp_matches_insert",
+      "definition": "as permissive for insert to authenticated with check (((auth.uid() = player_one) AND (EXISTS ( SELECT 1\n   FROM pvp_rooms r\n  WHERE ((r.id = pvp_matches.room_id) AND (r.created_by = auth.uid()) AND (r.player_one = r.player_one) AND (r.player_two = r.player_two))))))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "pvp_matches.pvp_matches_select",
+      "definition": "as permissive for select to authenticated using (((auth.uid() = player_one) OR (auth.uid() = player_two)))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "pvp_matches.pvp_matches_update",
+      "definition": "as permissive for update to authenticated using (((auth.uid() = player_one) OR (auth.uid() = player_two))) with check (((auth.uid() = player_one) OR (auth.uid() = player_two)))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "pvp_rooms.pvp_rooms_insert",
+      "definition": "as permissive for insert to authenticated with check (((auth.uid() = created_by) AND (auth.uid() = player_one)))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "pvp_rooms.pvp_rooms_select",
+      "definition": "as permissive for select to authenticated using ((((auth.uid() = created_by) OR (auth.uid() = player_one)) OR (auth.uid() = player_two)))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "pvp_rooms.pvp_rooms_update",
+      "definition": "as permissive for update to authenticated using ((((auth.uid() = created_by) OR (auth.uid() = player_one)) OR (auth.uid() = player_two))) with check ((((auth.uid() = created_by) OR (auth.uid() = player_one)) OR (auth.uid() = player_two)))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "reward_events.reward_events_delete_own",
+      "definition": "as permissive for delete to public using ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "reward_events.reward_events_insert_own",
+      "definition": "as permissive for insert to public with check ((auth.uid() = user_id))"
+    },
+    {
+      "step": 9,
+      "kind": "policy",
+      "object": "reward_events.reward_events_select_own",
+      "definition": "as permissive for select to public using ((auth.uid() = user_id))"
+    },
+    {
+      "step": 10,
+      "kind": "trigger",
+      "object": "public.pvp_matches.pvp_matches_touch",
+      "definition": "CREATE TRIGGER pvp_matches_touch BEFORE UPDATE ON public.pvp_matches FOR EACH ROW EXECUTE FUNCTION touch_updated_at()"
+    },
+    {
+      "step": 10,
+      "kind": "trigger",
+      "object": "public.pvp_rooms.pvp_rooms_touch",
+      "definition": "CREATE TRIGGER pvp_rooms_touch BEFORE UPDATE ON public.pvp_rooms FOR EACH ROW EXECUTE FUNCTION touch_updated_at()"
+    },
+    {
+      "step": 11,
+      "kind": "function",
+      "object": "join_pvp_room(p_code text)",
+      "definition": "function; SECURITY DEFINER; owner postgres; execute: postgres=X/postgres authenticated=X/postgres\nCREATE OR REPLACE FUNCTION public.join_pvp_room(p_code text)\n RETURNS pvp_rooms\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare\n  r public.pvp_rooms;\n  uid uuid := auth.uid();\nbegin\n  if uid is null then\n    raise exception 'not authenticated';\n  end if;\n\n  select * into r from public.pvp_rooms where room_code = p_code for update;\n\n  if not found then\n    raise exception 'room not found';\n  end if;\n  if r.player_two = uid then\n    return r; -- rejoin (e.g. after a reload)\n  end if;\n  if r.expires_at <= now() then\n    raise exception 'room expired';\n  end if;\n  if r.player_one = uid then\n    raise exception 'cannot join your own room';\n  end if;\n  if r.player_two is not null then\n    raise exception 'room full';\n  end if;\n  if r.status <> 'waiting' then\n    raise exception 'room not open';\n  end if;\n\n  update public.pvp_rooms\n     set player_two = uid\n   where id = r.id\n  returning * into r;\n\n  return r;\nend;\n$function$\n"
+    },
+    {
+      "step": 11,
+      "kind": "function",
+      "object": "touch_updated_at()",
+      "definition": "function; owner postgres; execute: =X/postgres postgres=X/postgres anon=X/postgres authenticated=X/postgres service_role=X/postgres\nCREATE OR REPLACE FUNCTION public.touch_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nbegin\n  new.updated_at = now();\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "active_decks -> anon",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "active_decks -> authenticated",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "active_decks -> postgres",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "active_decks -> service_role",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "feedback_reports -> authenticated",
+      "definition": "INSERT"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "feedback_reports -> postgres",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "feedback_reports -> service_role",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "interest_signups -> anon",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "interest_signups -> authenticated",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "interest_signups -> postgres",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "interest_signups -> service_role",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "match_history -> anon",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "match_history -> authenticated",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "match_history -> postgres",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "match_history -> service_role",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "owned_cards -> anon",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "owned_cards -> authenticated",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "owned_cards -> postgres",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "owned_cards -> service_role",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "profiles -> anon",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "profiles -> authenticated",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "profiles -> postgres",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "profiles -> service_role",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "pvp_matches -> anon",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "pvp_matches -> authenticated",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "pvp_matches -> postgres",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "pvp_matches -> service_role",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "pvp_rooms -> anon",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "pvp_rooms -> authenticated",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "pvp_rooms -> postgres",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "pvp_rooms -> service_role",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "reward_events -> anon",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "reward_events -> authenticated",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "reward_events -> postgres",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 12,
+      "kind": "table grants",
+      "object": "reward_events -> service_role",
+      "definition": "DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE"
+    },
+    {
+      "step": 15,
+      "kind": "publication",
+      "object": "supabase_realtime -> public.pvp_matches",
+      "definition": "published"
+    },
+    {
+      "step": 15,
+      "kind": "publication",
+      "object": "supabase_realtime -> public.pvp_rooms",
+      "definition": "published"
+    }
+  ]
+}

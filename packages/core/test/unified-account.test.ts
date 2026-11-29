@@ -3,8 +3,8 @@
  * One EUPHORIA account for the TCG beta and the manga platform, proved on a real
  * Postgres (PGlite) built the way the shared Supabase project is:
  *   - Supabase's roles and broad default grants;
- *   - supabase/staging/tcg_baseline.sql: the hand-made TCG tables and RLS policies
- *     as documented in apps/web/README.md (checked equal below), plus `profiles`;
+ *   - supabase/staging/tcg_baseline.sql: the hand-made TCG tables exactly as
+ *     production has them (production-structure.test.ts proves it);
  *   - the repo's TCG migrations (PvP, feedback, PvP grants), in order;
  *   - then the manga migration.
  *
@@ -12,28 +12,13 @@
  * and schema_capture.sql) and the proposed service_role hardening
  * (supabase/proposed/tcg_tables_read_only_for_service_role.sql).
  */
-import { readFileSync, readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
+import { asUser, BASELINE, code, count, MANGA, read, supabaseShell, tcgSchema, type Row } from "./supabase-pglite";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
-
-const MANGA_FILE = "20261126170000_manga_platform.sql";
-const MANGA = read(`supabase/migrations/${MANGA_FILE}`);
-const TCG_MIGRATIONS = readdirSync(path.join(ROOT, "supabase/migrations"))
-  .filter((f) => f.endsWith(".sql") && f < MANGA_FILE)
-  .sort()
-  .map((f) => read(`supabase/migrations/${f}`));
 const PREFLIGHT = read("supabase/verify/manga_preflight.sql");
 const CAPTURE = read("supabase/verify/schema_capture.sql");
-const BASELINE = read("supabase/staging/tcg_baseline.sql");
 const SERVICE_ROLE_READ_ONLY = read("supabase/proposed/tcg_tables_read_only_for_service_role.sql");
-const sqlBlocks = (md: string) => [...md.matchAll(/^[ \t]*```sql\r?\n([\s\S]*?)^[ \t]*```/gm)].map((m) => m[1]!);
-const TCG_README_SQL = sqlBlocks(read("apps/web/README.md"));
-const SITE_README_SQL = sqlBlocks(read("apps/site/README.md")).filter((b) => /interest_signups/.test(b));
 
 const PLAYER = "11111111-1111-1111-1111-111111111111"; // a TCG player who later reads the manga
 const OTHER = "22222222-2222-2222-2222-222222222222";
@@ -42,60 +27,9 @@ const TCG_TABLES = ["profiles", "match_history", "owned_cards", "reward_events",
 const ALL_TCG_AND_SITE = [...TCG_TABLES, "feedback_reports", "pvp_rooms", "pvp_matches", "interest_signups"];
 const MATCH_STATS = "lives_left_player, lives_left_opponent, warriors_summoned_player, warriors_summoned_opponent, direct_attacks_player, direct_attacks_opponent";
 
-type Row = Record<string, unknown>;
-
-async function asUser(db: PGlite, sub: string | null, aal = "aal1"): Promise<void> {
-  await db.exec("reset role;");
-  await db.query("select set_config('request.jwt.claims', $1, false)", [sub ? JSON.stringify({ sub, aal }) : ""]);
-  await db.exec(sub ? "set role authenticated;" : "reset role;");
-}
-
-async function code(db: PGlite, sql: string, params: unknown[] = []): Promise<string> {
-  try {
-    await db.query(sql, params);
-    return "";
-  } catch (e) {
-    return (e as { code?: string }).code ?? "ERROR";
-  }
-}
-
-async function count(db: PGlite, sql: string, params: unknown[] = []): Promise<number> {
-  return (await db.query<{ n: number }>(sql, params)).rows[0]!.n;
-}
-
-/** An empty Supabase project: roles, default grants, a minimal auth schema. */
-async function supabaseShell(): Promise<PGlite> {
-  const db = new PGlite();
-  await db.exec(`
-    create role anon nologin;
-    create role authenticated nologin;
-    create role service_role nologin bypassrls;
-    grant usage on schema public to anon, authenticated, service_role;
-    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-    alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-    alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-    create schema auth;
-    grant usage on schema auth to anon, authenticated, service_role;
-    create table auth.users (
-      id uuid primary key, email text,
-      created_at timestamptz not null default now(), last_sign_in_at timestamptz
-    );
-    create or replace function auth.uid() returns uuid language sql stable as $$
-      select (nullif(current_setting('request.jwt.claims', true), '')::json->>'sub')::uuid
-    $$;
-    create or replace function auth.jwt() returns jsonb language sql stable as $$
-      select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
-    $$;
-    grant execute on all functions in schema auth to anon, authenticated, service_role;
-  `);
-  return db;
-}
-
 /** The shared beta project as it stands today, before any manga object exists. */
 async function tcgProject(): Promise<PGlite> {
-  const db = await supabaseShell();
-  await db.exec(BASELINE);
-  for (const migration of TCG_MIGRATIONS) await db.exec(migration);
+  const db = await tcgSchema();
   await db.exec(`
     insert into auth.users (id, email, last_sign_in_at) values
       ('${PLAYER}', 'player@example.com', now()), ('${OTHER}', 'other@example.com', now()),
@@ -294,15 +228,6 @@ const stripStringsAndComments = (sql: string) => sql.replace(/--.*$/gm, "").repl
 const WRITES = /\b(insert|update|delete|create|alter|drop|grant|revoke|truncate|comment|do|copy|call|vacuum|analyze|lock|nextval|setval|refresh)\b/i;
 
 describe("supabase/staging/tcg_baseline.sql", { timeout: 30_000 }, () => {
-  it("reproduces the tables documented in the READMEs exactly", async () => {
-    const fromBaseline = await supabaseShell();
-    await fromBaseline.exec(BASELINE);
-    const fromReadme = await supabaseShell();
-    for (const block of [...TCG_README_SQL, ...SITE_README_SQL]) await fromReadme.exec(block);
-    const tables = ["match_history", "owned_cards", "reward_events", "active_decks", "interest_signups"];
-    expect(await tcgShape(fromBaseline, tables)).toEqual(await tcgShape(fromReadme, tables));
-  });
-
   it("refuses any project that already has TCG tables or accounts, so it can never touch production", async () => {
     const db = await tcgProject();
     await expect(db.exec(BASELINE)).rejects.toThrow(/TCG tables already exist/);
@@ -344,7 +269,7 @@ describe("supabase/verify/schema_capture.sql", { timeout: 30_000 }, () => {
     expect(of("policy").find((r) => r.object === "match_history.match_history_select_own")!.definition)
       .toBe("as permissive for select to public using ((auth.uid() = user_id))");
     expect(of("relation").find((r) => r.object === "owned_cards")!.definition).toMatch(/^table; owner \w+; RLS on$/);
-    expect(of("column").find((r) => r.object === "owned_cards.007 source")!.definition).toBe("text not null default 'reward'::text");
+    expect(of("column").find((r) => r.object === "owned_cards.004 source")!.definition).toBe("text not null default 'reward'::text");
     expect(of("constraint").find((r) => r.object === "owned_cards.owned_cards_user_id_fkey")!.definition)
       .toBe("FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE");
     const pvp = of("function").find((r) => String(r.object).startsWith("join_pvp_room("))!;

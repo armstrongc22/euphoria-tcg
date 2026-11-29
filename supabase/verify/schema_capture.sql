@@ -99,9 +99,13 @@ catalog_rows(step, kind, object, definition) as (
    where t.relkind in ('r', 'p', 'v', 'm', 'f')
   union all
   -- 7. Constraints: primary keys, foreign keys (with their on delete), checks, uniques.
+  --    NOT NULL is shown on its column (step 6). Postgres 18 also lists it here
+  --    as a constraint, and 17 doesn't, so it's left out to keep the output
+  --    identical across versions.
   select 7, 'constraint', t.name || '.' || co.conname, pg_get_constraintdef(co.oid)
     from public_relations t
     join pg_constraint co on co.conrelid = t.oid
+   where co.contype <> 'n'
   union all
   -- 8. Indexes.
   select 8, 'index', i.tablename || '.' || i.indexname, i.indexdef

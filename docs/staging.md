@@ -86,8 +86,12 @@ Rules:
   To use production on purpose for one session, set `EUPHORIA_ALLOW_PRODUCTION_DEV=1` in the shell; a file can't
   set it. Any command refuses to bundle a secret key.
 - **The seed script** uses the same guard and dry-runs unless given `--apply`.
-- **SQL**: `supabase/staging/tcg_baseline.sql` refuses to run on a project that already has TCG tables or accounts.
-  The preflight and the schema capture are read-only transactions.
+- **SQL**:
+  - `supabase/staging/tcg_baseline.sql` refuses to run on a project that already has TCG tables or accounts.
+  - Three files refuse any project with an account outside the reserved test domains, which means any project with
+    real players: `supabase/staging/access_matrix.sql`, and the two proposals approved for staging only
+    (`supabase/proposed/tcg_tables_read_only_for_service_role.sql`, and `pvp_integrity.sql` once approved).
+  - The preflight, the schema capture, the access probe and the row counts are read-only transactions.
 - **The CLI**: never `supabase link` this repo to staging. The linked project is easy to confuse with production,
   and pushes to `master` are what apply migrations to production.
 - **Refs are not secrets.** Each one is the subdomain of the project's URL
@@ -104,8 +108,10 @@ Rules:
       empty project);
    2. each file in `supabase/migrations/`, in filename order: PvP, feedback, PvP grants, then the manga platform.
 
-   **Until the production schema capture is in (`production-schema.md`), the TCG part of staging matches the
-   READMEs, not production**, in four tables.
+   The baseline is **generated from production's schema capture** (2026-11-29) by `scripts/staging/capture.mjs`. A
+   test builds 1 and 2 on Postgres and proves the result identical to production for all nine TCG and site tables:
+   columns, constraints, indexes, RLS, policies, triggers, functions, grants and Realtime
+   (`production-schema.md`).
 4. **Authentication → Sign In / Providers → Email**: keep **Confirm email OFF** (same as production, ENGINE_LOCK).
    The site's own verification email does the checking.
 5. **Authentication → URL Configuration**: Site URL `http://localhost:5173`. Redirect URLs:
@@ -124,6 +130,20 @@ Rules:
    `node scripts/staging/seed-synthetic.mjs --apply`. It creates two TCG players with matches, a reward card and a
    reward event (written as each player, through RLS), two manga readers (one with a complimentary grant) and an
    admin candidate. It is idempotent.
+   - **Check staging matches production**, read-only: run `supabase/verify/schema_capture.sql` in staging's SQL
+     editor and download the CSV. Then, locally:
+     `node scripts/staging/capture.mjs compare supabase/staging/production-structure.json <staging capture.csv>`.
+     It must print `Identical.` The manga tables are extra by design and not compared.
+   - **Access checks** (after the admin promotion below, so the admin rows are filled in). Run each script, then
+     download its CSV:
+     - `supabase/verify/access_probe.sql` (reads): no `EXPOSED` rows;
+     - `supabase/staging/access_matrix.sql` (writes, always rolled back): no `FAIL` or `CHECK` rows, and the three
+       known PvP `FINDING` rows until `pvp_integrity.sql` is approved and applied.
+   - **The TCG read-only restriction, staging only** (approved 2026-11-29): run
+     `supabase/proposed/tcg_tables_read_only_for_service_role.sql`. Then rerun the access matrix: the `server key`
+     rows on TCG tables now read `blocked`, and everything else is unchanged. Rerun the seed too: it must still
+     succeed, because it writes TCG rows as each player and only the manga grant with the server key. The browser
+     tests below then run with the restriction in place.
 9. Optional, for password-recovery tests on addresses other than your own: **Authentication → Emails → SMTP
    Settings** with Resend (`smtp.resend.com`, port 465, user `resend`, password a Resend API key, sender on a
    domain verified in Resend). Free.
@@ -176,6 +196,8 @@ Never run `wrangler deploy` (any environment) without approval.
 ## Staging must never
 
 - point at the production Supabase project or the production bucket (the guards above refuse it);
+- be the place a permission proposal is applied to production from: each one is approved separately for production,
+  after its staging run, and only then becomes a migration;
 - hold production data: no copied rows, no data restore from a production backup;
 - hold a live Stripe key (the Worker refuses `sk_live_`/`rk_live_` unless `STRIPE_MODE=live`, and refuses test keys
   in production);

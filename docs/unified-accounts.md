@@ -13,7 +13,12 @@ Supabase dashboard can show is marked *needs confirming* and is covered by the r
   - RLS on for all nine TCG and site tables;
   - migration history present;
   - manga not applied yet.
-- **Its fingerprints show four TCG tables differ from their documentation** (`production-schema.md`).
+- **Its fingerprints showed four TCG tables differ from their documentation.** The schema capture (same day)
+  explains all four, and none exposes data across accounts. Staging's baseline is now generated from production and
+  proved identical (`production-schema.md`).
+- **Access tested as every kind of caller** (anon, a new account, an unrelated player, a manga admin with and
+  without MFA, the server key): no one reads another account's rows. There is one write-side gap, in PvP (SR-8 in
+  `security-roadmap.md`).
 
 Follow-ups:
 - the schema: [`production-schema.md`](production-schema.md);
@@ -194,14 +199,13 @@ Tested in `packages/core/test/unified-account.test.ts`:
 - **January cost trap:** a staging project in the same organisation as production becomes billable compute (about
   $10/month) once that organisation moves to Pro. Hence the separate free organisation.
 - **Staging needs the TCG schema too,** for cross-product tests. In the staging SQL editor, in order:
-  1. `supabase/staging/tcg_baseline.sql` (the hand-made tables; it refuses any project that already has them or has
-     accounts);
+  1. `supabase/staging/tcg_baseline.sql` (the hand-made tables, generated from production's capture; it refuses any
+     project that already has them or has accounts);
   2. the four files in `supabase/migrations/`, oldest first;
   3. synthetic data: `node scripts/staging/seed-synthetic.mjs --apply`.
 
-  The local test uses the same order. The most faithful alternative, once a backup exists, is a schema-only restore
-  of production (`backup-recovery.md`, "Rehearsal"). Either way, staging's preflight fingerprints must equal
-  production's.
+  The local test uses the same order, and proves the result identical to production's capture. A schema-only
+  restore of production (`backup-recovery.md`) is a second, independent route to the same structure.
 - **Separate credentials, synthetic data, and guards** that stop development and staging from reaching production:
   `staging.md`.
 
@@ -214,11 +218,13 @@ Tested in `packages/core/test/unified-account.test.ts`:
 1. **Projects and organisations** (Supabase dashboard): the owner is confirming which exist. Names only, no keys.
 2. ~~Run the preflight on production.~~ **Done 2026-11-29: passed.** Keep that CSV as the "before" baseline. It is
    git-ignored in `supabase/verify/`.
-3. **Run `supabase/verify/schema_capture.sql` on production** (read-only) and save the CSV
-   (`production-schema.md`).
-4. **Take a backup now.** Free has none (`backup-recovery.md`).
+3. ~~Run the schema capture on production.~~ **Done 2026-11-29.** No `REVIEW` rows; its TCG part is committed as
+   `supabase/staging/production-structure.json`. **Next, read-only:** `supabase/verify/access_probe.sql`.
+4. **Take a backup now,** and run the isolated restore test. Free has none (`backup-recovery.md`).
 5. **Staging:** a free project in its own organisation (`staging.md`, steps 1 to 10).
 6. **At launch,** follow `JANUARY_LAUNCH_CHECKLIST.md` §6. It includes the backup, the capture and running the
    preflight again after the merge: the TCG fingerprint rows must match the saved output.
-7. **Service key hardening** (`security-roadmap.md`, SR-2): approve or decline the proposed read-only grants for
-   `service_role` on TCG tables. Staging first.
+7. **Server permissions** (`security-roadmap.md`, SR-2):
+   - the read-only grants for `service_role` on TCG tables are approved **for staging only** (2026-11-29);
+   - production needs a separate approval after the staging run;
+   - the long-term design gives each product its own database role (`manga_worker`, `tcg_rewards`).
