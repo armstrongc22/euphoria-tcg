@@ -101,6 +101,17 @@ export interface OpeningInput {
  * started with the play control). Otherwise the awakening plays once per
  * session, and later visits open straight on the ambient loop.
  */
+/** Why a visit opened the way it did (for analytics). */
+export type OpeningReason = "first_visit" | "seen" | "reduced_motion" | "save_data" | "slow_network" | "no_video";
+
+export function openingReason(input: OpeningInput): OpeningReason {
+  if (input.format === null) return "no_video";
+  if (input.reducedMotion) return "reduced_motion";
+  if (input.saveData) return "save_data";
+  if (input.effectiveType === "slow-2g" || input.effectiveType === "2g") return "slow_network";
+  return input.seen ? "seen" : "first_visit";
+}
+
 export function chooseOpening(input: OpeningInput): Opening {
   if (input.format === null) return "still";
   if (input.reducedMotion || input.saveData) return "still";

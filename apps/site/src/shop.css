@@ -1,375 +1,596 @@
-/* Euphoria /shop — Fourthwall catalog in the site's broadcast language.
-   Same vocabulary as hub.css: dark stage, one diagonal, faction energy as the
-   only color. Cards carry --energy (set inline per collection tone). */
+/* /shop (pages/Shop.tsx): Fourthwall's catalog on the Black Water tokens.
+   Each piece is set on a plate of dark stone, lit from above, and shown as
+   the store provides it: never cropped, never filtered. The shop's orb gold
+   (data-vertical="shop") arrives only as light: the active collection, the
+   focused or hovered piece, the eyebrow lines. Loaded before design/base.css,
+   so rules that must beat a base class are scoped under .eu-shop. */
 
-.eu-shop {
-  display: grid;
-  gap: clamp(2.2rem, 6vh, 3.6rem);
-}
-
-/* ---- hero ------------------------------------------------------------- */
+/* ---- masthead: title left, what the shop is for right ---------------------- */
 .eu-shop-hero {
-  position: relative;
-  overflow: hidden;
-  text-align: center;
-  padding: clamp(2.4rem, 7vh, 4.5rem) 1rem;
-  background:
-    radial-gradient(700px 260px at 50% 118%, rgba(41, 209, 122, 0.16), transparent 62%),
-    radial-gradient(2px 2px at 22% 32%, rgba(195, 200, 210, 0.12) 1px, transparent 1px),
-    var(--eu-stage);
-  background-size: auto, 26px 26px, auto;
-  border: 1px solid var(--eu-hairline);
-  border-radius: 12px;
+  display: grid;
+  gap: var(--bw-space-5);
+  padding: var(--bw-space-5) 0 var(--bw-space-7);
+  border-bottom: 1px solid var(--bw-hairline);
 }
-.eu-shop-hero__eyebrow {
-  margin: 0 0 0.8rem;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.42em;
-  text-transform: uppercase;
-  color: var(--eu-energy-neutral);
-}
-.eu-shop-hero__title {
+.eu-shop-hero__title > *,
+.eu-shop-hero__text > * {
   margin: 0;
-  font-size: clamp(2.2rem, 6vw, 3.8rem);
-  font-weight: 900;
-  font-style: italic;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
-  color: var(--eu-ink);
-  text-shadow: 0 0 34px rgba(41, 209, 122, 0.35);
 }
-.eu-shop-hero__copy {
-  margin: 0.9rem auto 0;
-  max-width: 46ch;
-  line-height: 1.6;
-  color: rgba(242, 244, 248, 0.75);
+.eu-shop .eu-shop-hero__title .bw-eyebrow {
+  margin-bottom: var(--bw-space-4);
+}
+.eu-shop .eu-shop-hero__title .bw-lede {
+  margin-top: var(--bw-space-4);
+}
+.eu-shop-hero__text {
+  display: grid;
+  gap: var(--bw-space-3);
+  max-width: 36rem;
+}
+.eu-shop-hero__body {
+  color: var(--bw-bone);
+}
+@media (min-width: 900px) {
+  .eu-shop-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--bw-space-8);
+    align-items: end;
+  }
 }
 
-/* ---- promo (curation-driven discount/bundle callout) -------------------- */
+/* ---- promo (curation-driven), said once and quietly ------------------------- */
 .eu-shop-promo {
-  padding: 1rem 1.2rem;
-  border: 1px solid var(--eu-energy-sonic);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--eu-energy-sonic) 8%, var(--eu-stage));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bw-space-5);
+  padding: var(--bw-space-5) 0;
+  border-bottom: 1px solid var(--bw-hairline);
+}
+.eu-shop-promo__text > * {
+  margin: 0;
 }
 .eu-shop-promo__headline {
-  margin: 0 0 0.3rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--eu-energy-sonic);
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xl);
+  letter-spacing: 0.03em;
+  color: var(--bw-ivory);
 }
 .eu-shop-promo__body {
-  margin: 0;
-  color: rgba(242, 244, 248, 0.85);
+  margin-top: var(--bw-space-2);
+  max-width: 40rem;
+  color: var(--bw-bone);
 }
 .eu-shop-promo__code {
-  padding: 0.1rem 0.45rem;
-  border: 1px dashed var(--eu-energy-sonic);
-  border-radius: 6px;
-  font-weight: 700;
+  padding: 0.1em 0.5em;
+  font-family: var(--bw-font-mono);
   letter-spacing: 0.08em;
+  color: var(--bw-accent-ink);
+  background: var(--bw-charcoal);
+  border: 1px dashed var(--bw-hairline-strong);
+  border-radius: var(--bw-radius);
 }
 
-/* ---- collection tabs ----------------------------------------------------- */
-.eu-shop-tabs {
-  display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  justify-content: center;
+/* ---- sections ------------------------------------------------------------------ */
+.eu-shop-section {
+  padding-top: var(--bw-space-7);
 }
-.eu-shop-tab {
-  --energy: var(--eu-energy-neutral);
-  font: inherit;
-  font-weight: 800;
-  font-size: 0.92rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(242, 244, 248, 0.75);
-  background: var(--eu-stage-raised);
-  border: 1px solid var(--eu-hairline);
-  border-radius: 999px;
-  padding: 0.55rem 1.3rem;
-  cursor: pointer;
-  transition: border-color var(--eu-fx-fast) var(--eu-ease-out),
-    color var(--eu-fx-fast) var(--eu-ease-out),
-    box-shadow var(--eu-fx-fast) var(--eu-ease-out);
+.eu-shop-section + .eu-shop-section {
+  padding-top: var(--bw-space-8);
 }
-.eu-shop-tab:hover {
-  color: var(--eu-ink);
-  border-color: color-mix(in srgb, var(--energy) 60%, transparent);
+.eu-shop .eu-shop-section__title {
+  margin-bottom: var(--bw-space-5);
 }
-.eu-shop-tab.is-active {
-  color: var(--eu-ink);
-  border-color: var(--energy);
-  box-shadow: 0 0 18px -6px var(--energy);
-}
-
-/* ---- sections ------------------------------------------------------------ */
-.eu-shop-section__title {
-  margin: 0 0 0.35rem;
-  font-size: clamp(1.3rem, 3vw, 1.8rem);
-  font-weight: 900;
-  font-style: italic;
-  text-transform: uppercase;
-  color: var(--eu-ink);
-}
-.eu-shop-section__title--quiet {
-  font-size: 1.05rem;
-  color: rgba(242, 244, 248, 0.65);
+.eu-shop-section__head {
+  display: grid;
+  gap: var(--bw-space-2);
+  margin: var(--bw-space-6) 0 var(--bw-space-5);
 }
 .eu-shop-section__blurb {
-  margin: 0 0 1.1rem;
-  color: rgba(242, 244, 248, 0.65);
+  margin: 0;
+  color: var(--bw-bone);
+}
+.eu-shop-section__count {
+  margin-left: 0.75em;
+  padding-left: 0.75em;
+  border-left: 1px solid var(--bw-hairline-strong);
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.eu-shop-section__note {
+  margin: 0 0 var(--bw-space-4);
 }
 
-/* ---- product grid --------------------------------------------------------- */
+/* ---- the collections: an index ruled on the stone ---------------------------------
+   The chosen one is lit: ivory words, a thread of the orb's light beneath. */
+.eu-shop-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--bw-space-6);
+  border-bottom: 1px solid var(--bw-hairline);
+}
+.eu-shop-tab {
+  position: relative;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 0.1rem;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-md);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--bw-ash);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  transition: color var(--bw-dur-fast) var(--bw-ease);
+}
+.eu-shop-tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--bw-accent);
+  box-shadow: 0 0 10px 0 color-mix(in srgb, var(--bw-accent) 60%, transparent);
+  opacity: 0;
+  transition: opacity var(--bw-dur-base) var(--bw-ease);
+}
+.eu-shop-tab:hover {
+  color: var(--bw-ivory);
+}
+.eu-shop-tab[aria-pressed="true"] {
+  color: var(--bw-ivory);
+}
+.eu-shop-tab[aria-pressed="true"]::after {
+  opacity: 1;
+}
+
+/* ---- the catalog --------------------------------------------------------------------- */
+.eu-shop-grid,
+.eu-shop-features,
+.eu-shop-rack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .eu-shop-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 1.1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bw-space-6) var(--bw-space-3);
 }
-.eu-shop-grid--featured {
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+@media (min-width: 760px) {
+  .eu-shop-grid {
+    gap: var(--bw-space-7) var(--bw-space-5);
+  }
+}
+@media (min-width: 900px) {
+  .eu-shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
+/* One piece: a plate (a margin of basalt inside a cut edge), the stage (dark
+   stone with light falling from above), the words beneath. */
 .eu-shop-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--eu-hairline);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--eu-stage-raised);
-  transition: transform var(--eu-fx-fast) var(--eu-ease-out),
-    border-color var(--eu-fx-fast) var(--eu-ease-out),
-    box-shadow var(--eu-fx-fast) var(--eu-ease-out);
+  gap: var(--bw-space-4);
+  min-width: 0;
 }
-.eu-shop-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(242, 244, 248, 0.4);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
-}
-.eu-shop-card--skeleton {
-  min-height: 320px;
-  background: linear-gradient(
-    calc(90deg + var(--eu-diagonal)),
-    var(--eu-stage-raised) 30%,
-    rgba(242, 244, 248, 0.05) 50%,
-    var(--eu-stage-raised) 70%
-  );
-  background-size: 220% 100%;
-  animation: eu-shop-shimmer 1.4s var(--eu-ease-out) infinite;
-}
-@keyframes eu-shop-shimmer {
-  from { background-position: 130% 0; }
-  to { background-position: -30% 0; }
-}
-
-.eu-shop-card__media {
+.eu-shop-card__plate {
   position: relative;
   display: block;
-  aspect-ratio: 1;
-  background: #0e1015;
+  padding: 8px;
+  background: var(--bw-basalt);
+  border: 1px solid var(--bw-hairline);
+  box-shadow: var(--bw-rim), var(--bw-shadow-1);
+  transition:
+    border-color var(--bw-dur-base) var(--bw-ease),
+    box-shadow var(--bw-dur-slow) var(--bw-ease);
 }
-.eu-shop-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.eu-shop-card__noart {
+.eu-shop-card__stage {
+  position: relative;
   display: grid;
   place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(236, 232, 222, 0.07), transparent 70%),
+    linear-gradient(180deg, #121417, #08090a);
+}
+.eu-shop-card__stage img {
+  display: block;
+  width: 100%;
   height: 100%;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.2em;
-  color: rgba(242, 244, 248, 0.2);
+  object-fit: contain;
+}
+/* The piece in hand: the orb's light falls on its plate. */
+.eu-shop-card:hover .eu-shop-card__plate,
+.eu-shop-card:focus-within .eu-shop-card__plate {
+  border-color: var(--bw-hairline-strong);
+  box-shadow:
+    var(--bw-rim),
+    var(--bw-shadow-1),
+    0 -34px 64px -40px color-mix(in srgb, var(--bw-accent) 55%, transparent);
+}
+.eu-shop-card__noart {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-sm);
+  letter-spacing: 0.3em;
+  color: var(--bw-pearl-3);
+  background: var(--bw-pearl);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  opacity: 0.7;
 }
 .eu-shop-card__badge {
   position: absolute;
-  top: 0.6rem;
-  left: 0.6rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 800;
+  top: 16px;
+  left: 16px;
+  padding: 0.3em 0.65em;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--eu-ink);
-  background: rgba(10, 12, 16, 0.85);
-  border: 1px solid var(--eu-hairline);
-}
-.eu-shop-card.is-soldout .eu-shop-card__media img {
-  filter: grayscale(0.7) brightness(0.75);
+  color: var(--bw-bone);
+  background: rgba(6, 7, 8, 0.86);
+  border: 1px solid var(--bw-hairline-strong);
+  border-radius: var(--bw-radius);
 }
 
 .eu-shop-card__info {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 0.35rem;
-  padding: 0.85rem 0.95rem 1rem;
-  flex: 1;
+  min-width: 0;
+}
+.eu-shop-card__info > p,
+.eu-shop-card__info > h3 {
+  margin: 0;
 }
 .eu-shop-card__type {
-  margin: 0;
-  font-size: 0.68rem;
-  font-weight: 800;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
   text-transform: uppercase;
-  letter-spacing: 0.18em;
-  color: rgba(242, 244, 248, 0.5);
+  color: var(--bw-ash);
 }
 .eu-shop-card__name {
-  margin: 0;
-  font-size: 1.02rem;
-  font-weight: 800;
-  line-height: 1.25;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-lg);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: var(--bw-leading-snug);
+  color: var(--bw-ivory);
+  overflow-wrap: anywhere;
 }
+/* A 44px hit area round the name without moving the words. */
 .eu-shop-card__name a {
-  color: var(--eu-ink);
-  text-decoration: none;
+  display: block;
+  margin: -0.625rem 0;
+  padding: 0.625rem 0;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color var(--bw-dur-fast) var(--bw-ease);
 }
 .eu-shop-card__name a:hover {
-  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--bw-accent) 55%, transparent);
 }
 .eu-shop-card__blurb {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.45;
-  color: rgba(242, 244, 248, 0.62);
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .eu-shop-card__price {
-  margin: 0.15rem 0 0;
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
   align-items: baseline;
-  font-weight: 800;
-  color: var(--eu-ink);
+  gap: 0.2rem 0.65rem;
+  margin-top: 0.15rem;
+  color: var(--bw-ivory);
+  font-variant-numeric: tabular-nums;
 }
 .eu-shop-card__compare {
-  font-weight: 600;
-  font-size: 0.85rem;
-  color: rgba(242, 244, 248, 0.45);
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
 }
 .eu-shop-card__price--none {
-  font-weight: 600;
-  font-size: 0.85rem;
-  color: rgba(242, 244, 248, 0.55);
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
 }
-.eu-shop-card__buy {
+.eu-shop-card__state {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bw-ash);
+}
+/* The quiet action: words, then an arrow that moves a little. */
+.eu-shop-card__buy:not(.bw-btn) {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.5em;
+  min-height: 44px;
   margin-top: auto;
-  padding-top: 0.6rem;
-  font-weight: 800;
-  font-size: 0.88rem;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  color: var(--eu-energy-dwarf);
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-sm);
+  letter-spacing: 0.08em;
+  color: var(--bw-bone);
+  transition: color var(--bw-dur-fast) var(--bw-ease);
 }
-.eu-shop-card__buy:hover {
-  text-shadow: 0 0 14px rgba(41, 209, 122, 0.6);
+.eu-shop-card__buy:not(.bw-btn)::after {
+  content: "→";
+  transition: transform var(--bw-dur-base) var(--bw-ease);
+}
+.eu-shop-card__buy:not(.bw-btn):hover {
+  color: var(--bw-accent-ink);
+}
+.eu-shop-card__buy:not(.bw-btn):hover::after {
+  transform: translateX(3px);
 }
 
-/* ---- collection cards (rack + fallback) ----------------------------------- */
-.eu-shop-collections {
+/* ---- featured: larger, the words beside the plate --------------------------------- */
+.eu-shop-features {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
+  gap: var(--bw-space-6);
 }
-.eu-shop-collection {
-  --energy: var(--eu-energy-neutral);
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 1.2rem 1.25rem 1.1rem;
-  border: 1px solid var(--eu-hairline);
-  border-radius: 12px;
-  text-decoration: none;
-  background:
-    radial-gradient(340px 140px at 12% -30%, color-mix(in srgb, var(--energy) 22%, transparent), transparent 70%),
-    var(--eu-stage-raised);
-  transition: transform var(--eu-fx-fast) var(--eu-ease-out),
-    border-color var(--eu-fx-fast) var(--eu-ease-out);
+/* The plate takes the larger share, so a featured piece always shows bigger
+   than the same piece in the catalog grid below. */
+.eu-shop-card--feature {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  align-items: center;
+  gap: var(--bw-space-5);
+  padding-bottom: var(--bw-space-6);
+  border-bottom: 1px solid var(--bw-hairline);
 }
-.eu-shop-collection:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--energy) 65%, transparent);
+.eu-shop-card--feature .eu-shop-card__info {
+  gap: var(--bw-space-2);
 }
-.eu-shop-collection--wide {
-  padding: 1.8rem 1.5rem;
+.eu-shop-card--feature .eu-shop-card__name {
+  font-size: var(--bw-text-xl);
 }
-.eu-shop-collection__title {
-  font-size: 1.15rem;
-  font-weight: 900;
-  font-style: italic;
-  text-transform: uppercase;
-  color: var(--eu-ink);
+.eu-shop-card--feature .eu-shop-card__blurb {
+  -webkit-line-clamp: 3;
 }
-.eu-shop-collection__blurb {
-  color: rgba(242, 244, 248, 0.65);
-  line-height: 1.5;
+.eu-shop .eu-shop-card--feature .eu-shop-card__buy {
+  align-self: flex-start;
+  margin-top: var(--bw-space-3);
 }
-.eu-shop-collection__cta {
-  margin-top: 0.4rem;
-  font-weight: 800;
-  font-size: 0.85rem;
-  color: var(--energy);
+@media (min-width: 1080px) {
+  .eu-shop-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--bw-space-7);
+  }
 }
 
-/* ---- outro CTA -------------------------------------------------------------- */
-.eu-shop-outro {
-  text-align: center;
-  padding: clamp(1.8rem, 5vh, 3rem) 1rem;
-  border: 1px solid var(--eu-hairline);
-  border-radius: 12px;
+/* ---- the collection on Fourthwall, when the catalog can't be shown here ------------- */
+.eu-shop-closed {
+  display: grid;
+  gap: var(--bw-space-5);
+  align-items: center;
+  padding: var(--bw-space-6) var(--bw-space-5);
   background:
-    linear-gradient(
-      calc(90deg + var(--eu-diagonal)),
-      rgba(41, 209, 122, 0.06),
-      transparent 45%,
-      rgba(46, 139, 255, 0.06)
-    ),
-    var(--eu-stage);
+    radial-gradient(70% 120% at 50% 0%, rgba(236, 232, 222, 0.045), transparent 70%),
+    var(--bw-basalt);
+  border: 1px solid var(--bw-hairline);
+  border-radius: var(--bw-radius);
+  box-shadow: var(--bw-rim);
+  transition:
+    border-color var(--bw-dur-base) var(--bw-ease),
+    box-shadow var(--bw-dur-slow) var(--bw-ease);
 }
-.eu-shop-outro__title {
-  margin: 0 0 1.2rem;
-  font-size: clamp(1.15rem, 3vw, 1.6rem);
-  font-weight: 900;
-  font-style: italic;
+.eu-shop-closed:hover {
+  border-color: color-mix(in srgb, var(--bw-accent) 30%, var(--bw-hairline-strong));
+  box-shadow:
+    var(--bw-rim),
+    0 -40px 80px -56px color-mix(in srgb, var(--bw-accent) 50%, transparent);
+}
+.eu-shop-closed__text {
+  display: grid;
+  gap: var(--bw-space-3);
+}
+.eu-shop-closed__label {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
   text-transform: uppercase;
-  color: var(--eu-ink);
+  color: var(--bw-ash);
+}
+.eu-shop-closed__label::before {
+  content: "";
+  flex: 0 0 1.75rem;
+  height: 1px;
+  background: color-mix(in srgb, var(--bw-accent) 70%, transparent);
+}
+.eu-shop-closed__line {
+  max-width: 40rem;
+  font-size: var(--bw-text-lg);
+  line-height: var(--bw-leading-body);
+  color: var(--bw-bone);
+}
+.eu-shop .eu-shop-closed__cta {
+  justify-self: start;
+}
+/* The whole panel is the link, so the slab answers the panel's hover. */
+.eu-shop-closed:hover .eu-shop-closed__cta {
+  background: linear-gradient(180deg, #fbf8f1, #dcd7cd);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 1px 0 rgba(0, 0, 0, 0.7),
+    0 0 26px -6px color-mix(in srgb, var(--bw-accent) 55%, transparent);
+}
+@media (min-width: 760px) {
+  .eu-shop-closed {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--bw-space-7);
+    padding: var(--bw-space-7);
+  }
+}
+
+/* ---- every collection, always reachable: three quiet routes ---------------------------- */
+.eu-shop-rack__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bw-space-2) var(--bw-space-5);
+  margin-bottom: var(--bw-space-4);
+}
+.eu-shop-rack__head > * {
+  margin: 0;
+}
+.eu-shop .eu-shop-rack__head .bw-eyebrow {
+  margin: 0;
+  font-weight: 400;
+}
+.eu-shop-rack {
+  display: grid;
+  border-top: 1px solid var(--bw-hairline);
+}
+.eu-shop-rack__item {
+  display: grid;
+  gap: 0.2rem;
+  height: 100%;
+  padding: var(--bw-space-4) var(--bw-space-2);
+  border-bottom: 1px solid var(--bw-hairline);
+  transition: background-color var(--bw-dur-fast) var(--bw-ease);
+}
+.eu-shop-rack__item:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bw-accent) 7%, transparent), transparent 60%);
+}
+.eu-shop-rack__label {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-lg);
+  letter-spacing: 0.03em;
+  color: var(--bw-ivory);
+}
+.eu-shop-rack__label::after {
+  content: "  →";
+  white-space: pre;
+  color: var(--bw-ash);
+}
+.eu-shop-rack__line {
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+}
+@media (min-width: 760px) {
+  .eu-shop-rack {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--bw-space-6);
+  }
+}
+
+/* ---- onward ------------------------------------------------------------------------------ */
+.eu-shop-outro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bw-space-5);
+  margin-top: var(--bw-space-8);
+  padding: var(--bw-space-6) 0;
+  border-top: 1px solid var(--bw-hairline);
+  border-bottom: 1px solid var(--bw-hairline);
+}
+.eu-shop-outro .bw-subheading {
+  max-width: 30rem;
 }
 .eu-shop-outro__ctas {
   display: flex;
-  gap: 0.9rem;
   flex-wrap: wrap;
-  justify-content: center;
+  gap: var(--bw-space-3);
 }
 
-.eu-shop-link {
-  color: var(--eu-energy-sonic);
-  font-weight: 700;
-  text-decoration: none;
+/* ---- loading: plates waiting in the dark, a slow sheen across them ------------------------ */
+.eu-shop-card--skeleton .eu-shop-card__plate {
+  box-shadow: none;
+}
+.eu-shop-card--skeleton .eu-shop-card__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(236, 232, 222, 0.045) 50%, transparent 65%);
+  background-size: 240% 100%;
+  animation: eu-shop-sheen 2.4s var(--bw-ease-in-out) infinite;
+}
+.eu-shop-card__line {
+  display: block;
+  width: 62%;
+  height: 0.8rem;
+  background: var(--bw-charcoal);
+  border-radius: var(--bw-radius);
+}
+.eu-shop-card__line--short {
+  width: 30%;
+  margin-top: calc(-1 * var(--bw-space-2));
+}
+@keyframes eu-shop-sheen {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eu-shop-card--skeleton .eu-shop-card__stage::after {
+    animation: none;
+  }
 }
 
-/* ---- mobile -------------------------------------------------------------- */
-@media (max-width: 620px) {
-  .eu-shop-grid,
-  .eu-shop-grid--featured {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.7rem;
-  }
-  .eu-shop-card__info {
-    padding: 0.6rem 0.65rem 0.75rem;
-  }
-  .eu-shop-card__blurb {
-    display: none; /* cards stay scannable on phones; detail lives on Fourthwall */
-  }
+/* ---- phones ----------------------------------------------------------------------------- */
+@media (max-width: 479px) {
   .eu-shop-tabs {
-    gap: 0.4rem;
+    gap: 0 var(--bw-space-5);
   }
   .eu-shop-tab {
-    padding: 0.5rem 0.9rem;
-    font-size: 0.8rem;
+    font-size: 0.95rem;
+  }
+  .eu-shop-card__plate {
+    padding: 5px;
+  }
+  .eu-shop-card__badge {
+    top: 10px;
+    left: 10px;
+  }
+  .eu-shop-card {
+    gap: var(--bw-space-3);
+  }
+  .eu-shop-card__name {
+    font-size: var(--bw-text-md);
+  }
+  .eu-shop-card__blurb {
+    display: none; /* the grid stays scannable; the detail lives on Fourthwall */
+  }
+  .eu-shop-card--feature {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--bw-space-4);
+    padding-bottom: var(--bw-space-5);
+  }
+  .eu-shop-card--feature .eu-shop-card__name {
+    font-size: var(--bw-text-lg);
+  }
+  .eu-shop .eu-shop-card--feature .eu-shop-card__buy {
+    padding-inline: 1rem;
+  }
+  .eu-shop-outro__ctas > * {
+    flex: 1 1 auto;
   }
 }

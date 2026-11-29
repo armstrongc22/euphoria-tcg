@@ -73,6 +73,10 @@ jobs:
           VITE_MANGA_PLATFORM: ${{ vars.VITE_MANGA_PLATFORM }}
           # Public support address shown on account/legal pages (optional).
           VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
+          # Optional outside links in the menu and footer (repo variables;
+          # https URLs only). Unset or empty, the link is simply not shown.
+          VITE_SUBSTACK_URL: ${{ vars.VITE_SUBSTACK_URL }}
+          VITE_WEBTOON_URL: ${{ vars.VITE_WEBTOON_URL }}
 
       - name: Deploy to Cloudflare
         run: npx wrangler deploy

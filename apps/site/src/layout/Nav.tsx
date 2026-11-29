@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { MANGA_PLATFORM_ENABLED } from "../platform/flags";
-import { NavAccount } from "../platform/NavAccount";
+import { AccountLink } from "./platform";
 import { BrandMark } from "./BrandMark";
 import { SiteSheet, useSiteMenu } from "./SiteMenu";
 import { MORE_LINKS, VERTICALS, verticalFor } from "./siteLinks";
@@ -47,7 +46,7 @@ export function Nav() {
             ))}
           </ul>
           <ul className="bw-nav__more">
-            {MORE_LINKS.filter((l) => !l.platform || MANGA_PLATFORM_ENABLED).map((l) => (
+            {MORE_LINKS.map((l) => (
               <li key={l.to}>
                 <NavLink to={l.to} className="bw-nav__link bw-nav__link--minor">
                   {l.label}
@@ -57,7 +56,7 @@ export function Nav() {
           </ul>
         </nav>
         <div className="bw-nav__end">
-          {MANGA_PLATFORM_ENABLED ? <NavAccount className="bw-nav__account" /> : null}
+          <AccountLink className="bw-nav__account" />
           <button
             ref={menu.buttonRef}
             type="button"
@@ -85,7 +84,7 @@ export function FountainChrome() {
   const menu = useSiteMenu();
   return (
     <div className="bwf-chrome">
-      {MANGA_PLATFORM_ENABLED ? <NavAccount className="bwf-chrome__link" /> : null}
+      <AccountLink className="bwf-chrome__link" />
       <button
         ref={menu.buttonRef}
         type="button"

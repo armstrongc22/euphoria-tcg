@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { BETA_URL } from "../beta";
 import { trackShop } from "../shop/analytics";
@@ -12,6 +12,7 @@ import {
   applyPinnedOrder,
   fetchCollectionProducts,
   formatPrice,
+  isShopConfigured,
   type CollectionHandle,
   type ShopCollection,
   type ShopProduct,
@@ -31,16 +32,16 @@ const LOADING_SLOTS: Slots = {
   "posters-and-stickers": { status: "loading" },
 };
 
-/** Energy accent for a collection card/tab (fx-tokens). */
-const tone = (c: ShopCollection): CSSProperties =>
-  ({ "--energy": `var(--eu-energy-${c.tone})` }) as CSSProperties;
+/** Announced after every outbound link: product pages and checkout are Fourthwall's. */
+const NEW_TAB = <span className="bw-sr"> (opens in a new tab)</span>;
 
 /**
- * The Euphoria shop: Fourthwall's catalog rendered in the site's own visual
- * language. Product detail + checkout stay on Fourthwall (every CTA is an
- * outbound link); this page is the native storefront window. When the
- * Storefront API is unconfigured/unreachable it degrades to collection cards
- * that link to the hosted collection pages.
+ * The Euphoria shop: Fourthwall's catalog shown in the site's Black Water
+ * language, each piece set on dark stone. Product detail and checkout stay on
+ * Fourthwall (every CTA is an outbound link); this page is the window onto the
+ * store. When the Storefront API is unconfigured or unreachable it degrades to
+ * links to the hosted collection pages. It never shows a product that is not
+ * really for sale.
  */
 export function Shop() {
   usePageTitle("Shop");
@@ -101,154 +102,201 @@ export function Shop() {
   const activeCollection = COLLECTIONS.find((c) => c.handle === active)!;
   const activeSlot = slots[active];
   const promo = CURATION.promo;
+  const count = activeSlot.status === "ready" ? activeSlot.products.length : 0;
 
   return (
     <div className="eu-shop">
-      {/* ---- Hero --------------------------------------------------------- */}
-      <section className="eu-shop-hero">
-        <p className="eu-shop-hero__eyebrow">The Shop</p>
-        <h1 className="eu-shop-hero__title">Euphoria Merch</h1>
-        <p className="eu-shop-hero__copy">
-          Rep the factions. Support the manga. Enter the world.
-        </p>
-      </section>
+      {/* ---- Masthead: the title, and what the shop is for ---------------- */}
+      <header className="eu-shop-hero">
+        <div className="eu-shop-hero__title">
+          <p className="bw-eyebrow">The Shop · Official merchandise</p>
+          <h1 className="bw-display">Euphoria Merch</h1>
+          <p className="bw-lede">Rep the factions. Support the manga. Enter the world.</p>
+        </div>
+        <div className="eu-shop-hero__text">
+          <p className="eu-shop-hero__body">
+            Garments and prints from the EUPHORIA universe, sold through our store on Fourthwall. Every
+            purchase helps fund the manga, from original art to printing.
+          </p>
+          <p className="bw-meta">Product pages and checkout open on Fourthwall, in a new tab.</p>
+        </div>
+      </header>
 
       {/* ---- Promo / discount callout (curation-driven) ------------------- */}
       {promo !== null && (
-        <aside className="eu-shop-promo">
-          <p className="eu-shop-promo__headline">{promo.headline}</p>
-          <p className="eu-shop-promo__body">
-            {promo.body}
-            {promo.code !== undefined && (
-              <>
-                {" "}
-                <code className="eu-shop-promo__code">{promo.code}</code>
-              </>
-            )}
-          </p>
+        <aside className="eu-shop-promo" aria-label="Current offer">
+          <div className="eu-shop-promo__text">
+            <p className="bw-eyebrow">Offer</p>
+            <p className="eu-shop-promo__headline">{promo.headline}</p>
+            <p className="eu-shop-promo__body">
+              {promo.body}
+              {promo.code !== undefined && (
+                <>
+                  {" "}
+                  <code className="eu-shop-promo__code">{promo.code}</code>
+                </>
+              )}
+            </p>
+          </div>
           {promo.url !== undefined && (
-            <a className="eu-shop-link" href={promo.url} target="_blank" rel="noreferrer">
-              Shop the offer →
+            <a className="bw-btn bw-btn--secondary" href={promo.url} target="_blank" rel="noreferrer">
+              Shop the offer
+              {NEW_TAB}
             </a>
           )}
         </aside>
       )}
 
-      {/* ---- Collection tabs ---------------------------------------------- */}
-      <nav className="eu-shop-tabs" aria-label="Merch collections">
-        {COLLECTIONS.map((c) => (
-          <button
-            key={c.handle}
-            type="button"
-            className={`eu-shop-tab${c.handle === active ? " is-active" : ""}`}
-            style={tone(c)}
-            aria-pressed={c.handle === active}
-            onClick={() => {
-              setActive(c.handle);
-              trackShop("shop_collection_click", { collection: c.handle });
-            }}
-          >
-            {c.title}
-          </button>
-        ))}
-      </nav>
-
-      {/* ---- Featured drops ------------------------------------------------ */}
+      {/* ---- Featured pieces ------------------------------------------------ */}
       {featured.length >= 2 && (
-        <section className="eu-shop-section" aria-label="Featured products">
-          <h2 className="eu-shop-section__title">Featured Drops</h2>
-          <div className="eu-shop-grid eu-shop-grid--featured">
+        <section className="eu-shop-section" aria-labelledby="eu-shop-featured">
+          <h2 className="bw-heading eu-shop-section__title" id="eu-shop-featured">
+            Featured pieces
+          </h2>
+          <ul className="eu-shop-features">
             {featured.slice(0, 4).map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard key={p.id} product={p} feature />
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
-      {/* ---- Active collection --------------------------------------------- */}
-      <section className="eu-shop-section" aria-label={activeCollection.title}>
-        <h2 className="eu-shop-section__title">{activeCollection.title}</h2>
-        <p className="eu-shop-section__blurb">{activeCollection.blurb}</p>
+      {/* ---- The collections, one at a time --------------------------------- */}
+      <section
+        className="eu-shop-section"
+        aria-labelledby="eu-shop-collection"
+        aria-busy={activeSlot.status === "loading"}
+      >
+        <div className="eu-shop-tabs" role="group" aria-label="Merch collections">
+          {COLLECTIONS.map((c) => (
+            <button
+              key={c.handle}
+              type="button"
+              className="eu-shop-tab"
+              aria-pressed={c.handle === active}
+              onClick={() => {
+                setActive(c.handle);
+                trackShop("shop_collection_click", { collection: c.handle });
+              }}
+            >
+              {c.title}
+            </button>
+          ))}
+        </div>
+
+        <div className="eu-shop-section__head">
+          <h2 className="bw-heading" id="eu-shop-collection">
+            {activeCollection.title}
+          </h2>
+          <p className="eu-shop-section__blurb">
+            {activeCollection.blurb}
+            {count > 0 && (
+              <span className="eu-shop-section__count">
+                {count} {count === 1 ? "piece" : "pieces"}
+              </span>
+            )}
+          </p>
+        </div>
+
         {activeSlot.status === "loading" && (
-          <div className="eu-shop-grid" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="eu-shop-card eu-shop-card--skeleton" />
-            ))}
-          </div>
+          <>
+            <p className="bw-sr" role="status">
+              Loading {activeCollection.title}…
+            </p>
+            <ul className="eu-shop-grid" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="eu-shop-card eu-shop-card--skeleton">
+                  <span className="eu-shop-card__plate">
+                    <span className="eu-shop-card__stage" />
+                  </span>
+                  <span className="eu-shop-card__line" />
+                  <span className="eu-shop-card__line eu-shop-card__line--short" />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {activeSlot.status === "ready" &&
           (activeSlot.products.length > 0 ? (
-            <div className="eu-shop-grid">
+            <ul className="eu-shop-grid">
               {activeSlot.products.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
-            </div>
+            </ul>
           ) : (
-            <CollectionFallbackCard collection={activeCollection}>
-              New drops land here soon — browse the collection on our shop.
-            </CollectionFallbackCard>
+            <CollectionFallback collection={activeCollection}>
+              New pieces arrive here soon. Until then, the collection is open on our Fourthwall store.
+            </CollectionFallback>
           ))}
         {activeSlot.status === "error" &&
           (allFallback !== null && allFallback.length > 0 ? (
-            <div className="eu-shop-grid">
-              {allFallback.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
+            <>
+              <p className="bw-meta eu-shop-section__note">Shown from the full catalog.</p>
+              <ul className="eu-shop-grid">
+                {allFallback.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </ul>
+            </>
           ) : (
-            <CollectionFallbackCard collection={activeCollection}>
-              The live catalog is taking a breather. Everything is still up on
-              our shop — same gear, same checkout.
-            </CollectionFallbackCard>
+            <CollectionFallback collection={activeCollection}>
+              {isShopConfigured()
+                ? "The catalog can't be shown here right now. Every piece is still on our Fourthwall store, with the same checkout."
+                : `Every piece in ${activeCollection.title} is on our Fourthwall store, with its sizes, details and checkout.`}
+            </CollectionFallback>
           ))}
       </section>
 
-      {/* ---- Fallback rack: every collection, always reachable ------------- */}
-      <section className="eu-shop-section" aria-label="All collections">
-        <h2 className="eu-shop-section__title eu-shop-section__title--quiet">
-          Browse by collection
-        </h2>
-        <div className="eu-shop-collections">
-          {COLLECTIONS.map((c) => (
-            <a
-              key={c.handle}
-              className="eu-shop-collection"
-              style={tone(c)}
-              href={c.url}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() =>
-                trackShop("shop_collection_click", { collection: c.handle, url: c.url })
-              }
-            >
-              <span className="eu-shop-collection__title">{c.title}</span>
-              <span className="eu-shop-collection__blurb">{c.blurb}</span>
-              <span className="eu-shop-collection__cta">Open on Fourthwall →</span>
-            </a>
-          ))}
+      {/* ---- Every collection, always reachable on Fourthwall --------------- */}
+      <section className="eu-shop-section" aria-labelledby="eu-shop-rack">
+        <div className="eu-shop-rack__head">
+          <h2 className="bw-eyebrow" id="eu-shop-rack">
+            Browse by collection
+          </h2>
+          <p className="bw-meta">Each collection in full, on our Fourthwall store.</p>
         </div>
+        <ul className="eu-shop-rack">
+          {COLLECTIONS.map((c) => (
+            <li key={c.handle}>
+              <a
+                className="eu-shop-rack__item"
+                href={c.url}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() =>
+                  trackShop("shop_collection_click", { collection: c.handle, url: c.url })
+                }
+              >
+                <span className="eu-shop-rack__label">{c.title}</span>
+                <span className="eu-shop-rack__line">{c.blurb}</span>
+                {NEW_TAB}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* ---- Bottom CTA ----------------------------------------------------- */}
-      <section className="eu-shop-outro">
-        <h2 className="eu-shop-outro__title">
+      {/* ---- Onward: the rest of the universe ------------------------------ */}
+      <section className="eu-shop-outro" aria-labelledby="eu-shop-outro">
+        <h2 className="bw-subheading" id="eu-shop-outro">
           Play the beta. Join the list. Support the launch.
         </h2>
         <div className="eu-shop-outro__ctas">
-          <a href={BETA_URL} className="hub-btn hub-btn--primary">
+          <a href={BETA_URL} className="bw-btn bw-btn--primary">
             Play the Beta
           </a>
-          <Link to="/#dispatch" className="hub-btn hub-btn--ghost">
+          <Link to="/blog#dispatch" className="bw-btn bw-btn--secondary">
             Join the Dispatch
           </Link>
           <a
             href={SHOP_DOMAIN}
             target="_blank"
             rel="noreferrer"
-            className="hub-btn hub-btn--ghost"
+            className="bw-btn bw-btn--secondary"
             onClick={() => trackShop("shop_collection_click", { collection: "shop-home", url: SHOP_DOMAIN })}
           >
-            Full Shop
+            The full shop
+            {NEW_TAB}
           </a>
         </div>
       </section>
@@ -256,8 +304,18 @@ export function Shop() {
   );
 }
 
-/** One product: image + name link to Fourthwall; Buy is its own tracked CTA. */
-function ProductCard({ product }: { readonly product: ShopProduct }) {
+/**
+ * One piece, on stone: the image and the name link to its Fourthwall page;
+ * the buy link is its own tracked CTA. `feature` sets it larger, with the
+ * text beside the plate.
+ */
+function ProductCard({
+  product,
+  feature = false,
+}: {
+  readonly product: ShopProduct;
+  readonly feature?: boolean;
+}) {
   const typeLabel =
     COLLECTIONS.find((c) => c.handle === product.collection)?.title ?? "Merch";
   const onProduct = (): void =>
@@ -272,31 +330,43 @@ function ProductCard({ product }: { readonly product: ShopProduct }) {
       collection: product.collection,
       url: product.url,
     });
+  const classes = ["eu-shop-card", feature ? "eu-shop-card--feature" : "", product.available ? "" : "is-soldout"]
+    .filter(Boolean)
+    .join(" ");
   return (
-    <article className={`eu-shop-card${product.available ? "" : " is-soldout"}`}>
+    <li className={classes}>
+      {/* The plate repeats the name link for pointer and touch; keyboard users
+          reach the name and the buy link, once each. */}
       <a
-        className="eu-shop-card__media"
+        className="eu-shop-card__plate"
         href={product.url}
         target="_blank"
         rel="noreferrer"
         onClick={onProduct}
+        tabIndex={-1}
         aria-label={product.name}
       >
-        {product.image !== null ? (
-          <img
-            src={product.image.url}
-            alt={product.name}
-            loading="lazy"
-            decoding="async"
-            width={product.image.width}
-            height={product.image.height}
-          />
-        ) : (
-          <span className="eu-shop-card__noart" aria-hidden="true">
-            EUPHORIA
+        <span className="eu-shop-card__stage">
+          {product.image !== null ? (
+            <img
+              src={product.image.url}
+              alt={product.name}
+              loading="lazy"
+              decoding="async"
+              width={product.image.width}
+              height={product.image.height}
+            />
+          ) : (
+            <span className="eu-shop-card__noart" aria-hidden="true">
+              EUPHORIA
+            </span>
+          )}
+        </span>
+        {!product.available && (
+          <span className="eu-shop-card__badge" aria-hidden="true">
+            Sold out
           </span>
         )}
-        {!product.available && <span className="eu-shop-card__badge">Sold out</span>}
       </a>
       <div className="eu-shop-card__info">
         <p className="eu-shop-card__type">{typeLabel}</p>
@@ -310,30 +380,42 @@ function ProductCard({ product }: { readonly product: ShopProduct }) {
           {product.price !== null ? (
             <>
               {product.compareAtPrice !== null && (
-                <s className="eu-shop-card__compare">{formatPrice(product.compareAtPrice)}</s>
+                <s className="eu-shop-card__compare">
+                  <span className="bw-sr">Was </span>
+                  {formatPrice(product.compareAtPrice)}
+                </s>
               )}
-              <span>{formatPrice(product.price)}</span>
+              <span>
+                {product.compareAtPrice !== null && <span className="bw-sr">Now </span>}
+                {formatPrice(product.price)}
+              </span>
             </>
           ) : (
-            <span className="eu-shop-card__price--none">See price on shop</span>
+            <span className="eu-shop-card__price--none">Price on our store</span>
           )}
+          {!product.available && <span className="eu-shop-card__state">Sold out</span>}
         </p>
         <a
-          className="eu-shop-card__buy"
+          className={feature ? "bw-btn bw-btn--secondary eu-shop-card__buy" : "eu-shop-card__buy"}
           href={product.url}
           target="_blank"
           rel="noreferrer"
           onClick={onBuy}
         >
-          {product.available ? "Buy on Fourthwall →" : "View on Fourthwall →"}
+          {product.available ? "Buy on our store" : "View on our store"}
+          <span className="bw-sr">: {product.name}</span>
+          {NEW_TAB}
         </a>
       </div>
-    </article>
+    </li>
   );
 }
 
-/** Graceful degrade: a collection card that links to the hosted shop. */
-function CollectionFallbackCard({
+/**
+ * Graceful degrade: the collection's way onto the hosted shop, set out as a
+ * finished panel rather than an apology. One tracked link, as before.
+ */
+function CollectionFallback({
   collection,
   children,
 }: {
@@ -342,8 +424,7 @@ function CollectionFallbackCard({
 }) {
   return (
     <a
-      className="eu-shop-collection eu-shop-collection--wide"
-      style={tone(collection)}
+      className="eu-shop-closed"
       href={collection.url}
       target="_blank"
       rel="noreferrer"
@@ -354,9 +435,14 @@ function CollectionFallbackCard({
         })
       }
     >
-      <span className="eu-shop-collection__title">{collection.title}</span>
-      <span className="eu-shop-collection__blurb">{children}</span>
-      <span className="eu-shop-collection__cta">Shop {collection.title} on Fourthwall →</span>
+      <span className="eu-shop-closed__text">
+        <span className="eu-shop-closed__label">On Fourthwall</span>
+        <span className="eu-shop-closed__line">{children}</span>
+      </span>
+      <span className="bw-btn bw-btn--primary eu-shop-closed__cta">
+        Shop {collection.title}
+        {NEW_TAB}
+      </span>
     </a>
   );
 }

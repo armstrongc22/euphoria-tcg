@@ -19,7 +19,7 @@ export function MapLegend({ onClose }: MapLegendProps) {
   return (
     <section className="eu-map-legend" aria-label="Map legend">
       <header className="eu-map-legend__head">
-        <h3 className="eu-map-legend__title">World Guide</h3>
+        <h2 className="eu-map-legend__title">World Guide</h2>
         <button
           type="button"
           className="eu-map-btn eu-map-btn--sm"

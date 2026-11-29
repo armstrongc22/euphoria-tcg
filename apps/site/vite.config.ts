@@ -77,13 +77,21 @@ const edgeProxy = {
   "/media": { target: edgeTarget },
 };
 
-export default defineConfig({
+// `vite build --ssr src/entry-server.tsx` builds the prerender's renderer into
+// dist-ssr: no public files, no copy into dist (scripts/prerender.ts).
+export default defineConfig(({ isSsrBuild }) => ({
   base,
   root: here,
   // The dev server refuses the production Supabase project (scripts/lib/supabase-dev-guard.ts).
-  plugins: [supabaseDevGuard(), react(), rootPublicAssets(path.join(repoRoot, "public"))],
-  publicDir: path.join(repoRoot, "assets", "cards"),
+  plugins: isSsrBuild
+    ? [supabaseDevGuard(), react()]
+    : [supabaseDevGuard(), react(), rootPublicAssets(path.join(repoRoot, "public"))],
+  publicDir: isSsrBuild ? false : path.join(repoRoot, "assets", "cards"),
   server: { fs: { allow: [repoRoot] }, proxy: edgeProxy },
   preview: { proxy: edgeProxy },
-  build: { outDir: path.join(here, "dist"), emptyOutDir: true },
-});
+  build: isSsrBuild
+    ? { outDir: path.join(here, "dist-ssr"), emptyOutDir: true }
+    : // The manifest maps each page module to its chunk, for the prerender's
+      // preload links; scripts/prerender.ts removes it from dist afterwards.
+      { outDir: path.join(here, "dist"), emptyOutDir: true, manifest: true },
+}));

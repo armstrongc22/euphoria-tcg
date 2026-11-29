@@ -1,0 +1,189 @@
+/* /manga before the reader launches (pages/Manga.tsx). Black Water tokens; the
+   manga orb red is the page's accent (data-vertical="manga"). Same vocabulary
+   as the manga landing that replaces it at launch: a plate, a ruled list of
+   routes, a quiet Founder List panel. */
+
+.mc-hero {
+  display: grid;
+  gap: var(--bw-space-6);
+  align-items: center;
+  padding: var(--bw-space-5) 0 var(--bw-space-8);
+}
+/* The carved MANGA from the fountain's header, set in a plate of dark stone
+   with the orb's light falling on it from above. */
+.mc-hero__plate {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 30rem);
+  margin: 0;
+  padding: clamp(2.5rem, 8vw, 4.5rem) 0;
+  background:
+    radial-gradient(80% 70% at 50% 0%, color-mix(in srgb, var(--bw-manga) 10%, transparent), transparent 70%),
+    linear-gradient(180deg, #0d0f12, #060708);
+  border: 1px solid var(--bw-hairline);
+  box-shadow:
+    var(--bw-rim),
+    var(--bw-shadow-2);
+}
+.mc-hero__plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: screen;
+}
+.mc-hero__status {
+  position: absolute;
+  left: 50%;
+  bottom: var(--bw-space-4);
+  transform: translateX(-50%);
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--bw-ash);
+}
+.mc-hero__text {
+  display: grid;
+  gap: var(--bw-space-4);
+  justify-items: start;
+}
+.mc-hero__text > * {
+  margin: 0;
+}
+.mc-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bw-space-3);
+  margin-top: var(--bw-space-2);
+}
+@media (min-width: 900px) {
+  .mc-hero {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: var(--bw-space-8);
+  }
+}
+
+/* The world: the heading on the left, the text on the right. */
+.mc-world {
+  display: grid;
+  gap: var(--bw-space-5);
+  padding-top: var(--bw-space-7);
+  border-top: 1px solid var(--bw-hairline);
+}
+.mc-world__text {
+  display: grid;
+  gap: var(--bw-space-4);
+  max-width: var(--bw-measure);
+  color: var(--bw-bone);
+}
+.mc-world__text p {
+  margin: 0;
+}
+@media (min-width: 900px) {
+  .mc-world {
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    gap: var(--bw-space-8);
+  }
+}
+
+.mc-section {
+  margin-top: var(--bw-space-8);
+}
+.mc-section > .bw-heading {
+  margin: 0 0 var(--bw-space-5);
+}
+.mc-section__lede {
+  max-width: var(--bw-measure);
+  margin: calc(-1 * var(--bw-space-3)) 0 var(--bw-space-5);
+  color: var(--bw-bone);
+}
+
+/* Routes onward: a ruled list, never a grid of cards. */
+.mc-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--bw-hairline);
+}
+.mc-list__item {
+  display: grid;
+  gap: 0.2rem;
+  height: 100%;
+  padding: var(--bw-space-4) var(--bw-space-2);
+  border-bottom: 1px solid var(--bw-hairline);
+  text-decoration: none;
+  transition: background-color var(--bw-dur-fast) var(--bw-ease);
+}
+.mc-list__item:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bw-manga) 6%, transparent), transparent 60%);
+}
+.mc-list__label {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-lg);
+  letter-spacing: 0.03em;
+  color: var(--bw-ivory);
+}
+.mc-list__label::after {
+  content: "  →";
+  color: var(--bw-ash);
+}
+.mc-list__blurb {
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+}
+@media (min-width: 760px) {
+  .mc-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--bw-space-7);
+  }
+}
+@media (min-width: 1080px) {
+  .mc-list--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--bw-space-6);
+  }
+}
+
+/* The Founder List: the one panel on the page. */
+.mc-founders {
+  display: grid;
+  gap: var(--bw-space-6);
+  margin-top: var(--bw-space-8);
+  padding: var(--bw-space-6);
+  background: var(--bw-basalt);
+  border: 1px solid var(--bw-hairline);
+  box-shadow: var(--bw-rim);
+  scroll-margin-top: calc(var(--bw-nav-h) + 1rem);
+}
+.mc-founders__body {
+  display: grid;
+  gap: var(--bw-space-3);
+  align-content: start;
+  max-width: 34rem;
+  color: var(--bw-bone);
+}
+.mc-founders__body > * {
+  margin: 0;
+}
+.mc-founders__alt {
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
+}
+.mc-founders__alt a {
+  color: var(--bw-ivory);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--bw-manga) 50%, transparent);
+  text-underline-offset: 0.2em;
+}
+.mc-founders__form .eu-signup {
+  max-width: none;
+}
+@media (min-width: 900px) {
+  .mc-founders {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--bw-space-8);
+    padding: var(--bw-space-7);
+  }
+}

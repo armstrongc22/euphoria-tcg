@@ -1,6 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { getSupabaseClient } from "@euphoria/core/supabase-client";
 import { isSupabaseConfigured } from "@euphoria/core/supabase-config";
 import {
   isValidEmail,
@@ -57,6 +56,11 @@ export function InterestForm({
     );
   }
 
+  async function loadClient() {
+    const { getSupabaseClient } = await import("@euphoria/core/supabase-client");
+    return getSupabaseClient();
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     // Honeypot: a real user never fills this. Pretend success, write nothing.
@@ -69,7 +73,15 @@ export function InterestForm({
       return;
     }
     setState("submitting");
-    const client = getSupabaseClient();
+    // The Supabase client is loaded only when someone submits: the form sits
+    // in the menu on every page, and the client is most of a page's script.
+    let client: Awaited<ReturnType<typeof loadClient>>;
+    try {
+      client = await loadClient();
+    } catch {
+      setState("error"); // the chunk failed to load (offline, or a new deploy)
+      return;
+    }
     const insert: InterestInserter | null =
       client === null ? null : (table, row) => client.from(table).insert(row);
     const result = await submitInterest(insert, {

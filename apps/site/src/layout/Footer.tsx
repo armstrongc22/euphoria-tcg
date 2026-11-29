@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { MANGA_PLATFORM_ENABLED } from "../platform/flags";
+import { EXTERNAL_LINKS } from "../siteConfig";
+import { PLATFORM_FOOTER_COLUMNS } from "./platform";
 import { BrandMark } from "./BrandMark";
 import { VERTICALS } from "./siteLinks";
 
@@ -29,38 +30,34 @@ export function Footer() {
               </li>
             </ul>
           </div>
-          {MANGA_PLATFORM_ENABLED ? (
-            <>
-              <div className="bw-footer__col">
-                <p className="bw-footer__head">Membership</p>
-                <ul>
-                  <li>
-                    <Link to="/premium">Premium</Link>
+          <div className="bw-footer__col">
+            <p className="bw-footer__head">Follow</p>
+            <ul>
+              <li>
+                <Link to="/manga#kickstarter">Founder List</Link>
+              </li>
+              {EXTERNAL_LINKS.map((l) => (
+                <li key={l.key}>
+                  <a href={l.href} rel="noopener" target="_blank">
+                    {l.label}
+                    <span className="bw-sr"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {PLATFORM_FOOTER_COLUMNS.map((col) => (
+            <div className="bw-footer__col" key={col.head}>
+              <p className="bw-footer__head">{col.head}</p>
+              <ul>
+                {col.links.map((l) => (
+                  <li key={l.to}>
+                    <Link to={l.to}>{l.label}</Link>
                   </li>
-                  <li>
-                    <Link to="/roadmap">Roadmap</Link>
-                  </li>
-                  <li>
-                    <Link to="/account">Account</Link>
-                  </li>
-                </ul>
-              </div>
-              <div className="bw-footer__col">
-                <p className="bw-footer__head">Legal</p>
-                <ul>
-                  <li>
-                    <Link to="/terms">Terms</Link>
-                  </li>
-                  <li>
-                    <Link to="/privacy">Privacy</Link>
-                  </li>
-                  <li>
-                    <Link to="/subscription-terms">Subscription terms</Link>
-                  </li>
-                </ul>
-              </div>
-            </>
-          ) : null}
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
       </div>
     </footer>
