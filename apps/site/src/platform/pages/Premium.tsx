@@ -84,10 +84,12 @@ export function Premium() {
       ) : null}
 
       <section className="pf-premium__hero" aria-labelledby="premium-title">
+        <div className="pf-premium__intro">
         <p className="pf-eyebrow">EUPHORIA manga subscription</p>
         <h1 className="pf-title" id="premium-title">
           {info.name}
         </h1>
+        <p className="pf-lede">Read every EUPHORIA chapter in full, on any device, including subscriber-exclusive releases.</p>
         {loaded && (info.priceLabel || info.yearlyPriceLabel) ? (
           <p className="pf-premium__price">
             <span>
@@ -99,7 +101,6 @@ export function Premium() {
             <span className="pf-premium__price-note">{TAX_NOTE}</span>
           </p>
         ) : null}
-        <p className="pf-lede">Read every EUPHORIA chapter in full, on any device, including subscriber-exclusive releases.</p>
         {info.benefits.length > 0 ? (
           <ul className="pf-premium__benefits">
             {info.benefits.map((b) => (
@@ -107,9 +108,38 @@ export function Premium() {
             ))}
           </ul>
         ) : null}
+        </div>
         <div className="pf-premium__cta">
           <SubscribePanel info={info} settingsLoaded={loaded} />
         </div>
+      </section>
+
+      <section className="pf-premium__vision" aria-labelledby="premium-vision">
+        <div>
+          <p className="pf-eyebrow">What you're supporting</p>
+          <h2 className="bw-heading" id="premium-vision">
+            One universe, made properly
+          </h2>
+        </div>
+        <p className="pf-lede">
+          EUPHORIA is being built as a professionally produced multimedia universe: a serialized manga at its heart, a
+          trading card game played on the same factions and lore, and a world that grows chapter by chapter.{" "}
+          {info.name} is how readers fund the manga directly.
+        </p>
+        <ul className="pf-premium__pillars">
+          <li>
+            <strong>The manga</strong>
+            <span>Original art, writing and pacing, chapter by chapter, released here first.</span>
+          </li>
+          <li>
+            <strong>The world</strong>
+            <span>The same factions, characters and lore drive the story, the cards and the map.</span>
+          </li>
+          <li>
+            <strong>In the open</strong>
+            <span>Progress and plans are shared on the blog and the roadmap.</span>
+          </li>
+        </ul>
       </section>
 
       <section className="pf-section" aria-labelledby="premium-compare">

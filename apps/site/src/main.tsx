@@ -8,6 +8,10 @@ import "./hub.css";
 import "./shop.css";
 import "./fountain.css";
 import "./fountain-title.css";
+// The design system last: it re-points the legacy tokens and owns the chrome.
+import "./design/tokens.css";
+import "./design/base.css";
+import "./design/chrome.css";
 
 const rootEl = document.getElementById("root");
 if (rootEl === null) {

@@ -245,10 +245,22 @@ export function ChapterEnd({
       <h2 id="rdr-end-title" className="rdr-panel__title">
         {next ? "On to the next chapter" : "You're all caught up"}
       </h2>
+      {next ? (
+        <p className="rdr-end__next">
+          <span className="rdr-end__next-label">Next · {chapterLabel(next.number)}</span>
+          <span className="rdr-end__next-title">{next.title}</span>
+        </p>
+      ) : (
+        <p className="pf-muted">The next chapter will be waiting here when it releases.</p>
+      )}
       <div className="pf-actions">
         {next ? (
-          <Link to={`/manga/read/${next.slug}`} className="eu-btn eu-btn--red">
-            Next chapter: {chapterLabel(next.number)} — {next.title}
+          <Link
+            to={`/manga/read/${next.slug}`}
+            className="eu-btn eu-btn--red"
+            aria-label={`Read the next chapter: ${chapterLabel(next.number)}, ${next.title}`}
+          >
+            Read {chapterLabel(next.number)}
           </Link>
         ) : null}
         <Link to="/manga/chapters" className="eu-btn eu-btn--plain">

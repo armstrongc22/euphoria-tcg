@@ -1,5 +1,5 @@
 /* Account pages (sign in / sign up / verify / reset / account home).
-   Builds on platform.css (pf-*) and the site tokens (--c-*). Prefix: acct-.
+   Builds on platform.css (pf-*) and the Black Water tokens (design/tokens.css). Prefix: acct-.
    Mobile-first: everything works at 320px with the shell's gutters. */
 
 .acct-page {
@@ -20,7 +20,7 @@
 
 .acct-alt {
   margin-top: 1.5rem;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
   font-size: 0.95rem;
 }
 
@@ -30,7 +30,7 @@
 .acct-page .pf-muted a,
 .acct-legal-links a,
 .acct-check a {
-  color: var(--c-ink);
+  color: var(--bw-ivory);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -41,17 +41,17 @@
 
 .acct-optional {
   font-weight: 400;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
 }
 
 .acct-error {
   font-size: 0.82rem;
-  color: var(--c-red);
+  color: var(--bw-danger);
   font-weight: 600;
 }
 
 .acct-page .pf-input[aria-invalid="true"] {
-  border-color: var(--c-red);
+  border-color: var(--bw-danger);
 }
 
 /* Visually hidden, still announced. */
@@ -78,12 +78,12 @@
   height: 1.1rem;
   margin: 0.15rem 0 0;
   flex: none;
-  accent-color: var(--c-purple);
+  accent-color: var(--bw-pearl-3);
 }
 
 .acct-page input[type="checkbox"]:focus-visible,
 .acct-page select:focus-visible {
-  outline: 2px solid var(--c-blue);
+  outline: 2px solid color-mix(in srgb, var(--bw-accent) 80%, var(--bw-ivory));
   outline-offset: 2px;
 }
 
@@ -97,7 +97,7 @@
   margin: 0;
   min-height: 1.2em;
   font-size: 0.88rem;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
 }
 
 /* ---- Account home --------------------------------------------------------- */
@@ -145,7 +145,7 @@
 .acct-h3 {
   font-size: 0.95rem;
   margin: 0 0 0.6rem;
-  color: var(--c-ink);
+  color: var(--bw-ivory);
 }
 
 .acct-panel .pf-loading {
@@ -160,7 +160,7 @@
 }
 
 .acct-dl dt {
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
   font-size: 0.85rem;
 }
 
@@ -198,9 +198,9 @@
   display: inline-block;
   margin: 0 0 0.6rem;
   padding: 0.35rem 0.6rem;
-  border: 1px dashed var(--c-gold);
-  border-radius: 7px;
-  color: var(--c-gold);
+  border: 1px dashed var(--bw-warn);
+  border-radius: var(--bw-radius);
+  color: var(--bw-warn);
   font-size: 0.82rem;
 }
 
@@ -224,9 +224,10 @@
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
   padding: 0.65rem 0.75rem;
-  background: var(--c-bg-2);
-  border: 1px solid var(--c-line);
-  border-radius: 9px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--bw-hairline);
+  border-radius: var(--bw-radius);
 }
 
 .acct-list__main {
@@ -246,7 +247,7 @@
   display: block;
   margin-top: 0.2rem;
   font-size: 0.85rem;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
   white-space: pre-line;
 }
 
@@ -278,7 +279,7 @@
 
 .acct-legal-links {
   font-size: 0.88rem;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
 }
 
 @media (min-width: 720px) {
@@ -304,4 +305,71 @@
   .acct-page .eu-btn:hover {
     transform: none;
   }
+}
+
+/* ---- Black Water: the account as a ledger ------------------------------------------
+   Quiet, dense and legible: headed sections on dark stone, rows divided by cut
+   lines, labels in small inscriptional capitals. */
+.acct-head {
+  align-items: flex-end;
+  margin-bottom: var(--bw-space-6);
+  padding-bottom: var(--bw-space-5);
+  border-bottom: 1px solid var(--bw-hairline);
+}
+.acct-head .pf-title {
+  margin: 0;
+}
+.acct-grid {
+  gap: var(--bw-space-4);
+}
+.acct-panel h2 {
+  margin: 0 0 var(--bw-space-4);
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xl);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--bw-ivory);
+}
+.acct-h3 {
+  font-family: var(--bw-font-display);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: var(--bw-text-xs);
+  color: var(--bw-ash);
+}
+.acct-dl {
+  gap: 0.5rem 1.25rem;
+}
+.acct-dl dt {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding-top: 0.15rem;
+}
+.acct-list {
+  gap: 0;
+  border-top: 1px solid var(--bw-hairline);
+}
+.acct-list__item {
+  padding: 0.8rem 0.25rem;
+  border-radius: 0;
+}
+.acct-status {
+  color: var(--bw-bone);
+}
+.acct-testmode {
+  border-style: solid;
+  font-size: var(--bw-text-xs);
+  letter-spacing: 0.04em;
+}
+/* Sign in, sign up, verify, reset: a single narrow gate in the dark. */
+.acct-page .pf-narrow,
+.acct-page.pf-narrow {
+  margin-inline: auto;
+}
+.acct-alt {
+  padding-top: var(--bw-space-4);
+  border-top: 1px solid var(--bw-hairline);
 }

@@ -1,0 +1,164 @@
+/* ============================================================================
+   Black Water: the EUPHORIA design tokens.
+
+   Derived from the Black Water Fountain. Dark stone with ivory and ash text,
+   lit sparingly. The four orbs give the only saturated colour, one per
+   entertainment vertical, kept for wayfinding and meaningful states: what is
+   active, current, focused or selected. Nothing here draws by itself; the
+   tokens take effect when base.css, chrome.css or a page uses them.
+
+   Breakpoints (CSS can't read custom properties in media queries; use these
+   literal values everywhere):
+     phone   ≤ 479px   ·   tablet 480–759px   ·   laptop 760–1079px
+     desktop 1080–1439px   ·   wide ≥ 1440px
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- stone: surfaces, darkest first ------------------------------------ */
+  --bw-obsidian: #060708; /* page */
+  --bw-basalt: #0c0e11; /* raised bands: navigation, the reader's chrome */
+  --bw-charcoal: #13161a; /* fields, quiet panels */
+  --bw-slate: #1b1e23; /* hover on a surface */
+  --bw-stone: #2a2d33; /* strong borders, disabled fills */
+
+  /* ---- light on stone: lines ---------------------------------------------- */
+  --bw-hairline: rgba(212, 208, 198, 0.12);
+  --bw-hairline-strong: rgba(212, 208, 198, 0.26);
+
+  /* ---- text --------------------------------------------------------------- */
+  --bw-ivory: #ece8de; /* primary text, 16.9:1 on obsidian */
+  --bw-bone: #cfcbc1; /* secondary text, 12.4:1 */
+  --bw-ash: #9a9da4; /* muted text, 7.4:1 */
+  --bw-ash-dim: #7b7e85; /* metadata only, 4.8:1 */
+
+  /* The carved title's glow, cap height to baseline (scripts/title). */
+  --bw-pearl-1: #7d828b;
+  --bw-pearl-2: #a3a7ae;
+  --bw-pearl-3: #c4c2bc;
+  --bw-pearl-4: #b2b4b8;
+  --bw-pearl: linear-gradient(180deg, var(--bw-pearl-1), var(--bw-pearl-2) 38%, var(--bw-pearl-3) 72%, var(--bw-pearl-4));
+
+  /* ---- the four orbs (approved colours; src/fountain/fountain.ts) -------- */
+  --bw-manga: #ff3b2f;
+  --bw-shop: #ffc340;
+  --bw-blog: #3dff86;
+  --bw-tcg: #3d8bff;
+  /* Text-safe tints for small coloured type on obsidian (≥ 7:1). */
+  --bw-manga-ink: #ff8a80;
+  --bw-shop-ink: #ffd27a;
+  --bw-blog-ink: #8dffb6;
+  --bw-tcg-ink: #8ab8ff;
+
+  /* The current vertical. Pages set data-vertical (base.css); neutral is pearl. */
+  --bw-accent: var(--bw-pearl-3);
+  --bw-accent-ink: var(--bw-ivory);
+
+  /* ---- meaning ------------------------------------------------------------- */
+  --bw-danger: #ff7a6e;
+  --bw-success: #8fd9a8;
+  --bw-warn: #e8c17a;
+  --bw-info: #a9b8cc;
+
+  /* ---- type ---------------------------------------------------------------- */
+  --bw-font-display: "Marcellus SC", "Cinzel", "Trajan Pro", Georgia, serif;
+  --bw-font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --bw-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  /* A restrained scale: strong hierarchy, no marketing-sized headlines. */
+  --bw-text-xs: 0.75rem;
+  --bw-text-sm: 0.875rem;
+  --bw-text-md: 1rem;
+  --bw-text-lg: 1.125rem;
+  --bw-text-xl: 1.375rem;
+  --bw-text-2xl: clamp(1.5rem, 1.2rem + 1.2vw, 1.875rem);
+  --bw-text-3xl: clamp(1.875rem, 1.4rem + 2vw, 2.625rem);
+  --bw-text-display: clamp(2.125rem, 1.5rem + 2.8vw, 3.375rem);
+
+  --bw-leading-tight: 1.15;
+  --bw-leading-snug: 1.35;
+  --bw-leading-body: 1.6;
+  --bw-tracking-display: 0.04em;
+  --bw-tracking-eyebrow: 0.2em;
+
+  /* ---- space (4 px steps) -------------------------------------------------- */
+  --bw-space-1: 0.25rem;
+  --bw-space-2: 0.5rem;
+  --bw-space-3: 0.75rem;
+  --bw-space-4: 1rem;
+  --bw-space-5: 1.5rem;
+  --bw-space-6: 2rem;
+  --bw-space-7: 3rem;
+  --bw-space-8: 4rem;
+  --bw-space-9: 6rem;
+
+  --bw-gutter: clamp(1rem, 0.4rem + 3vw, 3rem);
+  --bw-content: 1200px;
+  --bw-measure: 66ch;
+  --bw-nav-h: 60px;
+
+  /* ---- edges: cut stone, not pills ------------------------------------------ */
+  --bw-radius: 2px;
+  --bw-radius-lg: 4px;
+  --bw-border: 1px solid var(--bw-hairline);
+  --bw-border-strong: 1px solid var(--bw-hairline-strong);
+
+  /* ---- depth and light ------------------------------------------------------ */
+  /* A lip of light along a cut edge, and the darkness beneath raised stone. */
+  --bw-rim: inset 0 1px 0 rgba(236, 232, 222, 0.06);
+  --bw-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.6);
+  --bw-shadow-2: 0 18px 48px rgba(0, 0, 0, 0.55);
+  /* Light from an orb, falling on nearby stone (a glow, never a neon line). */
+  --bw-glow-soft: 0 0 24px color-mix(in srgb, var(--bw-accent) 22%, transparent);
+  --bw-glow-focus: 0 0 0 1px var(--bw-obsidian), 0 0 0 3px color-mix(in srgb, var(--bw-accent) 85%, var(--bw-ivory));
+  /* Darkness that pools at the top and bottom of a scene. */
+  --bw-vignette: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.55));
+
+  /* ---- motion: three durations, two curves ------------------------------------ */
+  --bw-dur-fast: 140ms;
+  --bw-dur-base: 260ms;
+  --bw-dur-slow: 520ms;
+  --bw-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --bw-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ---- layers ------------------------------------------------------------------ */
+  --bw-z-nav: 40;
+  --bw-z-sheet: 60;
+  --bw-z-toast: 80;
+}
+
+/* Each vertical lends its orb to the page: links, focus and active states. */
+[data-vertical="manga"] {
+  --bw-accent: var(--bw-manga);
+  --bw-accent-ink: var(--bw-manga-ink);
+}
+[data-vertical="shop"] {
+  --bw-accent: var(--bw-shop);
+  --bw-accent-ink: var(--bw-shop-ink);
+}
+[data-vertical="blog"] {
+  --bw-accent: var(--bw-blog);
+  --bw-accent-ink: var(--bw-blog-ink);
+}
+[data-vertical="tcg"] {
+  --bw-accent: var(--bw-tcg);
+  --bw-accent-ink: var(--bw-tcg-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bw-dur-fast: 0ms;
+    --bw-dur-base: 0ms;
+    --bw-dur-slow: 0ms;
+  }
+}
+
+@font-face {
+  font-family: "Marcellus SC";
+  src: url("/fonts/MarcellusSC-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

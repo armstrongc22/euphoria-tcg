@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -47,14 +48,37 @@ interface Setup {
   size: VideoSize;
 }
 
-/** The frame's CSS width under fountain.css: contained in the stage on
- *  landscape screens, 150% of the viewport (side darkness cropped) on
- *  portrait ones. */
+/** The frame's CSS width under fountain.css: contained in the full-screen
+ *  stage on landscape screens, 150% of the viewport (side darkness cropped)
+ *  on portrait ones. */
 function estimateFrameWidth(): number {
   const w = window.innerWidth;
   const h = window.innerHeight;
   if (w <= h) return w * 1.5;
-  return Math.min(w, (h - 68) * (16 / 9));
+  return Math.min(w, h * (16 / 9));
+}
+
+/** Has this browser seen the awakening? This session, or an earlier visit:
+ *  returning visitors open on the living fountain, not the whole cinematic. */
+function awakeningSeen(): boolean {
+  for (const store of ["sessionStorage", "localStorage"] as const) {
+    try {
+      if (window[store].getItem(SESSION_KEY) === "1") return true;
+    } catch {
+      // Storage blocked: try the next, else treat as a first visit.
+    }
+  }
+  return false;
+}
+
+function rememberAwakening(): void {
+  for (const store of ["sessionStorage", "localStorage"] as const) {
+    try {
+      window[store].setItem(SESSION_KEY, "1");
+    } catch {
+      // Storage blocked: the awakening simply plays again next time.
+    }
+  }
 }
 
 /**
@@ -74,12 +98,7 @@ function readSetup(): Setup {
   const conn = (
     navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
   ).connection;
-  let seen = false;
-  try {
-    seen = window.sessionStorage.getItem(SESSION_KEY) === "1";
-  } catch {
-    // Storage blocked: treat as a first visit.
-  }
+  const seen = awakeningSeen();
   const reducedMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -133,7 +152,7 @@ async function loadClip(url: string, mime: string, signal: AbortSignal): Promise
  * second tap on the same orb goes, a tap elsewhere clears. Keyboard: focus
  * reveals, Enter or Space goes.
  */
-export function FountainStage() {
+export function FountainStage({ children }: { children?: ReactNode } = {}) {
   const [setup] = useState(readSetup);
   const awakening = setup.opening === "awakening";
   const [phase, setPhase] = useState<Phase>(awakening ? "waiting" : "rest");
@@ -195,11 +214,7 @@ export function FountainStage() {
       .then(() => {
         if (cancelled || phaseRef.current !== "waiting") return;
         setPhase("intro");
-        try {
-          window.sessionStorage.setItem(SESSION_KEY, "1");
-        } catch {
-          // Storage blocked: the awakening simply plays again next time.
-        }
+        rememberAwakening();
       })
       .catch(() => {
         // Autoplay refused (e.g. iOS Low Power Mode): open on the rest state.
@@ -381,7 +396,7 @@ export function FountainStage() {
 
         <FountainTitle active={active} />
 
-        <nav className="bwf-orbs" aria-label="Fountain">
+        <nav className="bwf-orbs" id="fountain-orbs" tabIndex={-1} aria-label="The fountain's destinations">
           {FOUNTAIN_ORBS.map((orb) => (
             <Link
               key={orb.key}
@@ -412,10 +427,25 @@ export function FountainStage() {
           : ""}
       </p>
 
+      <p className="bw-sr">
+        EUPHORIA, a dark-fantasy universe. Four lights over the Black Water Fountain lead into it: the manga, the
+        shop, the blog and lore, and the free trading card game.
+      </p>
+
+      {children !== undefined ? <div className="bwf-chrome-slot">{children}</div> : null}
+
       <div className="bwf-controls">
         {!resting ? (
-          <button type="button" className="bwf-control" onClick={toRest}>
-            Skip intro
+          <button
+            type="button"
+            className="bwf-control"
+            onClick={() => {
+              rememberAwakening();
+              toRest();
+            }}
+            aria-label="Skip the awakening"
+          >
+            Skip
           </button>
         ) : setup.format !== null ? (
           <button

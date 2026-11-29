@@ -1,10 +1,10 @@
-/* Manga platform — shared primitives. Built on the site's tokens
-   (styles.css --c-*, fx-tokens.css --eu-*). Prefix: pf-. Page-specific styles
-   live next to their components (reader.css, admin.css, account.css). */
+/* Manga platform: shared primitives, on the Black Water tokens
+   (design/tokens.css). Prefix: pf-. Page-specific styles live next to their
+   components (reader.css, admin.css, account.css, pages.css). These are used
+   by the admin too, so they stay compact: no decoration that costs density. */
 
 .pf-page {
-  padding: 2rem 0 3rem;
-  border-top: 3px solid var(--c-purple);
+  padding: var(--bw-space-2) 0 var(--bw-space-7);
 }
 .pf-narrow {
   max-width: 30rem;
@@ -13,75 +13,100 @@
   max-width: 46rem;
 }
 .pf-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  margin: 0 0 var(--bw-space-3);
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xs);
+  letter-spacing: var(--bw-tracking-eyebrow);
   text-transform: uppercase;
-  letter-spacing: 0.3em;
-  font-size: 0.7rem;
-  color: var(--c-ink-dim);
-  margin: 0 0 0.5rem;
+  color: var(--bw-ash);
+}
+.pf-eyebrow::before {
+  content: "";
+  flex: 0 0 1.75rem;
+  height: 1px;
+  background: color-mix(in srgb, var(--bw-accent) 70%, transparent);
 }
 .pf-title {
-  font-size: clamp(1.8rem, 4.5vw, 2.6rem);
-  font-weight: 800;
-  margin: 0 0 1rem;
-  line-height: 1.1;
+  margin: 0 0 var(--bw-space-4);
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-3xl);
+  font-weight: 400;
+  letter-spacing: var(--bw-tracking-display);
+  line-height: var(--bw-leading-tight);
+  color: var(--bw-pearl-3);
+  background: var(--bw-pearl);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .pf-lede {
-  color: var(--c-ink-dim);
   max-width: 44rem;
-  line-height: 1.6;
+  font-size: var(--bw-text-lg);
+  line-height: var(--bw-leading-body);
+  color: var(--bw-bone);
 }
 .pf-muted {
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
 }
 .pf-section {
-  margin-top: 2.25rem;
+  margin-top: var(--bw-space-7);
 }
 .pf-section h2 {
-  font-size: 1.25rem;
-  margin: 0 0 0.9rem;
+  margin: 0 0 var(--bw-space-4);
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xl);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--bw-ivory);
 }
 
-/* Panels */
+/* Panels: a slab of dark stone, cut square, its top edge catching light. */
 .pf-panel {
-  background: var(--c-panel);
-  border: 1px solid var(--c-line);
-  border-radius: 12px;
-  padding: 1.25rem;
+  padding: var(--bw-space-5);
+  background: var(--bw-basalt);
+  border: 1px solid var(--bw-hairline);
+  border-radius: var(--bw-radius);
+  box-shadow: var(--bw-rim);
 }
 .pf-panel + .pf-panel {
-  margin-top: 1rem;
+  margin-top: var(--bw-space-4);
 }
 
 /* Forms */
 .pf-form {
   display: grid;
-  gap: 1rem;
+  gap: var(--bw-space-4);
 }
 .pf-field {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 .pf-field > span,
 .pf-label {
-  font-size: 0.85rem;
+  font-size: var(--bw-text-sm);
   font-weight: 600;
-  color: var(--c-ink);
+  letter-spacing: 0.01em;
+  color: var(--bw-bone);
 }
 .pf-hint {
-  font-size: 0.8rem;
-  color: var(--c-ink-dim);
+  font-size: var(--bw-text-sm);
+  color: var(--bw-ash);
 }
 .pf-input,
 .pf-select,
 .pf-textarea {
   width: 100%;
-  background: var(--c-bg-2);
-  color: var(--c-ink);
-  border: 1px solid var(--c-line);
-  border-radius: 9px;
-  padding: 0.65rem 0.8rem;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--bw-hairline-strong);
+  border-radius: var(--bw-radius);
+  background: var(--bw-charcoal);
+  color: var(--bw-ivory);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: max(16px, 1rem);
 }
 .pf-textarea {
   min-height: 6rem;
@@ -91,83 +116,71 @@
 .pf-select:focus,
 .pf-textarea:focus {
   outline: none;
-  border-color: var(--c-blue);
-  box-shadow: 0 0 0 2px rgba(46, 139, 255, 0.3);
+  border-color: color-mix(in srgb, var(--bw-accent) 60%, var(--bw-ivory));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bw-accent) 22%, transparent);
 }
 .pf-check {
   display: flex;
   gap: 0.6rem;
   align-items: flex-start;
   font-size: 0.92rem;
+  color: var(--bw-bone);
 }
 .pf-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: var(--bw-space-3);
   align-items: center;
 }
 .pf-link-btn {
-  background: none;
-  border: 0;
   padding: 0;
-  color: var(--c-blue);
+  border: 0;
+  background: none;
+  color: var(--bw-accent-ink);
   font: inherit;
-  cursor: pointer;
   text-decoration: underline;
-}
-.eu-btn:disabled,
-.eu-btn[aria-disabled="true"] {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
-.eu-btn--purple {
-  background: var(--c-purple);
-  color: #fff;
-  box-shadow: 0 6px 24px -8px var(--c-purple);
-}
-.eu-btn--plain {
-  background: transparent;
-  color: var(--c-ink);
-  border-color: var(--c-line);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
-/* Notices */
+/* Notices: a cut line on the left in the notice's meaning, never a coloured box. */
 .pf-notice {
-  padding: 0.8rem 1rem;
-  border-radius: 9px;
-  border: 1px solid var(--c-line);
-  background: var(--c-panel);
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--bw-hairline);
+  border-left: 2px solid var(--bw-info);
+  border-radius: var(--bw-radius);
+  background: var(--bw-basalt);
   font-size: 0.92rem;
   line-height: 1.5;
+  color: var(--bw-bone);
 }
 .pf-notice--error {
-  border-color: var(--c-red);
-  background: rgba(255, 46, 77, 0.08);
+  border-left-color: var(--bw-danger);
+  background: color-mix(in srgb, var(--bw-danger) 6%, var(--bw-basalt));
 }
 .pf-notice--success {
-  border-color: var(--c-green);
-  background: rgba(41, 209, 122, 0.08);
+  border-left-color: var(--bw-success);
 }
 .pf-notice--warn {
-  border-color: var(--c-gold);
-  background: rgba(217, 164, 65, 0.08);
+  border-left-color: var(--bw-warn);
 }
 
-/* Loading */
+/* Loading: a single light breathing in the dark. */
 .pf-loading {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.75rem;
   align-items: center;
-  color: var(--c-ink-dim);
-  padding: 2rem 0;
+  padding: var(--bw-space-6) 0;
+  color: var(--bw-ash);
+  font-size: var(--bw-text-sm);
 }
 .pf-loading__dot {
-  width: 0.7rem;
-  height: 0.7rem;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--c-purple);
-  animation: pf-pulse 1s ease-in-out infinite;
+  background: var(--bw-accent);
+  box-shadow: 0 0 12px var(--bw-accent);
+  animation: pf-pulse 1.6s ease-in-out infinite;
 }
 @keyframes pf-pulse {
   50% {
@@ -180,61 +193,71 @@
   }
 }
 
-/* Badges */
+/* Badges. Premium is lit (pale stone, dark letters); Free is cut in outline. */
 .pf-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  gap: 0.4em;
   padding: 0.2rem 0.5rem;
-  border-radius: 999px;
   border: 1px solid currentColor;
-  line-height: 1.2;
+  border-radius: var(--bw-radius);
+  font-family: var(--bw-font-display);
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.25;
 }
 .pf-badge--free {
-  color: var(--c-green);
+  color: var(--bw-ivory);
+  border-color: var(--bw-hairline-strong);
 }
 .pf-badge--premium {
-  color: var(--c-gold);
+  color: #121315;
+  border-color: #e9e5db;
+  background: linear-gradient(180deg, #ece8de, #bfbbb2);
 }
 .pf-badge--new {
-  color: var(--c-blue);
+  color: var(--bw-manga-ink);
+  border-color: color-mix(in srgb, var(--bw-manga) 45%, transparent);
 }
 .pf-badge--mature {
-  color: var(--c-red);
+  color: var(--bw-danger);
+  border-color: color-mix(in srgb, var(--bw-danger) 45%, transparent);
 }
 .pf-badge--draft,
 .pf-badge--neutral {
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
+  border-color: var(--bw-hairline-strong);
 }
 .pf-badge--scheduled {
-  color: var(--c-purple);
+  color: var(--bw-info);
+  border-color: color-mix(in srgb, var(--bw-info) 40%, transparent);
 }
 .pf-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
-/* Mission / artist-funding message */
+/* The mission message: set like a quotation cut into the wall. */
 .pf-mission {
-  border-left: 3px solid var(--c-gold);
-  padding: 0.75rem 1rem;
-  background: rgba(217, 164, 65, 0.06);
-  border-radius: 0 9px 9px 0;
-  color: var(--c-ink);
-  line-height: 1.55;
+  margin: 0;
+  padding: 0.25rem 0 0.25rem 1.1rem;
+  border-left: 1px solid var(--bw-hairline-strong);
+  font-size: var(--bw-text-md);
+  font-style: italic;
+  line-height: var(--bw-leading-body);
+  color: var(--bw-bone);
 }
 
 /* Nav account link (flag-on builds only) */
 .pf-nav-account {
-  color: var(--c-ink);
+  color: var(--bw-ivory);
   font-weight: 600;
   font-size: 0.9rem;
   white-space: nowrap;
 }
 .pf-nav-account:hover {
-  color: var(--c-purple);
+  color: var(--bw-accent-ink);
 }

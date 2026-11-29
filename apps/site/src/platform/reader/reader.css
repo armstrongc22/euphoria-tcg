@@ -1,16 +1,20 @@
 /* Manga reader (/manga/read/:slug). Full-screen, outside the site chrome.
-   Prefix: rdr-. Tokens from styles.css (--c-*). The zoom factor is --rdr-z. */
+   Prefix: rdr-. Black Water tokens (design/tokens.css). The zoom factor is
+   --rdr-z. The pages are shown exactly as drawn: no filter, overlay, tint or
+   rounding ever touches .rdr-img; only the chrome around them is styled. */
 
 .rdr {
   --rdr-z: 1;
   --rdr-vh: 100vh;
-  --rdr-bar-bg: rgba(7, 8, 13, 0.94);
+  --rdr-bar-bg: rgba(9, 10, 12, 0.9);
+  --bw-accent: var(--bw-manga);
+  --bw-accent-ink: var(--bw-manga-ink);
   position: fixed;
   inset: 0;
   z-index: 50;
   overflow: hidden;
-  background: #000;
-  color: var(--c-ink);
+  background: #040405;
+  color: var(--bw-ivory);
 }
 @supports (height: 100dvh) {
   .rdr,
@@ -19,7 +23,7 @@
   }
 }
 .rdr--preview {
-  box-shadow: inset 0 0 0 2px var(--c-gold);
+  box-shadow: inset 0 0 0 2px var(--bw-warn);
 }
 
 .rdr-sr {
@@ -122,13 +126,13 @@
   gap: 0.6rem;
   padding: 2rem 16px;
   text-align: center;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
 }
 .rdr-img-status p {
   margin: 0;
 }
 
-/* ── Toolbars ──────────────────────────────────────────────────────────── */
+/* ── Toolbars: thin dark bands that step aside for the art ────────────────── */
 .rdr-top {
   position: absolute;
   top: 0;
@@ -143,27 +147,27 @@
 .rdr-banner {
   margin: 0;
   padding: 0.35rem 16px;
-  background: var(--c-gold);
+  background: var(--bw-warn);
   color: #140f04;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 .rdr-bar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 16px;
+  padding: 0.45rem 16px;
   background: var(--rdr-bar-bg);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+    opacity var(--bw-dur-base) var(--bw-ease),
+    transform var(--bw-dur-base) var(--bw-ease);
 }
 .rdr-bar--top {
-  border-bottom: 1px solid var(--c-line);
-  padding-top: max(0.5rem, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--bw-hairline);
+  padding-top: max(0.45rem, env(safe-area-inset-top));
 }
 .rdr-bar--bottom {
   position: absolute;
@@ -173,8 +177,8 @@
   z-index: 2;
   flex-direction: column;
   align-items: stretch;
-  border-top: 1px solid var(--c-line);
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--bw-hairline);
+  padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
 }
 .rdr-bar[data-hidden] {
   opacity: 0;
@@ -192,15 +196,21 @@
   min-width: 0;
   margin: 0;
   display: flex;
-  gap: 0.45rem;
-  font-size: 0.9rem;
-  font-weight: 700;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--bw-font-display);
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   overflow: hidden;
 }
 .rdr-title__num {
   flex-shrink: 0;
-  color: var(--c-ink-dim);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bw-ash);
 }
 .rdr-title__name {
   overflow: hidden;
@@ -209,7 +219,7 @@
 .rdr-indicator {
   margin: 0;
   font-size: 0.8rem;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -219,41 +229,50 @@
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  min-width: 2.5rem;
-  min-height: 2.5rem;
-  padding: 0.35rem 0.65rem;
-  border: 1px solid var(--c-line);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--c-ink);
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--bw-hairline-strong);
+  border-radius: var(--bw-radius);
+  background: transparent;
+  color: var(--bw-bone);
   font: inherit;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    color var(--bw-dur-fast) var(--bw-ease),
+    border-color var(--bw-dur-fast) var(--bw-ease),
+    background-color var(--bw-dur-fast) var(--bw-ease);
 }
 .rdr-btn:hover:not(:disabled) {
-  border-color: var(--c-purple);
+  color: var(--bw-ivory);
+  border-color: rgba(236, 232, 222, 0.45);
 }
 .rdr-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: default;
 }
+/* A chosen option: lit stone, with a thread of the manga's red beneath. */
 .rdr-btn[aria-pressed="true"] {
-  background: var(--c-purple);
-  border-color: var(--c-purple);
-  color: #fff;
+  background: rgba(236, 232, 222, 0.1);
+  border-color: var(--bw-pearl-3);
+  color: var(--bw-ivory);
+  box-shadow: inset 0 -1px 0 var(--bw-manga);
 }
 .rdr-btn--nav {
   min-width: 4.75rem;
-  font-size: 0.95rem;
+  font-family: var(--bw-font-display);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
 }
 .rdr-btn--nav span[aria-hidden] {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
 }
 .rdr-back span[aria-hidden] {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
 }
 
 .rdr-bar__row {
@@ -273,7 +292,7 @@
   margin: 0 0 0.4rem;
   text-align: center;
   font-size: 0.85rem;
-  color: var(--c-red);
+  color: var(--bw-danger);
 }
 .rdr-zoom-inline {
   display: inline-flex;
@@ -284,7 +303,7 @@
   min-width: 3rem;
   text-align: center;
   font-size: 0.8rem;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
   font-variant-numeric: tabular-nums;
 }
 
@@ -295,16 +314,22 @@
   max-height: calc(var(--rdr-vh) * 0.6);
   overflow: auto;
   margin: 0 auto 0.5rem;
-  padding: 0.9rem 1rem;
+  padding: 1rem 1.1rem;
   display: grid;
-  gap: 0.6rem;
-  background: var(--c-panel);
-  border: 1px solid var(--c-line);
-  border-radius: 12px;
+  gap: 0.7rem;
+  background: var(--bw-basalt);
+  border: 1px solid var(--bw-hairline-strong);
+  border-radius: var(--bw-radius);
+  box-shadow:
+    var(--bw-rim),
+    var(--bw-shadow-2);
 }
 .rdr-popover__title {
   margin: 0;
+  font-family: var(--bw-font-display);
   font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
 }
 .rdr-popover__row {
   display: flex;
@@ -314,16 +339,16 @@
 }
 .rdr-popover__label {
   min-width: 5.5rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-family: var(--bw-font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
 }
 .rdr-popover__hint {
   margin: 0;
   font-size: 0.8rem;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
 }
 .rdr-bm-list {
   list-style: none;
@@ -334,73 +359,137 @@
   gap: 0.35rem;
 }
 
-/* ── Paywall / chapter end ─────────────────────────────────────────────── */
+/* ── Paywall / chapter end ─────────────────────────────────────────────────
+   They sit in the dark after the last readable page, like the closing leaf of
+   a printed chapter: a mark, a few lines of type and the way on. No box
+   around them: the page's own darkness is the surface. */
 .rdr-panel {
   width: 100%;
-  max-width: 36rem;
+  max-width: 34rem;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem;
+  padding: 2.5rem 1.25rem;
   display: grid;
-  gap: 0.85rem;
-  background: var(--c-panel);
-  border: 1px solid var(--c-line);
-  border-top: 3px solid var(--c-purple);
-  border-radius: 14px;
-  line-height: 1.55;
+  gap: 1rem;
+  justify-items: center;
+  text-align: center;
+  line-height: 1.6;
+  color: var(--bw-bone);
 }
 .rdr .rdr-panel > * {
   margin: 0;
 }
+/* The end mark: a small lit lozenge between two cut lines. */
+.rdr-panel::before {
+  content: "";
+  width: 9rem;
+  height: 9px;
+  margin-bottom: 0.5rem;
+  background:
+    linear-gradient(var(--bw-hairline-strong), var(--bw-hairline-strong)) 0 50% / calc(50% - 12px) 1px no-repeat,
+    linear-gradient(var(--bw-hairline-strong), var(--bw-hairline-strong)) 100% 50% / calc(50% - 12px) 1px no-repeat,
+    linear-gradient(45deg, transparent 30%, var(--bw-pearl-3) 30%, var(--bw-pearl-3) 70%, transparent 70%) 50% 50% / 9px
+      9px no-repeat;
+}
+.rdr-panel .pf-eyebrow {
+  justify-content: center;
+}
+.rdr-panel .pf-eyebrow::before {
+  display: none;
+}
+.rdr-panel .pf-actions {
+  justify-content: center;
+}
+.rdr-panel .pf-mission {
+  max-width: 30rem;
+  margin-top: 0.5rem;
+  padding: 0;
+  border: 0;
+  font-size: 0.9rem;
+  color: var(--bw-ash);
+}
 .rdr-panel__title {
-  font-size: clamp(1.3rem, 4vw, 1.7rem);
-  line-height: 1.15;
+  font-family: var(--bw-font-display);
+  font-size: clamp(1.4rem, 4vw, 1.9rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--bw-ivory);
 }
 .rdr-paywall__price {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--c-gold);
+  font-family: var(--bw-font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--bw-ivory);
 }
 .rdr-paywall__benefits {
-  padding-left: 1.2rem;
   display: grid;
-  gap: 0.3rem;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
 }
 .rdr-panel__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  justify-content: center;
+  gap: 1.25rem;
   font-size: 0.9rem;
 }
 .rdr-panel__links a {
-  color: var(--c-blue);
+  color: var(--bw-bone);
   text-decoration: underline;
+  text-decoration-color: var(--bw-hairline-strong);
+  text-underline-offset: 0.2em;
 }
-.rdr-end {
-  border-top-color: var(--c-red);
+.rdr-panel__links a:hover {
+  color: var(--bw-ivory);
+}
+/* What comes next: the following chapter's number and title above its button. */
+.rdr-end__next {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: center;
+}
+.rdr-end__next-label {
+  font-family: var(--bw-font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bw-ash);
+}
+.rdr-end__next-title {
+  font-family: var(--bw-font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.03em;
+  color: var(--bw-ivory);
 }
 .rdr-end__support-title {
-  margin-top: 0.4rem;
-  font-size: 0.78rem;
-  letter-spacing: 0.14em;
+  margin-top: 1rem !important;
+  font-family: var(--bw-font-display);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--c-ink-dim);
+  color: var(--bw-ash);
 }
 .rdr-end__support {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.5rem;
 }
 
 /* ── Full-screen status screens (loading, errors, mature gate) ─────────── */
 .rdr-screen {
+  --bw-accent: var(--bw-manga);
+  --bw-accent-ink: var(--bw-manga-ink);
   position: fixed;
   inset: 0;
   z-index: 50;
   display: flex;
   overflow: auto;
   padding: 1.5rem 16px;
-  background: var(--c-bg);
-  color: var(--c-ink);
+  background: var(--bw-obsidian);
+  color: var(--bw-ivory);
 }
 .rdr-screen__card {
   width: 100%;
@@ -413,18 +502,21 @@
   margin: 0;
 }
 .rdr-screen__title {
+  font-family: var(--bw-font-display);
   font-size: clamp(1.4rem, 5vw, 2rem);
-  line-height: 1.15;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
 }
 .rdr-screen__title:focus {
   outline: none;
 }
 .rdr-screen--gate .rdr-screen__card {
-  padding: 1.5rem 1.25rem;
-  background: var(--c-panel);
-  border: 1px solid var(--c-line);
-  border-top: 3px solid var(--c-red);
-  border-radius: 14px;
+  padding: 1.75rem 1.5rem;
+  background: var(--bw-basalt);
+  border: 1px solid var(--bw-hairline);
+  border-left: 2px solid var(--bw-danger);
+  border-radius: var(--bw-radius);
 }
 .rdr-gate__warning {
   line-height: 1.6;

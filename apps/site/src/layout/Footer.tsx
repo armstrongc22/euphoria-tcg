@@ -1,37 +1,67 @@
 import { Link } from "react-router-dom";
 import { MANGA_PLATFORM_ENABLED } from "../platform/flags";
+import { BrandMark } from "./BrandMark";
+import { VERTICALS } from "./siteLinks";
 
-/** Site footer: faction accent bar, section links, and a beta note. */
+/** Site footer: the mark, the destinations in three short columns, and a beta note. */
 export function Footer() {
   return (
-    <footer className="eu-footer">
-      <div className="eu-footer__accents" aria-hidden="true">
-        <span className="eu-accent eu-accent--red" />
-        <span className="eu-accent eu-accent--blue" />
-        <span className="eu-accent eu-accent--white" />
-        <span className="eu-accent eu-accent--green" />
-        <span className="eu-accent eu-accent--purple" />
-      </div>
-      <div className="eu-footer__row">
-        <span className="eu-footer__brand">Euphoria Universe</span>
-        <nav className="eu-footer__links" aria-label="Footer">
-          <Link to="/play">Play</Link>
-          <Link to="/cards">Cards</Link>
-          <Link to="/manga">Manga</Link>
-          <Link to="/shop">Shop</Link>
-          <Link to="/blog">Blog</Link>
-          <Link to="/map">Map</Link>
+    <footer className="bw-footer">
+      <div className="bw-footer__inner">
+        <div className="bw-footer__brand">
+          <BrandMark />
+          <p className="bw-footer__line">A dark-fantasy universe in manga, cards and lore. Beta: worlds in progress.</p>
+        </div>
+        <nav className="bw-footer__links" aria-label="Footer">
+          <div className="bw-footer__col">
+            <p className="bw-footer__head">Explore</p>
+            <ul>
+              {VERTICALS.map((v) => (
+                <li key={v.key}>
+                  <Link to={v.to}>{v.label}</Link>
+                </li>
+              ))}
+              <li>
+                <Link to="/cards">Cards</Link>
+              </li>
+              <li>
+                <Link to="/map">World map</Link>
+              </li>
+            </ul>
+          </div>
           {MANGA_PLATFORM_ENABLED ? (
             <>
-              <Link to="/premium">Premium</Link>
-              <Link to="/roadmap">Roadmap</Link>
-              <Link to="/terms">Terms</Link>
-              <Link to="/privacy">Privacy</Link>
-              <Link to="/subscription-terms">Subscription terms</Link>
+              <div className="bw-footer__col">
+                <p className="bw-footer__head">Membership</p>
+                <ul>
+                  <li>
+                    <Link to="/premium">Premium</Link>
+                  </li>
+                  <li>
+                    <Link to="/roadmap">Roadmap</Link>
+                  </li>
+                  <li>
+                    <Link to="/account">Account</Link>
+                  </li>
+                </ul>
+              </div>
+              <div className="bw-footer__col">
+                <p className="bw-footer__head">Legal</p>
+                <ul>
+                  <li>
+                    <Link to="/terms">Terms</Link>
+                  </li>
+                  <li>
+                    <Link to="/privacy">Privacy</Link>
+                  </li>
+                  <li>
+                    <Link to="/subscription-terms">Subscription terms</Link>
+                  </li>
+                </ul>
+              </div>
             </>
           ) : null}
         </nav>
-        <span className="eu-footer__note">Beta · worlds in progress</span>
       </div>
     </footer>
   );

@@ -143,7 +143,7 @@ describe("MangaHub", () => {
     expect(ks!.querySelector(".eu-signup__fallback")?.textContent).toContain("Signups open with the campaign");
     expect(host.textContent).toContain("Help bring Euphoria");
     expect(host.textContent).toContain("How to Support");
-    expect(host.textContent).toContain("The Shop Supports the Manga");
+    expect(host.querySelector('a[href="/shop"]')?.textContent).toContain("Support through the shop");
     expect(host.textContent).toContain("Premium is on the way");
     // No empty-state chapter UI.
     expect(host.textContent).not.toContain("Latest chapters");
