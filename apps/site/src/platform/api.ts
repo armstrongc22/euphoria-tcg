@@ -99,10 +99,10 @@ export const api = {
   me: () => apiFetch<Me>("/api/me"),
   sendVerification: () =>
     apiFetch<{ sent: boolean; alreadyVerified?: boolean }>("/api/account/verification", { method: "POST" }),
+  // Sends the session: the Worker spends the token only for the signed-in account that asked for it.
   confirmVerification: (token: string) =>
     apiFetch<{ verified: true; email: string | null }>("/api/account/verification/confirm", {
       body: { token },
-      auth: false,
     }),
   checkout: (plan: Plan = "monthly") =>
     apiFetch<{ url: string; billingStartsAt?: string | null }>("/api/billing/checkout", { method: "POST", body: { plan } }),
