@@ -368,22 +368,96 @@ export function upsertMarker(
 
 // ---- Persistence -----------------------------------------------------------
 
-/** Load saved markers, falling back to the starter set when none/invalid. */
+/**
+ * A marker set as one comparable string: markers in id order and object keys
+ * sorted, so sets that differ only in key or array order compare equal.
+ */
+function canonicalMarkers(markers: readonly MapMarker[]): string {
+  const sortKeys = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(sortKeys);
+    if (value !== null && typeof value === "object") {
+      const obj = value as Record<string, unknown>;
+      return Object.fromEntries(
+        Object.keys(obj)
+          .sort()
+          .map((k) => [k, sortKeys(obj[k])]),
+      );
+    }
+    return value;
+  };
+  const byId = [...markers].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return JSON.stringify(byId.map(sortKeys));
+}
+
+/**
+ * Fingerprint of a marker set: cyrb53 (a small 53-bit string hash, not
+ * cryptographic) of its canonical form, as 14 hex digits.
+ */
+export function markersFingerprint(markers: readonly MapMarker[]): string {
+  const s = canonicalMarkers(markers);
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
+}
+
+/**
+ * Until 2026-11-30 the map saved its marker set on every visit, so a visitor who
+ * never edited anything kept a frozen copy of the starter set they first saw and
+ * never received a later one. These fingerprint every starter set master shipped
+ * (also as re-saved by a later release); a saved set that matches one is such a
+ * copy, not the visitor's own work, and gives way to the current starter set.
+ * Nothing needs adding here when the starter set changes: {@link saveMarkers} no
+ * longer stores an unedited set.
+ */
+export const SUPERSEDED_STARTER_FINGERPRINTS: ReadonlySet<string> = new Set([
+  "191c2159251309", // 11 markers: first shipped (1a7ffdf, 476d524)
+  "16efa75f7664a3", // 11 markers: types, factions and symbols (f1c88f0, 8699973)
+  "06bcc707637ab2", // 26 markers: curated location set (f6284de, ee88097)
+  "06cd9459bab549", // 36 markers: curated map data (1f9b2dd, live until 2026-11-30)
+]);
+
+let starterCanonical: string | undefined;
+
+/** True when the set is exactly the current starter set (any key or array order). */
+export function isStarterSet(markers: readonly MapMarker[]): boolean {
+  starterCanonical ??= canonicalMarkers(STARTER_MARKERS);
+  return canonicalMarkers(markers) === starterCanonical;
+}
+
+/**
+ * Load saved markers, falling back to the starter set when none are saved, the
+ * saved set is invalid, or it is an untouched copy of an earlier starter set.
+ */
 export function loadMarkers(): MapMarker[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) return STARTER_MARKERS.slice();
     const result = parseMarkers(raw);
-    return result.ok ? result.markers : STARTER_MARKERS.slice();
+    if (!result.ok || SUPERSEDED_STARTER_FINGERPRINTS.has(markersFingerprint(result.markers))) {
+      return STARTER_MARKERS.slice();
+    }
+    return result.markers;
   } catch {
     return STARTER_MARKERS.slice();
   }
 }
 
-/** Persist the current marker set; silently no-ops if storage is unavailable. */
+/**
+ * Persist the current marker set; silently no-ops if storage is unavailable.
+ * The unedited starter set is not stored (any saved copy is removed), so a
+ * future starter set reaches every visitor who has not edited the map.
+ */
 export function saveMarkers(markers: readonly MapMarker[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY, serializeMarkers(markers));
+    if (isStarterSet(markers)) localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, serializeMarkers(markers));
   } catch {
     /* storage full / disabled — keep the in-memory set */
   }
@@ -415,7 +489,7 @@ export const STARTER_MARKERS: readonly MapMarker[] = [
     tags: ["judicial citadel"],
     markerSymbol: "circle",
     x: 862,
-    y: 907,
+    y: 900,
     territory: "Dwarf Nation",
     factionAffinity: ["Dwarf"],
     spoilerLevel: 0,
@@ -513,6 +587,19 @@ export const STARTER_MARKERS: readonly MapMarker[] = [
     description: "A nine-island mega-resort.",
   },
   {
+    id: "proper-evening",
+    name: "Proper Evening",
+    type: "city",
+    tags: [],
+    markerSymbol: "circle",
+    x: 807,
+    y: 150,
+    territory: "Aldebaran Territory",
+    factionAffinity: ["Criminal"],
+    spoilerLevel: 0,
+    description: "The lair of the Dark Tribunal.",
+  },
+  {
     id: "aldebaran-territory",
     name: "Aldebaran Territory",
     type: "faction zone",
@@ -530,7 +617,7 @@ export const STARTER_MARKERS: readonly MapMarker[] = [
     name: "Euphrates Territory",
     type: "territory",
     tags: [],
-    markerSymbol: "circle",
+    markerSymbol: "hexagon",
     x: 792,
     y: 1195,
     territory: "",
@@ -761,7 +848,7 @@ export const STARTER_MARKERS: readonly MapMarker[] = [
   },
   {
     id: "euphoria-coliseum",
-    name: "Euphoria Coliseum",
+    name: "Uba Grand Coliseum",
     type: "historic site",
     tags: [],
     markerSymbol: "scroll",
@@ -862,5 +949,148 @@ export const STARTER_MARKERS: readonly MapMarker[] = [
     factionAffinity: ["Monk", "Dwarf"],
     spoilerLevel: 0,
     description: "A 5 day battle over control over the only land route into the Holy Monk empire.",
+  },
+  {
+    id: "tall-castle",
+    name: "Tall Castle",
+    type: "city",
+    tags: ["Castle", "supple depot", "trade hub", "vault"],
+    markerSymbol: "circle",
+    x: 418,
+    y: 569,
+    territory: "",
+    factionAffinity: ["Human"],
+    spoilerLevel: 0,
+    description: "Used by all nations as a secure location for transactions of high/illicit value. The vaults are filled with weapons, gold, supplies, chemicals, and more.",
+  },
+  {
+    id: "bullet-ridge",
+    name: "Bullet Ridge",
+    type: "city",
+    tags: ["Bounty hunters"],
+    markerSymbol: "circle",
+    x: 449.34150899596267,
+    y: 1225.1033928642944,
+    territory: "",
+    factionAffinity: ["Neutral"],
+    spoilerLevel: 0,
+    description: "The hub for all bounty hunter activity.",
+  },
+  {
+    id: "the-world-bank",
+    name: "The World Bank",
+    type: "business",
+    tags: ["Bank"],
+    markerSymbol: "coin",
+    x: 624.563844298347,
+    y: 1059.6147246079881,
+    territory: "",
+    factionAffinity: ["Neutral"],
+    spoilerLevel: 0,
+    description: "",
+  },
+  {
+    id: "tortuga",
+    name: "Tortuga",
+    type: "criminal location",
+    tags: [],
+    markerSymbol: "skull",
+    x: 893,
+    y: 176,
+    territory: "",
+    factionAffinity: ["Criminal"],
+    spoilerLevel: 0,
+    description: "The 24/7 party zone run by Clover St. Claire and Clover Street Inc.",
+  },
+  {
+    id: "tarta-prison",
+    name: "Tarta Prison",
+    type: "faction zone",
+    tags: [],
+    markerSymbol: "pentagon",
+    x: 729.6970375270143,
+    y: 831.8243229835131,
+    territory: "",
+    factionAffinity: ["Dwarf"],
+    spoilerLevel: 0,
+    description: "",
+  },
+  {
+    id: "atlantis-prison",
+    name: "Atlantis Prison",
+    type: "territory",
+    tags: [],
+    markerSymbol: "hexagon",
+    x: 95.00336850909665,
+    y: 401.55358498987886,
+    territory: "",
+    factionAffinity: ["Surfer"],
+    spoilerLevel: 0,
+    description: "",
+  },
+  {
+    id: "hu-qi-prison",
+    name: "Huǒqiú Prison",
+    type: "territory",
+    tags: [],
+    markerSymbol: "hexagon",
+    x: 291.64157061527374,
+    y: 903.8606139956082,
+    territory: "",
+    factionAffinity: ["Monk"],
+    spoilerLevel: 0,
+    description: "",
+  },
+  {
+    id: "crypta",
+    name: "Crypta",
+    type: "city",
+    tags: [],
+    markerSymbol: "circle",
+    x: 756.9537033047054,
+    y: 1086.8716494035461,
+    territory: "",
+    factionAffinity: ["Surfer"],
+    spoilerLevel: 0,
+    description: "Holy city for the Euphrates tribe",
+  },
+  {
+    id: "moral-determination-authority",
+    name: "Moral Determination Authority",
+    type: "business",
+    tags: [],
+    markerSymbol: "coin",
+    x: 556.421882778743,
+    y: 1193.9526004495574,
+    territory: "",
+    factionAffinity: ["Neutral"],
+    spoilerLevel: 0,
+    description: "The governing body for bounties.",
+  },
+  {
+    id: "zion",
+    name: "Zion",
+    type: "city",
+    tags: [],
+    markerSymbol: "circle",
+    x: 858.1934266512754,
+    y: 1018.72922601063,
+    territory: "",
+    factionAffinity: ["Neutral"],
+    spoilerLevel: 0,
+    description: "The abandoned floating paradise",
+  },
+  {
+    id: "honeycomb-hall",
+    name: "Honeycomb Hall",
+    type: "criminal location",
+    tags: [],
+    markerSymbol: "skull",
+    x: 290,
+    y: 1124,
+    territory: "",
+    factionAffinity: ["Criminal"],
+    spoilerLevel: 0,
+    description: "A den of thieves",
   },
 ];
