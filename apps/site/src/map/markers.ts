@@ -775,7 +775,7 @@ export const STARTER_MARKERS: readonly MapMarker[] = [
     tags: [],
     markerSymbol: "scroll",
     x: 1049,
-    y: 413,
+    y: 404,
     territory: "",
     factionAffinity: ["Dwarf"],
     spoilerLevel: 0,
