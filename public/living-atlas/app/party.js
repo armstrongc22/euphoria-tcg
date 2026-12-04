@@ -14,13 +14,14 @@
 //     ferris_<i>_car_<j>, ride round with them and hang level). Built by city_portacarnage.py.
 //   - Terraville: searchlights sweep the sky from Sweet Brooklyn's eight light towers and from the theme park, by night,
 //     and festoon bulbs chase round its Ferris wheel's rims and spokes (city_terraville.py ferris(): the park's middle,
-//     R 45 m, hub 54 m up, in the plane of the compound's v axis).
+//     R 45 m, hub 54 m up, in the plane of the compound's v axis). Its 20 turrets' red lasers scan, day and night
+//     (2026-12-05: the model's fixed beams, and Sweet Brooklyn's fixed light-tower beams, were "stale" and are gone).
 import * as THREE from "three";
 
 export const PARTY = {
   tortuga: { fireworks: { floor: 793, centre: [0, 40], half: [560, 520], height: [110, 230] } },
   portacarnage: {},
-  terraville: { searchlights: true, festoon: { centre: [631.5, -1241.5], r: 45, hubUp: 54, rimOff: 2.6 } },
+  terraville: { searchlights: true, lasers: { col: 0xff2a1e, len: 650 }, festoon: { centre: [631.5, -1241.5], r: 45, hubUp: 54, rimOff: 2.6 } },
 };
 const EMIT = /^M_City_(neon_[a-z]+|glow_warm|glow_white|laser)(\.\d+)?$/;
 //            emissive strength (by night), glow sprite size m, sprite alpha, spacing m (one sprite per spacing^2 of surface)
@@ -340,6 +341,90 @@ void main() {
     return src.length;
   }
 
+  // Terraville's lasers (owner 2026-12-05: "replace the stale red beams with moving red ones"): a red beam from each turret
+  // the model tags (userData.lasers: [x, y, z, dx, dy, dz] per turret, glTF axes, metres; city_terraville.py LASER_TAG),
+  // scanning round its first aim. Each beam is a ribbon facing the camera, at least ~1.5 px wide so it reads from afar.
+  function lasers(c, g, f) {
+    let L = null;
+    g.traverse((o) => { if (!L && Array.isArray(o.userData?.lasers)) L = o.userData.lasers; });
+    if (!L || L.length < 6) return 0;
+    const n = Math.floor(L.length / 6), SEG = 12, r = rng(52981);
+    const vpb = (SEG + 1) * 2, O = new Float32Array(n * vpb * 3), D = new Float32Array(n * vpb * 3), Pp = new Float32Array(n * vpb * 2), Vv = new Float32Array(n * vpb * 2), idx = [];
+    for (let b = 0; b < n; b++) {
+      const w = 0.3 + 0.25 * r(), ph = r() * 2 * Math.PI;
+      for (let s = 0; s <= SEG; s++) for (let side = 0; side < 2; side++) {
+        const v = b * vpb + s * 2 + side;
+        for (let k = 0; k < 3; k++) { O[3 * v + k] = L[6 * b + k]; D[3 * v + k] = L[6 * b + 3 + k]; }
+        Pp[2 * v] = w; Pp[2 * v + 1] = ph; Vv[2 * v] = s / SEG; Vv[2 * v + 1] = side ? 1 : -1;
+      }
+      for (let s = 0; s < SEG; s++) { const a = b * vpb + s * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(O, 3));          // the muzzle (bounds only; the shader places it)
+    geo.setAttribute("aD", new THREE.BufferAttribute(D, 3));
+    geo.setAttribute("aP", new THREE.BufferAttribute(Pp, 2));
+    geo.setAttribute("aV", new THREE.BufferAttribute(Vv, 2));
+    geo.setIndex(idx);
+    const uRes = { value: new THREE.Vector2(1, 1) };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ...fogU(), uI: { value: 0 }, uNight: { value: 0 }, uPx, uTime, uRes, uLen: { value: f.len }, uCol: { value: new THREE.Color(f.col) } },
+      vertexShader: `attribute vec3 aD; attribute vec2 aP; attribute vec2 aV; uniform float uTime, uPx, uI, uLen; uniform vec2 uRes;
+varying float vS, vT, vCore, vA; varying float vFogDepth;
+void main() {
+  float az0 = atan(aD.z, aD.x), el0 = asin(clamp(aD.y, -1.0, 1.0)), w = aP.x, ph = aP.y;
+  float az = az0 + 0.7 * sin(uTime * w + ph) + 0.25 * sin(uTime * w * 2.3 + ph * 1.7);     // scanning, not a metronome
+  float el = clamp(el0 + 0.16 * sin(uTime * w * 0.71 + ph * 1.9), 0.1, 1.25);
+  vec3 d = vec3(cos(el) * cos(az), sin(el), cos(el) * sin(az));
+  vec3 p = position + d * (uLen * aV.x);
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  vec4 c0 = projectionMatrix * mv;
+  vec4 c1 = projectionMatrix * modelViewMatrix * vec4(p + d * 25.0, 1.0);
+  float upm = length((modelViewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
+  float real = 1.0 * upm * uPx / max(-mv.z, 1e-7);                     // the beam's 1 m width, in px
+  float core = max(0.5 * real, 0.8), half_ = min(core * 5.0 + 3.0, 30.0);
+  vS = aV.y; vT = aV.x; vCore = core / half_;
+  vA = sqrt(min(1.0, real / 1.2) * 0.85 + 0.15);                         // thinner than a pixel: dimmer, never gone
+  vFogDepth = -mv.z;
+  gl_Position = c0;
+  if (c0.w > 1e-4 && c1.w > 1e-4) {
+    vec2 sd = (c1.xy / c1.w - c0.xy / c0.w) * uRes;
+    vec2 nrm = length(sd) > 1e-6 ? normalize(vec2(-sd.y, sd.x)) : vec2(0.0, 1.0);
+    gl_Position.xy += nrm * aV.y * half_ * 2.0 / uRes * c0.w;
+  }
+}`,
+      fragmentShader: `#include <fog_pars_fragment>
+uniform float uI, uNight; uniform vec3 uCol; varying float vS, vT, vCore, vA;
+void main() {
+  float d = abs(vS);
+  float core = 1.0 - smoothstep(vCore * 0.5, vCore, d);
+  float halo = exp(-d * d * 7.0) * 0.4;
+  float along = pow(1.0 - vT, 0.8) * smoothstep(0.0, 0.02, vT);
+  float a = along * vA * uI;
+#ifdef USE_FOG
+  a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+#endif
+  float gl = (core * 1.3 + halo) * a;
+  vec3 c = mix(uCol, vec3(1.0, 0.62, 0.55), core * uNight * 0.45);    // a hot core by night
+  // premultiplied: by day it covers the sky (red against blue, not pink); by night it adds light, a glowing beam
+  gl_FragColor = vec4(c * gl, clamp(gl, 0.0, 1.0) * (1.0 - 0.85 * uNight));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    });
+    const beams = new THREE.Mesh(geo, mat);
+    beams.frustumCulled = false; beams.raycast = noRay; beams.renderOrder = 2;
+    const group = follow(c); group.add(beams);
+    extras.push({ c, group, update() {
+      group.visible = near(c, 40);
+      if (!group.visible) return;
+      renderer.getDrawingBufferSize(uRes.value);
+      mat.uniforms.uI.value = 0.75 + 0.35 * night; mat.uniforms.uNight.value = night;
+    } });
+    return n;
+  }
+
   // Terraville's Ferris wheel: festoon bulbs on both rims and along the spokes, chasing round by night.
   function festoon(c, g, f) {
     const U = [Math.sin(132 * Math.PI / 180), Math.cos(132 * Math.PI / 180)], E = [-U[1], U[0]];   // the wheel's axle, its plane
@@ -418,6 +503,7 @@ void main() {
         dressed.add(c.id);
         if (cfg.fireworks) fireworks(c, cfg.fireworks);
         if (cfg.searchlights) searchlights(c, g);
+        if (cfg.lasers) (stats[c.id] ??= {}).lasers = lasers(c, g, cfg.lasers);
         if (cfg.festoon) festoon(c, g, cfg.festoon);
       }
       setLevels((performance.now() - T0) / 1000);
