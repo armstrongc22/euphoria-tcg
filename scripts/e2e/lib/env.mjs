@@ -4,9 +4,9 @@
 // says this is the staging stack: a declared staging ref that differs from
 // production's, a Supabase URL on that ref, a site and Worker on this machine,
 // and only synthetic accounts in the project. Never prints a key, password,
-// token or TOTP secret. Writes screenshots, run state and the admin's TOTP
-// secret OUTSIDE the repo (E2E_OUT, default <os tmp>/euphoria-e2e).
-import { createHmac } from "node:crypto";
+// token, PIN or code. Writes screenshots, run state and the staging admin's PIN
+// OUTSIDE the repo (E2E_OUT, default <os tmp>/euphoria-e2e).
+import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -163,57 +163,91 @@ export async function signedUpAs(page, email) {
   throw new Error(`the site did not sign up ${email}: "${said.slice(0, 120)}". With Supabase Confirm email ON, sign-ups of reserved test addresses are refused (docs/staging.md step 4)`);
 }
 
-// ── TOTP (RFC 6238, SHA-1, 30 s, 6 digits) for the synthetic staging admin ──
-function base32(s) {
-  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"; let bits = ""; const out = [];
-  for (const c of s.replace(/=+$/, "").toUpperCase()) { const v = A.indexOf(c); if (v >= 0) bits += v.toString(2).padStart(5, "0"); }
-  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2));
-  return Buffer.from(out);
-}
-export function totp(secret, t = Date.now()) {
-  const ctr = Buffer.alloc(8); ctr.writeBigUInt64BE(BigInt(Math.floor(t / 1000 / 30)));
-  const h = createHmac("sha1", base32(secret)).update(ctr).digest();
-  const o = h[19] & 15;
-  return String((((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, "0");
-}
-let lastCodeWindow = -1;
-/** A fresh code, never reusing a 30 s window and never within 3 s of its end. */
-export async function freshTotp(secret) {
-  for (;;) {
-    const now = Date.now(); const win = Math.floor(now / 30000); const left = 30000 - (now % 30000);
-    if (win !== lastCodeWindow && left > 3000) { lastCodeWindow = win; return totp(secret, now); }
-    await sleep(left + 200);
-  }
-}
+// ── The synthetic staging admin: the PIN (step 2) and the emailed code (step 3) ──
 export const ADMIN_EMAIL = "admin.candidate@example.com";
-const SECRET_FILE = path.join(OUT, ".admin_totp");
-export const adminSecret = {
-  load: () => (existsSync(SECRET_FILE) ? readFileSync(SECRET_FILE, "utf8").trim() : null),
-  save: (s) => writeFileSync(SECRET_FILE, s, { mode: 0o600 }),
-  clear: () => rmSync(SECRET_FILE, { force: true }),
+/** The Worker's ADMIN_CODE_EMAIL (apps/edge/wrangler.jsonc). In development its mail lands in the dev outbox. */
+export const ADMIN_MAILBOX = "admin@euphoriauniverse.com";
+const PIN_FILE = path.join(OUT, ".admin_pin");
+export const adminPin = {
+  load: () => (existsSync(PIN_FILE) ? readFileSync(PIN_FILE, "utf8").trim() : null),
+  save: (s) => { mkdirSync(OUT, { recursive: true }); writeFileSync(PIN_FILE, s, { mode: 0o600 }); },
+  clear: () => rmSync(PIN_FILE, { force: true }),
 };
 
-/** Signs the admin in through the site and passes the /admin two-factor step (enrolling once). Returns the page. */
+/** A random 7-digit PIN that isn't one digit repeated or a run (the site refuses those). */
+export function newAdminPin() {
+  for (;;) {
+    const pin = String(randomInt(0, 10_000_000)).padStart(7, "0");
+    const steps = new Set([...pin].slice(1).map((c, i) => (Number(c) - Number(pin[i]) + 10) % 10));
+    if (!(steps.size === 1 && [0, 1, 9].includes([...steps][0]))) return pin;
+  }
+}
+
+/** The newest admin code mailed to ADMIN_MAILBOX at or after `sinceMs` (dev outbox), or null. */
+export async function outboxAdminCode(sinceMs) {
+  for (let i = 0; i < 30; i++) {
+    const box = (await edge("/api/dev/outbox")).json?.messages ?? [];
+    const msg = box.find((m) => String(m.to).toLowerCase() === ADMIN_MAILBOX && Date.parse(m.at) >= sinceMs && /admin (PIN setup )?code$/.test(m.subject ?? ""));
+    const m = msg && /\b(\d{4}) (\d{4})\b/.exec(msg.text ?? "");
+    if (m) return m[1] + m[2];
+    await sleep(500);
+  }
+  const box = (await edge("/api/dev/outbox")).json?.messages ?? [];
+  const seen = box.filter((m) => String(m.to).toLowerCase() === ADMIN_MAILBOX).map((m) => `${m.subject} at ${m.at}`);
+  console.log(`  (admin mail in the outbox: ${seen.join("; ") || "none"}; looking from ${new Date(sinceMs).toISOString()})`);
+  return null;
+}
+
+/** Submits the visible admin form; if a code was asked for within the last minute, waits and submits again. */
+async function submitAdminForm(pa) {
+  for (let i = 0; i < 3; i++) {
+    const since = Date.now() - 1000;
+    await pa.click('form.pf-form button[type="submit"]');
+    await pa.waitFor(`document.querySelector('input[name="admin-code"]') || document.querySelector("nav[aria-label='Dashboard sections']") || document.querySelector('[role="alert"]')`, 30000);
+    const alert = await pa.eval(`document.querySelector('[role="alert"]')?.innerText ?? ""`);
+    const wait = /ask for another in (\d+) second/.exec(alert);
+    if (!wait) return { since, alert };
+    await sleep((Number(wait[1]) + 2) * 1000);
+  }
+  throw new Error("the Worker kept refusing a new admin code");
+}
+
+/**
+ * Signs the admin in through the site and passes /admin's PIN and emailed-code steps (setting a PIN the first time,
+ * kept in E2E_OUT). Returns the page, with `pa.enrolled` true when this call set the PIN.
+ */
 export async function adminSession(browser, name = "admin", opts) {
   const pa = await browser.context(name, opts);
   await pa.goto(`${SITE}/account/login?next=%2Fadmin`);
   await login(pa, ADMIN_EMAIL, SEED_PW);
-  await pa.waitFor(`location.pathname.startsWith('/admin') && /Two-factor verification|Set up two-factor|Chapters/.test(document.body.innerText)`);
-  if (await pa.eval(`document.body.innerText.includes('Two-factor verification')`)) {
-    await pa.waitFor(`document.querySelector('input.adm-code') || [...document.querySelectorAll('button')].some((b) => b.innerText.includes('Set up two-factor'))`);
-    let secret = adminSecret.load();
-    if (await pa.eval(`[...document.querySelectorAll('button')].some((b) => b.innerText.includes('Set up two-factor'))`)) {
-      await pa.clickText("button", "Set up two-factor");
-      await pa.waitFor(`document.querySelector('code.adm-secret')`);
-      secret = (await pa.eval(`document.querySelector('code.adm-secret').textContent`)).replace(/\s+/g, "");
-      adminSecret.save(secret);
-      pa.enrolled = true;
-    }
-    if (!secret) throw new Error("the staging admin has a TOTP factor this machine has no secret for: run reset-credentials.mjs, then admin.mjs");
-    await pa.fill("input.adm-code", await freshTotp(secret));
+  await pa.waitFor(`location.pathname.startsWith('/admin') && /Set your admin PIN|Unlock the dashboard|Chapters/.test(document.body.innerText)`);
+  const text = await pa.eval(`document.body.innerText`);
+  if (text.includes("Set your admin PIN")) {
+    const since = Date.now() - 1000;
+    await pa.clickText("button", "Email the setup code");
+    await pa.waitFor(`document.querySelector('input[name="admin-code"]') || document.querySelector('[role="alert"]')`);
+    const code = await outboxAdminCode(since);
+    if (!code) throw new Error(`no admin setup code for ${ADMIN_MAILBOX} in the dev outbox`);
+    const pin = newAdminPin();
+    adminPin.save(pin);
+    await pa.fill('input[name="admin-code"]', code);
+    await pa.fill('input[name="admin-new-pin"]', pin);
+    await pa.fill('input[name="admin-new-pin-again"]', pin);
     await pa.click('form.pf-form button[type="submit"]');
-    await pa.waitFor(`location.pathname.startsWith('/admin') && !document.body.innerText.includes('Two-factor verification')`);
+    pa.enrolled = true;
+  } else if (text.includes("Unlock the dashboard")) {
+    const pin = adminPin.load();
+    if (!pin) throw new Error("the staging admin has a PIN this machine doesn't know: run reset-credentials.mjs, then admin.mjs");
+    await pa.waitFor(`document.querySelector('input[name="admin-pin"]')`);
+    await pa.fill('input[name="admin-pin"]', pin);
+    const { since, alert } = await submitAdminForm(pa);
+    if (alert) throw new Error(`the admin PIN step was refused: ${alert.slice(0, 160)}`);
+    const code = await outboxAdminCode(since);
+    if (!code) throw new Error(`no admin code for ${ADMIN_MAILBOX} in the dev outbox`);
+    await pa.fill('input[name="admin-code"]', code);
+    await pa.click('form.pf-form button[type="submit"]');
   }
+  await pa.waitFor(`location.pathname.startsWith('/admin') && document.querySelector("nav[aria-label='Dashboard sections']") !== null`, 30000);
   return pa;
 }
 

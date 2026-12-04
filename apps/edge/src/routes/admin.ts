@@ -1,7 +1,8 @@
 /**
  * Privileged publishing operations. Every route re-checks is_admin() in
- * Postgres with the caller's own JWT, so the MFA (aal2) requirement and the
- * SQL-only admin grant are enforced on every request — never by the UI.
+ * Postgres with the caller's own JWT, so the SQL-only admin grant and the
+ * unlock of this sign-in session (PIN + emailed code, routes/adminUnlock.ts)
+ * are enforced on every request — never by the UI.
  *
  * Chapter metadata, page order, scheduling etc. go straight from the dashboard
  * to Postgres under RLS (admin policies). Only what needs a server secret or
@@ -29,7 +30,7 @@ async function requireAdmin(ctx: RequestContext): Promise<AuthUser> {
   // Each check is a database call; bulk page uploads stay far below this.
   ctx.rateLimit("admin", 600, 60_000, user.id);
   if (!(await ctx.repo().isAdmin(user.token))) {
-    throw forbidden("admin_required", "Administrator access (with two-factor verification) is required.");
+    throw forbidden("admin_required", "Administrator access is required: unlock the dashboard with your PIN and the emailed code.");
   }
   return user;
 }
@@ -71,7 +72,8 @@ export async function billingCheck(ctx: RequestContext): Promise<Response> {
 export async function status(ctx: RequestContext): Promise<Response> {
   const user = await ctx.requireUser();
   const isAdmin = await ctx.repo().isAdmin(user.token);
-  return json({ isAdmin, aal: user.aal });
+  // adminCodes: whether this Worker can email unlock codes at all.
+  return json({ isAdmin, adminCodes: ctx.deps.mailer !== null && ctx.cfg.adminCodeEmail !== null });
 }
 
 /**

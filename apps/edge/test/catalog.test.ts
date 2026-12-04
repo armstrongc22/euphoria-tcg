@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { checkCatalog, labelCents } from "../src/billing/catalog";
 import { runScheduled } from "../src/cron";
 import { clearCatalogCache } from "../src/routes/admin";
-import { ADMIN, USER, harness, tok, type Harness } from "./fakes";
+import { ADMIN, USER, adminTok, harness, tok, type Harness } from "./fakes";
 
 const product = (over: Partial<Stripe.Product> = {}) =>
   ({ id: "prod_1", object: "product", name: "EUPHORIA Premium", active: true, tax_code: "txcd_10303002", ...over }) as Stripe.Product;
@@ -98,13 +98,14 @@ describe("Stripe catalogue check (read-only)", () => {
     expect(r.notes).toContain("Annual isn't on sale: STRIPE_PRICE_ID_YEARLY is not set.");
   });
 
-  it("is admin-only (MFA), and reads the labels from the site settings", async () => {
+  it("is admin-only (unlocked), and reads the labels from the site settings", async () => {
     h.repo.settings.set("premium_price_label", "$4.99 / month");
     h.repo.settings.set("premium_price_label_yearly", "$59.99 / year");
     expect((await h.call("GET", "/api/admin/billing-check")).status).toBe(401);
     expect((await h.call("GET", "/api/admin/billing-check", { token: tok(USER, "aal2") })).status).toBe(403);
     expect((await h.call("GET", "/api/admin/billing-check", { token: tok(ADMIN, "aal1") })).status).toBe(403);
-    const res = await h.call("GET", "/api/admin/billing-check", { token: tok(ADMIN, "aal2") });
+    expect((await h.call("GET", "/api/admin/billing-check", { token: tok(ADMIN, "aal2") })).status).toBe(403);
+    const res = await h.call("GET", "/api/admin/billing-check", { token: adminTok(h) });
     expect(res.status).toBe(200);
     const body: any = await res.json();
     expect(body.ok).toBe(false);

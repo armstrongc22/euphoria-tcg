@@ -18,6 +18,7 @@ import * as account from "./routes/account";
 import * as manga from "./routes/manga";
 import * as billing from "./routes/billing";
 import * as admin from "./routes/admin";
+import * as adminUnlock from "./routes/adminUnlock";
 import * as events from "./routes/events";
 
 export interface AppDeps {
@@ -159,6 +160,12 @@ const ROUTES: Route[] = [
   route("POST", "/api/admin/media-urls", admin.mediaUrls),
   route("GET", "/api/admin/status", admin.status),
   route("GET", "/api/admin/billing-check", admin.billingCheck),
+  route("POST", "/api/admin/setup/code", adminUnlock.setupCode),
+  route("POST", "/api/admin/setup/pin", adminUnlock.setupPin),
+  route("POST", "/api/admin/unlock/pin", adminUnlock.unlockPin),
+  route("POST", "/api/admin/unlock/code", adminUnlock.unlockCode),
+  route("POST", "/api/admin/pin", adminUnlock.changePin),
+  route("POST", "/api/admin/lock", adminUnlock.lock),
 
   route("POST", "/api/events", events.ingest),
 ];

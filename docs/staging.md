@@ -52,7 +52,7 @@ staging value can't reach production.
 | Supabase project | `euphoria-staging`, in the org `EUPHORIA staging` (or a local stack) | the existing project |
 | Supabase keys and database password | staging's own: anon or publishable, service_role or `sb_secret_…`, DB password | production's |
 | Accounts | **synthetic only**: `scripts/staging/seed-synthetic.mjs` creates them on reserved, undeliverable domains (example.com, `.test`, `.example`, `.invalid`) | real players and readers |
-| Admin | a synthetic admin candidate, promoted by hand, with its own TOTP enrolment | your real admin account |
+| Admin | a synthetic admin candidate, promoted by hand, with its own PIN (set by `admin.mjs`) | your real admin account |
 | Auth signing | staging's own JWT signing keys (new projects use asymmetric keys, verified through JWKS) | production's |
 | Stripe | the sandbox account "Euphoria Universe sandbox" with its restricted `rk_test_` key. For the hosted staging Worker later, a **separate** restricted sandbox key (`euphoria-edge-staging`) and its own webhook secret. | live account, `rk_live_` key, live webhook |
 | `MEDIA_SIGNING_KEY` | its own random value | its own random value |
@@ -129,7 +129,9 @@ Rules:
    `http://localhost:5173/account/update-password` and `http://127.0.0.1:5173/account/update-password`.
    On 2026-11-29 the Site URL was still the default `http://localhost:3000`. The redirect URLs were right, so
    recovery worked, but set it so that any link falling back to the Site URL lands on the site.
-6. **Authentication → Multi-Factor**: TOTP enabled (the default). Admins **must** use it in every environment.
+6. **Admin unlock**: admins unlock `/admin` with a PIN and a code emailed to `ADMIN_CODE_EMAIL`, in every environment
+   (`20261205130000_admin_unlock.sql`). On staging the Worker needs Resend (`RESEND_API_KEY`, `EMAIL_FROM` on a verified
+   domain) for those codes; locally they land in the dev outbox.
 7. **Project Settings → API Keys / Data API**: copy the Project URL, the anon (publishable) key and the service_role
    (secret) key. Put them **only** in these git-ignored files, and never paste them into a chat:
    - `apps/edge/.dev.vars`: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
@@ -187,7 +189,7 @@ stripe listen --events <production's list, docs/manga-platform.md> \
 
 Then the owner (once) signs in as `admin.candidate@example.com` (the seed password), makes it admin in the staging
 SQL editor (`insert into public.app_admins (user_id, note) select id, 'staging admin' from auth.users where email =
-'admin.candidate@example.com';`), enrols TOTP at `/admin`, and uploads two test chapters: chapter 1 free, chapter 2
+'admin.candidate@example.com';`), sets its PIN at `/admin` (`admin.mjs` does this with the emailed setup code), and uploads two test chapters: chapter 1 free, chapter 2
 premium. After that, the browser runs are
 automatic: real Chrome (headless, over the DevTools protocol), desktop and phone-sized viewports, against the
 real sandbox Checkout:
@@ -206,7 +208,7 @@ form. The latest acceptance run is [`staging-acceptance.md`](staging-acceptance.
 | Suite | Result | Notes |
 |---|---|---|
 | Email verification and account ownership | 42/43 | The FAIL is Confirm email ON (step 4). Fixed on the way: the site sent no session when confirming, so every confirmation was refused (401). |
-| Admin: TOTP enrol and challenge, aal1 refused, two test chapters uploaded | 9/9 | |
+| Admin: TOTP enrol and challenge, aal1 refused, two test chapters uploaded (before the PIN unlock) | 9/9 | |
 | Reader, desktop and phone, checkout off and on | 41/41 | Free, preview and lock, grant, 9 tampered-URL attempts refused, no locked image ever requested, resume. |
 | Checkout: monthly, annual on phone, declined card, gating, duplicate and forged webhooks | 21/21 | |
 | Lifecycle on a test clock: renewal, plan change, portal cancel, refund, expiry, out-of-order | 14/15 | The refund FAILs: the key lacks Charges: Read (below); its two follow-up checks (access unchanged, Admin → Refunds) wait on it. Fixed on the way: a portal cancellation still read "Renews on". |

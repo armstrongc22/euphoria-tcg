@@ -6,7 +6,8 @@
  *
  * It proves the security model server-side, independent of any UI:
  *   - additive + rerunnable, and protected beta / Founder List tables untouched,
- *   - admin cannot be self-granted and (by default) requires an aal2 session,
+ *   - admin cannot be self-granted and needs a session unlocked by the PIN and an
+ *     emailed code (20261205130000_admin_unlock, applied on top here),
  *   - users cannot mark themselves verified, subscribed, or entitled,
  *   - unreleased chapters and ALL page rows are invisible to the public,
  *   - entitlement semantics (status, grace window, livemode, grants),
@@ -16,6 +17,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { beforeEach, describe, expect, it } from "vitest";
 
 const MIGRATION = readFileSync(
@@ -26,7 +28,18 @@ const MIGRATION = readFileSync(
   "utf8",
 );
 
+// Admin access as production has it: the admin unlock migration on top of this one.
+const ADMIN_UNLOCK = readFileSync(
+  path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../../../supabase/migrations/20261205130000_admin_unlock.sql",
+  ),
+  "utf8",
+);
+
 const ADMIN = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+/** The admin's signed-in session, unlocked by the PIN and an emailed code. */
+const ADMIN_SESSION = "5e551000-0000-4000-8000-aaaaaaaaaaaa";
 const USER_A = "11111111-1111-1111-1111-111111111111";
 const USER_B = "22222222-2222-2222-2222-222222222222";
 
@@ -35,8 +48,10 @@ const INSUFFICIENT_PRIVILEGE = "42501";
 type Role = "anon" | "authenticated" | "service_role";
 
 async function freshSupabaseLike(): Promise<PGlite> {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
+    create schema extensions;
+    create extension pgcrypto with schema extensions;
     create role anon nologin;
     create role authenticated nologin;
     create role service_role nologin bypassrls;
@@ -56,6 +71,7 @@ async function freshSupabaseLike(): Promise<PGlite> {
       created_at timestamptz not null default now(),
       last_sign_in_at timestamptz
     );
+    create table auth.sessions (id uuid primary key, user_id uuid not null, not_after timestamptz);
     create or replace function auth.uid() returns uuid language sql stable as $$
       select (nullif(current_setting('request.jwt.claims', true), '')::json->>'sub')::uuid
     $$;
@@ -79,7 +95,7 @@ async function freshSupabaseLike(): Promise<PGlite> {
 async function asRole(
   db: PGlite,
   role: Role,
-  claims?: { sub?: string; aal?: string },
+  claims?: { sub?: string; aal?: string; session_id?: string },
 ): Promise<void> {
   await db.exec("reset role;");
   await db.query("select set_config('request.jwt.claims', $1, false)", [
@@ -112,11 +128,15 @@ async function seed(db: PGlite, sql: string): Promise<void> {
 async function withMigration(): Promise<PGlite> {
   const db = await freshSupabaseLike();
   await db.exec(MIGRATION);
-  await seed(db, `insert into public.app_admins (user_id) values ('${ADMIN}');`);
+  await db.exec(ADMIN_UNLOCK);
+  await seed(db, `insert into public.app_admins (user_id) values ('${ADMIN}');
+                  insert into auth.sessions (id, user_id) values ('${ADMIN_SESSION}', '${ADMIN}');
+                  insert into public.admin_sessions (session_id, user_id, expires_at)
+                  values ('${ADMIN_SESSION}', '${ADMIN}', now() + interval '8 hours');`);
   return db;
 }
 
-const adminClaims = { sub: ADMIN, aal: "aal2" };
+const adminClaims = { sub: ADMIN, aal: "aal1", session_id: ADMIN_SESSION };
 
 /** Creates media + a chapter; returns ids. Runs as superuser. */
 async function seedChapter(
@@ -210,8 +230,10 @@ describe("administrator role", () => {
     }
   });
 
-  it("requires an MFA (aal2) session by default", async () => {
+  it("requires a session unlocked by the PIN and an emailed code; an authenticator-app session (aal2) alone isn't one", async () => {
     await asRole(db, "authenticated", { sub: ADMIN, aal: "aal1" });
+    expect(await scalar<boolean>(db, "select public.is_admin() v")).toBe(false);
+    await asRole(db, "authenticated", { sub: ADMIN, aal: "aal2" });
     expect(await scalar<boolean>(db, "select public.is_admin() v")).toBe(false);
     await asRole(db, "authenticated", adminClaims);
     expect(await scalar<boolean>(db, "select public.is_admin() v")).toBe(true);
@@ -234,7 +256,7 @@ describe("administrator role", () => {
   it("my_admin_status reports only the caller's own status", async () => {
     await asRole(db, "authenticated", { sub: ADMIN, aal: "aal1" });
     const s = await scalar<Record<string, unknown>>(db, "select public.my_admin_status() v");
-    expect(s).toMatchObject({ is_admin_account: true, mfa_required: true, aal: "aal1", is_admin: false });
+    expect(s).toMatchObject({ is_admin_account: true, mfa_required: true, pin_set: false, is_admin: false });
     await asRole(db, "authenticated", { sub: USER_A });
     expect(await scalar<Record<string, unknown>>(db, "select public.my_admin_status() v"))
       .toMatchObject({ is_admin_account: false, is_admin: false });

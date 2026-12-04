@@ -74,7 +74,7 @@ afterEach(() => {
 const me = (over: Partial<Me> = {}): Me => ({
   user: { id: "u1", email: "reader@example.test" },
   emailVerified: false,
-  admin: { isAdmin: false, aal: "aal1" },
+  admin: { isAdmin: false },
   premium: { active: false, source: null, subscription: null },
   billing: { checkoutEnabled: false, livemode: false, hasCustomer: false },
   ...over,

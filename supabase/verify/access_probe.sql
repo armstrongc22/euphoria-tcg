@@ -12,8 +12,11 @@
 --   anon            a visitor who is not signed in (the public anon key);
 --   newcomer        a signed-in account with no data (a fresh, random id);
 --   player A, B     the two accounts with the most TCG rows;
---   admin (MFA)     a manga admin with a verified second factor, if one exists;
---   admin (no MFA)  the same admin without one;
+--   admin (unlocked) a manga admin in a session unlocked by the PIN and an
+--                   emailed code: the script borrows one that is live (unlock
+--                   /admin in a browser first); on a project without the unlock
+--                   it is the admin at aal2 (the authenticator rule);
+--   admin (locked)  the same admin without an unlocked session;
 --   server key      service_role: it bypasses RLS by design, so it's info only.
 -- For every TCG, site and manga table it counts the rows each caller can see,
 -- split into "own" rows and "others'". It returns COUNTS ONLY: no row, email,
@@ -50,7 +53,7 @@ declare
     "manga_reading_progress": "user_id = $1", "manga_bookmarks": "user_id = $1",
     "stripe_events": "false", "analytics_events": "false"
   }';
-  -- Manga tables an admin with MFA may read in full, by design (their policies use is_admin()).
+  -- Manga tables an unlocked admin may read in full, by design (their policies use is_admin()).
   admin_readable constant text[] := array['subscriptions', 'billing_invoices', 'billing_refunds', 'billing_disputes',
                                           'access_grants', 'app_admins', 'analytics_events', 'stripe_events'];
   tcg_tables constant text[] := array['profiles', 'match_history', 'owned_cards', 'reward_events', 'active_decks',
@@ -63,6 +66,8 @@ declare
   player_a uuid;
   player_b uuid;
   admin_id uuid;
+  admin_session uuid;
+  unlock_rule boolean := false;
   owners_sql text := '';
   n_own bigint;
   n_others bigint;
@@ -86,14 +91,30 @@ begin
   if to_regclass('public.app_admins') is not null then
     execute 'select user_id from public.app_admins order by user_id limit 1' into admin_id;
   end if;
+  -- Admin access needs a session unlocked by the PIN and an emailed code
+  -- (20261205130000_admin_unlock). A script can't unlock one, so it borrows the
+  -- admin's live unlocked session if there is one; without the unlock tables
+  -- (an older project) the authenticator rule (aal2) applies instead.
+  if admin_id is not null and to_regclass('public.admin_sessions') is not null then
+    unlock_rule := true;
+    execute 'select s.session_id from public.admin_sessions s
+               join auth.sessions u on u.id = s.session_id and u.user_id = s.user_id
+              where s.user_id = $1 and s.expires_at > now() and (u.not_after is null or u.not_after > now())
+              order by s.expires_at desc limit 1' into admin_session using admin_id;
+  end if;
 
   personas := jsonb_build_array(
     jsonb_build_object('name', 'anon', 'role', 'anon', 'sub', null, 'aal', null),
     jsonb_build_object('name', 'newcomer', 'role', 'authenticated', 'sub', gen_random_uuid(), 'aal', 'aal1'),
     jsonb_build_object('name', 'player A', 'role', 'authenticated', 'sub', player_a, 'aal', 'aal1', 'player', true),
     jsonb_build_object('name', 'player B', 'role', 'authenticated', 'sub', player_b, 'aal', 'aal1', 'player', true),
-    jsonb_build_object('name', 'admin (MFA)', 'role', 'authenticated', 'sub', admin_id, 'aal', 'aal2', 'admin', true),
-    jsonb_build_object('name', 'admin (no MFA)', 'role', 'authenticated', 'sub', admin_id, 'aal', 'aal1'),
+    jsonb_build_object('name', 'admin (unlocked)', 'role', 'authenticated', 'sub', admin_id, 'aal', 'aal2',
+                       'session_id', admin_session, 'admin', true,
+                       'skip', case when unlock_rule and admin_session is null
+                                    then 'no unlocked admin session right now: unlock /admin in a browser, then run this again' end),
+    -- Under the unlock rule even an authenticator session (aal2) is locked.
+    jsonb_build_object('name', 'admin (locked)', 'role', 'authenticated', 'sub', admin_id,
+                       'aal', case when unlock_rule then 'aal2' else 'aal1' end),
     jsonb_build_object('name', 'server key', 'role', 'service_role', 'sub', null, 'aal', null, 'server', true));
 
   results := results || jsonb_build_object('step', 1, 'persona', '(all)', 'object', 'callers',
@@ -109,6 +130,11 @@ begin
         'observed', 'no such account on this project', 'verdict', 'n/a');
       continue;
     end if;
+    if p->>'skip' is not null then
+      results := results || jsonb_build_object('step', 2, 'persona', p->>'name', 'object', '(caller)',
+        'observed', p->>'skip', 'verdict', 'n/a');
+      continue;
+    end if;
     -- A role this session can't switch to would otherwise read as "no access": report it instead.
     if not pg_has_role(current_user, p->>'role', 'MEMBER') then
       results := results || jsonb_build_object('step', 2, 'persona', p->>'name', 'object', '(caller)',
@@ -121,7 +147,7 @@ begin
       -- Act as this caller, exactly as PostgREST does for a request.
       perform set_config('role', p->>'role', true);
       perform set_config('request.jwt.claims', jsonb_strip_nulls(jsonb_build_object(
-        'role', p->>'role', 'sub', p->>'sub', 'aal', p->>'aal'))::text, true);
+        'role', p->>'role', 'sub', p->>'sub', 'aal', p->>'aal', 'session_id', p->>'session_id'))::text, true);
       perform set_config('request.jwt.claim.sub', coalesce(p->>'sub', ''), true);
       perform set_config('request.jwt.claim.role', p->>'role', true);
       begin
@@ -188,6 +214,6 @@ select r.step, r.persona, r.object, r.observed, r.verdict
           from jsonb_to_recordset(current_setting('euphoria.access_probe')::jsonb)
                as x(step int, persona text, object text, observed text, verdict text)) r
  order by r.step,
-          array_position(array['(script)', '(all)', 'anon', 'newcomer', 'player A', 'player B', 'admin (MFA)',
-                                'admin (no MFA)', 'server key', '(policy)'], r.persona),
+          array_position(array['(script)', '(all)', 'anon', 'newcomer', 'player A', 'player B', 'admin (unlocked)',
+                                'admin (locked)', 'server key', '(policy)'], r.persona),
           r.object;

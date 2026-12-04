@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
 import { sha256Hex } from "../src/routes/account";
-import { ADMIN, USER, harness, tok, type Harness } from "./fakes";
+import { ADMIN, USER, adminTok, harness, tok, type Harness } from "./fakes";
 
 describe("GET /api/me", () => {
   it("requires sign-in and reports verification, admin, premium and billing state", async () => {
@@ -12,8 +12,8 @@ describe("GET /api/me", () => {
       user: { id: USER }, emailVerified: false, admin: { isAdmin: false },
       premium: { active: false, subscription: null, grant: null }, billing: { checkoutEnabled: true, livemode: false, hasCustomer: false, plans: ["monthly"] },
     });
-    const admin: any = await (await h.call("GET", "/api/me", { token: tok(ADMIN, "aal2") })).json();
-    expect(admin.admin).toEqual({ isAdmin: true, aal: "aal2" });
+    const admin: any = await (await h.call("GET", "/api/me", { token: adminTok(h) })).json();
+    expect(admin.admin).toEqual({ isAdmin: true });
     expect(me.emailVerificationAvailable).toBe(true);
   });
 
@@ -84,15 +84,18 @@ describe("admin uploads", () => {
       token, raw: bytes, headers: { "content-type": type },
     });
 
-  it("requires an MFA-verified administrator", async () => {
+  it("requires an unlocked administrator (PIN + emailed code); an authenticator session alone isn't one", async () => {
     expect((await upload(undefined)).status).toBe(401);
     expect((await upload(tok(USER, "aal2"))).status).toBe(403);
     expect((await upload(tok(ADMIN, "aal1"))).status).toBe(403);
-    expect((await upload(tok(ADMIN, "aal2"))).status).toBe(201);
+    expect((await upload(tok(ADMIN, "aal2"))).status).toBe(403);
+    expect((await upload(adminTok(h))).status).toBe(201);
+    // Unlocked in one session only: the admin's other browser is still locked.
+    expect((await upload(tok(ADMIN, "aal1", "5e551002-0000-4000-8000-aaaaaaaaaaaa"))).status).toBe(403);
   });
 
   it("stores the object under a server-chosen key and records its metadata", async () => {
-    const res = await upload(tok(ADMIN, "aal2"));
+    const res = await upload(adminTok(h));
     const { asset }: any = await res.json();
     expect(asset).toMatchObject({ kind: "page", content_type: "image/webp", width: 1600, height: 2400, created_by: ADMIN, original_filename: "001.webp" });
     expect(asset.r2_key).toMatch(/^page\/[0-9a-f-]{36}\.webp$/);
@@ -102,58 +105,58 @@ describe("admin uploads", () => {
 
   it("rejects spoofed types, unsupported types and bad kinds", async () => {
     const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
-    expect((await upload(tok(ADMIN, "aal2"), jpegBytes, "image/webp")).status).toBe(400);
-    expect((await upload(tok(ADMIN, "aal2"), WEBP, "image/svg+xml")).status).toBe(400);
-    expect((await upload(tok(ADMIN, "aal2"), WEBP, "image/webp", "script")).status).toBe(400);
+    expect((await upload(adminTok(h), jpegBytes, "image/webp")).status).toBe(400);
+    expect((await upload(adminTok(h), WEBP, "image/svg+xml")).status).toBe(400);
+    expect((await upload(adminTok(h), WEBP, "image/webp", "script")).status).toBe(400);
     for (const kind of ["", "constructor", "__proto__", "toString", "BLOG"]) {
-      expect((await upload(tok(ADMIN, "aal2"), WEBP, "image/webp", kind)).status, kind).toBe(400);
+      expect((await upload(adminTok(h), WEBP, "image/webp", kind)).status, kind).toBe(400);
     }
     expect(h.store.objects.size).toBe(0);
   });
 
   it("accepts blog images with the same checks, under blog/ keys, up to 15 MiB", async () => {
     expect((await upload(tok(ADMIN, "aal1"), WEBP, "image/webp", "blog")).status).toBe(403);
-    const res = await upload(tok(ADMIN, "aal2"), WEBP, "image/webp", "blog");
+    const res = await upload(adminTok(h), WEBP, "image/webp", "blog");
     expect(res.status).toBe(201);
     const { asset }: any = await res.json();
     expect(asset).toMatchObject({ kind: "blog", content_type: "image/webp", created_by: ADMIN });
     expect(asset.r2_key).toMatch(/^blog\/[0-9a-f-]{36}\.webp$/);
     expect(h.store.objects.has(asset.r2_key)).toBe(true);
 
-    expect((await upload(tok(ADMIN, "aal2"), new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/webp", "blog")).status).toBe(400);
-    expect((await upload(tok(ADMIN, "aal2"), WEBP, "image/svg+xml", "blog")).status).toBe(400);
+    expect((await upload(adminTok(h), new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/webp", "blog")).status).toBe(400);
+    expect((await upload(adminTok(h), WEBP, "image/svg+xml", "blog")).status).toBe(400);
     const tooBig = new Uint8Array(15 * 1024 * 1024 + 1);
     tooBig.set(WEBP);
-    expect((await upload(tok(ADMIN, "aal2"), tooBig, "image/webp", "blog")).status).toBe(413);
+    expect((await upload(adminTok(h), tooBig, "image/webp", "blog")).status).toBe(413);
     expect(h.store.objects.size).toBe(1);
 
     // A draft's image previews in the admin through a signed URL.
-    const urls: any = await (await h.call("POST", "/api/admin/media-urls", { token: tok(ADMIN, "aal2"), body: { assetIds: [asset.id] } })).json();
+    const urls: any = await (await h.call("POST", "/api/admin/media-urls", { token: adminTok(h), body: { assetIds: [asset.id] } })).json();
     expect(urls.urls[asset.id]).toMatch(/^\/media\/s\/blog\//);
     expect((await h.call("GET", urls.urls[asset.id])).status).toBe(200);
   });
 
   it("removes the stored object if the database insert fails", async () => {
     h.repo.failInsertMedia = true;
-    expect((await upload(tok(ADMIN, "aal2"))).status).toBe(500);
+    expect((await upload(adminTok(h))).status).toBe(500);
     expect(h.store.objects.size).toBe(0);
   });
 
   it("refuses to delete an image still used by a page", async () => {
-    const { asset }: any = await (await upload(tok(ADMIN, "aal2"))).json();
+    const { asset }: any = await (await upload(adminTok(h))).json();
     h.repo.assetsInUse.add(asset.id);
-    expect((await h.call("DELETE", `/api/admin/assets/${asset.id}`, { token: tok(ADMIN, "aal2") })).status).toBe(409);
+    expect((await h.call("DELETE", `/api/admin/assets/${asset.id}`, { token: adminTok(h) })).status).toBe(409);
     expect(h.store.objects.has(asset.r2_key)).toBe(true);
     h.repo.assetsInUse.delete(asset.id);
-    expect((await h.call("DELETE", `/api/admin/assets/${asset.id}`, { token: tok(ADMIN, "aal2") })).status).toBe(200);
+    expect((await h.call("DELETE", `/api/admin/assets/${asset.id}`, { token: adminTok(h) })).status).toBe(200);
     expect(h.store.objects.has(asset.r2_key)).toBe(false);
   });
 
   it("issues signed preview URLs to admins only", async () => {
-    const { asset }: any = await (await upload(tok(ADMIN, "aal2"))).json();
+    const { asset }: any = await (await upload(adminTok(h))).json();
     const denied = await h.call("POST", "/api/admin/media-urls", { token: tok(USER, "aal2"), body: { assetIds: [asset.id] } });
     expect(denied.status).toBe(403);
-    const ok: any = await (await h.call("POST", "/api/admin/media-urls", { token: tok(ADMIN, "aal2"), body: { assetIds: [asset.id] } })).json();
+    const ok: any = await (await h.call("POST", "/api/admin/media-urls", { token: adminTok(h), body: { assetIds: [asset.id] } })).json();
     expect(ok.urls[asset.id]).toMatch(/^\/media\/s\/page\//);
   });
 });

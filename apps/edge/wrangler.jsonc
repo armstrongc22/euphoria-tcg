@@ -55,7 +55,10 @@
     "MEDIA_URL_TTL_SECONDS": "900",
     // Development captures mail locally (Worker log + GET /api/dev/outbox).
     "EMAIL_PROVIDER": "log",
-    "EMAIL_FROM": "EUPHORIA (development) <noreply@localhost>"
+    "EMAIL_FROM": "EUPHORIA (development) <noreply@localhost>",
+    // Admin unlock codes (step 3 of the admin sign-in). In development they land
+    // in the dev outbox like every other message.
+    "ADMIN_CODE_EMAIL": "admin@euphoriauniverse.com"
   },
 
   "observability": { "enabled": true },
@@ -95,7 +98,8 @@
         // EMAIL_FROM to an address on a domain verified in Resend. Until then
         // email reports "not configured" and verification can't be tested there.
         "EMAIL_PROVIDER": "resend",
-        "EMAIL_FROM": "EUPHORIA (staging) <noreply@localhost>"
+        "EMAIL_FROM": "EUPHORIA (staging) <noreply@localhost>",
+        "ADMIN_CODE_EMAIL": "admin@euphoriauniverse.com"
       }
     }
   }

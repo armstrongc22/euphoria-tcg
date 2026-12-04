@@ -125,7 +125,8 @@ export interface Me {
   emailVerified: boolean;
   /** False while the site can't send verification email (no email sender configured). Absent means available. */
   emailVerificationAvailable?: boolean;
-  admin: { isAdmin: boolean; aal: "aal1" | "aal2" };
+  /** isAdmin: an admin account whose sign-in session is unlocked (PIN + emailed code). */
+  admin: { isAdmin: boolean };
   premium: {
     active: boolean;
     source: "subscription" | "grant" | null;

@@ -33,13 +33,20 @@
   // Nightly maintenance (token cleanup; billing reconciliation once Stripe is configured).
   "triggers": { "crons": ["17 7 * * *"] },
   // Public settings only. Secrets are Worker secrets (Cloudflare dashboard →
-  // the Worker → Settings → Variables and Secrets): SUPABASE_SERVICE_ROLE_KEY
-  // and MEDIA_SIGNING_KEY. SUPABASE_ANON_KEY is passed at deploy from the
-  // VITE_SUPABASE_ANON_KEY repository variable (.github/workflows/deploy-cloudflare.yml).
+  // the Worker → Settings → Variables and Secrets): SUPABASE_SERVICE_ROLE_KEY,
+  // MEDIA_SIGNING_KEY and RESEND_API_KEY. SUPABASE_ANON_KEY is passed at deploy
+  // from the VITE_SUPABASE_ANON_KEY repository variable
+  // (.github/workflows/deploy-cloudflare.yml).
   //
-  // Premium is OFF: no STRIPE_* and no EMAIL_* settings, so the Worker sells
-  // nothing and sends no email (/api/health shows both as not configured). The
-  // January launch adds them (JANUARY_LAUNCH_CHECKLIST.md §4, §11).
+  // Premium is OFF: no STRIPE_* settings, so the Worker sells nothing (the
+  // January launch adds them, JANUARY_LAUNCH_CHECKLIST.md §4).
+  //
+  // Email goes through Resend's free plan from mail.euphoriauniverse.com (a
+  // domain verified in Resend; the root domain's Cloudflare Email Routing is
+  // untouched). It carries the admin unlock codes, which go to ADMIN_CODE_EMAIL
+  // (step 3 of the admin sign-in), and readers' verification emails. Without
+  // the RESEND_API_KEY secret, email reports "not configured" in /api/health and
+  // the publishing dashboard can't be unlocked.
   "vars": {
     "ENVIRONMENT": "production",
     "PUBLIC_SITE_URL": "https://euphoriauniverse.com",
@@ -48,7 +55,10 @@
     "PRODUCTION_SUPABASE_PROJECT_REF": "brhczohwfluarrgmqkzv",
     "PAST_DUE_GRACE_DAYS": "7",
     "MEDIA_URL_TTL_SECONDS": "900",
-    "STRIPE_PROMOTION_CODES": "off"
+    "STRIPE_PROMOTION_CODES": "off",
+    "EMAIL_PROVIDER": "resend",
+    "EMAIL_FROM": "EUPHORIA <noreply@mail.euphoriauniverse.com>",
+    "ADMIN_CODE_EMAIL": "admin@euphoriauniverse.com"
   },
   "observability": {
     "enabled": true

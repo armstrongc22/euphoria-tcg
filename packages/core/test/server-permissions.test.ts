@@ -7,7 +7,7 @@
  */
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { asUser, code, count, MANGA, read, tcgSchema } from "./supabase-pglite";
+import { ADMIN_UNLOCK, asUser, code, count, MANGA, read, tcgSchema } from "./supabase-pglite";
 
 const READ_ONLY = read("supabase/proposed/tcg_tables_read_only_for_service_role.sql");
 const MANGA_WORKER = read("supabase/proposed/manga_worker_role.sql");
@@ -22,6 +22,7 @@ async function project(): Promise<PGlite> {
   const email = "player@example.com";
   const db = await tcgSchema();
   await db.exec(MANGA);
+  await db.exec(ADMIN_UNLOCK);
   await db.exec(`
     insert into auth.users (id, email) values ('${PLAYER}', '${email}'), ('${OTHER}', 'other@example.com');
     insert into public.profiles (id, email, selected_faction) values ('${PLAYER}', '${email}', 'Monk');

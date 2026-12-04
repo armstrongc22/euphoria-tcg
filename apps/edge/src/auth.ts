@@ -14,8 +14,13 @@ import { isUuid } from "./http";
 export interface AuthUser {
   id: string;
   email: string | null;
-  /** 'aal2' only after an MFA verification in this session. */
+  /** 'aal2' only after an MFA verification in this session. Admin access no longer uses it. */
   aal: "aal1" | "aal2";
+  /**
+   * This sign-in's Supabase session (the JWT's session_id claim). The admin
+   * unlock (PIN + emailed code) is bound to it; null for tokens without one.
+   */
+  sessionId: string | null;
   isAnonymous: boolean;
   /** The raw access token, forwarded when Postgres must evaluate the session. */
   token: string;
@@ -35,6 +40,7 @@ export function userFromPayload(payload: JWTPayload, token: string): AuthUser | 
     email,
     // Supabase: "JWTs without an aal claim are at the aal1 level."
     aal: payload["aal"] === "aal2" ? "aal2" : "aal1",
+    sessionId: isUuid(payload["session_id"]) ? (payload["session_id"] as string).toLowerCase() : null,
     isAnonymous: payload["is_anonymous"] === true,
     token,
   };

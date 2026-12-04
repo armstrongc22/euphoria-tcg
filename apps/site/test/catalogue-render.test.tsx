@@ -113,7 +113,7 @@ function chapter(n: number, opts: Partial<ChapterRow> = {}): ChapterRow {
 const me = (premium: boolean): Me => ({
   user: { id: "u1", email: "reader@example.test" },
   emailVerified: true,
-  admin: { isAdmin: false, aal: "aal1" },
+  admin: { isAdmin: false },
   premium: { active: premium, source: premium ? "subscription" : null, subscription: null },
   billing: { checkoutEnabled: true, livemode: false, hasCustomer: false },
 });

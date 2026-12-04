@@ -233,7 +233,7 @@ describe("Premium", () => {
       apiMock.me.mockResolvedValue({
         user: { id: "11111111-1111-4111-8111-111111111111", email: "r@example.com" },
         emailVerified: true,
-        admin: { isAdmin: false, aal: "aal1" },
+        admin: { isAdmin: false },
         premium: { active: false, source: null, subscription: null },
         billing: { checkoutEnabled: true, livemode: false, hasCustomer: false, ...(plans ? { plans } : {}) },
       });
@@ -291,7 +291,7 @@ describe("Premium", () => {
       apiMock.me.mockResolvedValue({
         user: { id: "11111111-1111-4111-8111-111111111111", email: "r@example.com" },
         emailVerified: true,
-        admin: { isAdmin: false, aal: "aal1" },
+        admin: { isAdmin: false },
         premium: { active: true, source: "grant", subscription: null, grant },
         billing: { checkoutEnabled: true, livemode: false, hasCustomer: false, plans: ["monthly", "yearly"] },
       });

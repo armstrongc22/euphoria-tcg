@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ManifestSource } from "../src/db";
 import { clearPublicVerdictCache } from "../src/routes/manga";
-import { ADMIN, OTHER, USER, harness, tok, type Harness } from "./fakes";
+import { ADMIN, OTHER, USER, adminTok, harness, sessionFor, tok, type Harness } from "./fakes";
 
 const COVER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
@@ -96,8 +96,10 @@ describe("chapter manifest — server-side premium enforcement", () => {
     for (const slug of ["draft", "scheduled", "archived"]) {
       expect((await manifest(h, slug)).status).toBe(404);
       expect((await manifest(h, slug, tok(USER, "aal2"), true)).status).toBe(404);
-      expect((await manifest(h, slug, tok(ADMIN, "aal1"), true)).status).toBe(404); // no MFA → not admin
-      const r = await manifest(h, slug, tok(ADMIN, "aal2"), true);
+      // Another sign-in of the admin's that isn't unlocked, at aal1 or aal2, is not admin.
+      expect((await manifest(h, slug, tok(ADMIN, "aal1", sessionFor(ADMIN, 2)), true)).status).toBe(404);
+      expect((await manifest(h, slug, tok(ADMIN, "aal2", sessionFor(ADMIN, 2)), true)).status).toBe(404);
+      const r = await manifest(h, slug, adminTok(h), true);
       expect(r.status).toBe(200);
       expect(r.body.access.reason).toBe("admin_preview");
       expect(r.body.pages.every((p) => !p.locked)).toBe(true);

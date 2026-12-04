@@ -16,7 +16,8 @@
 -- Callers (each acts exactly as PostgREST does: the same role and JWT claims):
 --   victim A, attacker B  the two synthetic players with the most TCG rows;
 --   anon, newcomer        a visitor, and a signed-in account with no data;
---   admin (MFA)           a manga admin with a verified second factor, if seeded;
+--   admin                 a manga admin, if seeded: in its live unlocked session (PIN
+--                         and emailed code) if there is one, else at aal2;
 --   server key            service_role (bypasses RLS: info only).
 --
 -- verdict
@@ -33,6 +34,8 @@ declare
   a uuid;
   b uuid;
   admin_id uuid;
+  admin_session uuid;
+  unlock_rule boolean := false;
   third uuid;
   results jsonb := '[]';
   c jsonb;
@@ -66,6 +69,17 @@ begin
   if to_regclass('public.app_admins') is not null then
     execute 'select user_id from public.app_admins order by user_id limit 1' into admin_id;
   end if;
+  -- Admin access needs a session unlocked by the PIN and an emailed code
+  -- (20261205130000_admin_unlock). A script can't unlock one, so it borrows the
+  -- admin's live unlocked session if there is one; without the unlock tables
+  -- (an older project) the authenticator rule (aal2) applies instead.
+  if admin_id is not null and to_regclass('public.admin_sessions') is not null then
+    unlock_rule := true;
+    execute 'select s.session_id from public.admin_sessions s
+               join auth.sessions u on u.id = s.session_id and u.user_id = s.user_id
+              where s.user_id = $1 and s.expires_at > now() and (u.not_after is null or u.not_after > now())
+              order by s.expires_at desc limit 1' into admin_session using admin_id;
+  end if;
 
   -- $1 = victim A, $2 = the caller's own id, $3 = a fresh room id, $4 = a third account.
   cases := '[
@@ -97,16 +111,17 @@ begin
   ]';
 
   for c in
-    select x.c || jsonb_build_object('persona', p.name, 'role', p.role, 'sub', p.sub, 'aal', p.aal)
+    select x.c || jsonb_strip_nulls(jsonb_build_object('persona', p.name, 'role', p.role, 'sub', p.sub, 'aal', p.aal,
+                                                        'session_id', case when p.name = 'admin' then admin_session end))
       from jsonb_array_elements(cases) as x(c)
      cross join lateral (values
        ('attacker B', 'authenticated', b::text, 'aal1'),
        ('anon', 'anon', null, null),
        ('newcomer', 'authenticated', gen_random_uuid()::text, 'aal1'),
-       ('admin (MFA)', 'authenticated', admin_id::text, 'aal2'),
+       ('admin', 'authenticated', admin_id::text, 'aal2'),
        ('server key', 'service_role', null, null)) as p(name, role, sub, aal)
      where p.name = 'attacker B'
-        or (not (x.c ? 'finding') and (p.name <> 'admin (MFA)' or admin_id is not null))
+        or (not (x.c ? 'finding') and (p.name <> 'admin' or admin_id is not null))
     union all
     -- A's own writes must still work: the game depends on them.
     select x.c || jsonb_build_object('persona', 'victim A (own rows)', 'role', 'authenticated', 'sub', a::text,
@@ -138,7 +153,7 @@ begin
       end loop;
       perform set_config('role', c->>'role', true);
       perform set_config('request.jwt.claims', jsonb_strip_nulls(jsonb_build_object(
-        'role', c->>'role', 'sub', c->>'sub', 'aal', c->>'aal'))::text, true);
+        'role', c->>'role', 'sub', c->>'sub', 'aal', c->>'aal', 'session_id', c->>'session_id'))::text, true);
       perform set_config('request.jwt.claim.sub', coalesce(c->>'sub', ''), true);
       perform set_config('request.jwt.claim.role', c->>'role', true);
       for stmt in select jsonb_array_elements_text(c->'sql') loop
@@ -172,5 +187,5 @@ $matrix$;
 select x.persona, x.area, x.write, x.outcome, x.verdict
   from jsonb_to_recordset(current_setting('euphoria.access_matrix')::jsonb)
        as x(persona text, area text, write text, outcome text, verdict text)
- order by array_position(array['attacker B', 'anon', 'newcomer', 'admin (MFA)', 'server key', 'victim A (own rows)'], x.persona),
+ order by array_position(array['attacker B', 'anon', 'newcomer', 'admin', 'server key', 'victim A (own rows)'], x.persona),
           x.area, x.write;

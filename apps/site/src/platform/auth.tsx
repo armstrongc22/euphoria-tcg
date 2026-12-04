@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [client]);
 
   const userId = session?.user.id ?? null;
-  // aal changes (MFA verified) must refresh admin state even for the same user.
+  // A new token (refresh, a new sign-in session) must refresh admin state even for the same user.
   const tokenKey = session?.access_token ?? null;
 
   const refreshMe = useCallback(async (): Promise<Me | null> => {

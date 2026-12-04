@@ -46,7 +46,7 @@ const premium = (over: Partial<Me["premium"]> = {}): Me["premium"] => ({
 const me = (over: Partial<Me> = {}): Me => ({
   user: { id: "u1", email: "reader@example.test" },
   emailVerified: true,
-  admin: { isAdmin: false, aal: "aal1" },
+  admin: { isAdmin: false },
   premium: premium(),
   billing: { checkoutEnabled: true, livemode: false, hasCustomer: false },
   ...over,

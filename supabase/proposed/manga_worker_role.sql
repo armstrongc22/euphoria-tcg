@@ -50,7 +50,11 @@ grant execute
   on function public.active_access_grant(uuid), public.consume_email_verification(text, uuid),
               public.has_premium_access(uuid, boolean, integer), public.is_admin(),
               public.manga_manifest_source(text), public.media_public_asset(uuid),
-              public.stripe_event_begin(text, text, boolean, timestamptz), public.stripe_event_finish(text, text)
+              public.stripe_event_begin(text, text, boolean, timestamptz), public.stripe_event_finish(text, text),
+              -- The admin unlock steps (20261205130000_admin_unlock.sql).
+              public.admin_unlock_start(uuid, uuid, text, text), public.admin_setup_start(uuid, uuid, text),
+              public.admin_code_redeem(uuid, uuid, text, text, text), public.admin_pin_change(uuid, uuid, text, text),
+              public.admin_session_end(uuid, uuid)
   to manga_worker;
 
 commit;

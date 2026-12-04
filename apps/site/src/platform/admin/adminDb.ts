@@ -1,7 +1,8 @@
 /**
  * Database access for the publishing dashboard. Everything goes through the
  * reader's own Supabase session under RLS: the admin policies (is_admin(),
- * which requires an app_admins row AND an MFA-verified session) decide what
+ * which requires an app_admins row AND a session unlocked by the PIN and an
+ * emailed code) decide what
  * succeeds. Nothing here grants or assumes privileges.
  */
 import { getSupabaseClient } from "@euphoria/core/supabase-client";
@@ -41,7 +42,7 @@ export function friendlyDbError(e: PgErrorLike | null | undefined): AdminDbError
   if (code === "42501" || /row-level security|not authorized|permission denied/i.test(msg)) {
     return new AdminDbError(
       code,
-      "Permission denied. Your admin session may have expired: reload the page and verify two-factor again.",
+      "Permission denied. Your admin unlock may have ended: reload the page and unlock again with your PIN and an emailed code.",
     );
   }
   if (code === "PGRST116") {

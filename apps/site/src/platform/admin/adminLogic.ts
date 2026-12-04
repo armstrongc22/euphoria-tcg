@@ -71,26 +71,87 @@ export function suggestChapterSlug(number: string, title: string): string {
 
 // ── Admin gate ───────────────────────────────────────────────────────────────
 
-/** my_admin_status(): the caller's OWN status only. */
+/**
+ * my_admin_status(): the caller's OWN status only. Admin access takes three
+ * steps: the password (signing in), the admin's 7-digit PIN, and a code emailed
+ * to the admin mailbox. is_admin is true once this sign-in session is unlocked.
+ */
 export interface MyAdminStatus {
   is_admin_account: boolean;
-  mfa_required: boolean;
-  aal: string;
+  pin_set: boolean;
+  /** Set while five wrong PINs keep it locked. */
+  pin_locked_until: string | null;
+  /** When this session's unlock ends (8 hours after it). */
+  unlocked_until: string | null;
   is_admin: boolean;
 }
 
-export type AdminGate = "denied" | "mfa" | "admin";
+/** setup: no PIN yet (first time); unlock: the PIN and the emailed code. */
+export type AdminGate = "denied" | "setup" | "unlock" | "admin";
 
-/**
- * What the dashboard shows (convenience only; Postgres enforces). An admin
- * account that is not yet is_admin because the session is aal1 gets the MFA
- * step; anything else that isn't is_admin is simply "no access".
- */
+/** What the dashboard shows (convenience only; Postgres enforces). */
 export function gateFromStatus(s: Partial<MyAdminStatus> | null | undefined): AdminGate {
   if (!s || s.is_admin_account !== true) return "denied";
   if (s.is_admin === true) return "admin";
-  if (s.mfa_required === true && s.aal !== "aal2") return "mfa";
-  return "denied";
+  return s.pin_set === true ? "unlock" : "setup";
+}
+
+export const PIN_LENGTH = 7;
+export const CODE_LENGTH = 8;
+
+/** A 7-digit PIN, or null. */
+export const cleanPin = (v: string): string | null => (/^[0-9]{7}$/.test(v) ? v : null);
+
+/**
+ * A PIN anyone would try first: one digit repeated, or a run up or down
+ * (1234567, 9876543). Checked in the browser only, when the PIN is chosen.
+ */
+export function weakPin(pin: string): boolean {
+  const d = [...pin].map(Number);
+  const steps = new Set(d.slice(1).map((x, i) => (x - d[i]! + 10) % 10));
+  return steps.size === 1 && [0, 1, 9].includes([...steps][0]!);
+}
+
+/** The emailed code as typed ("1234 5678" or "1234-5678" too), or null. */
+export function cleanCode(v: string): string | null {
+  const c = v.replace(/[\s-]/g, "");
+  return /^[0-9]{8}$/.test(c) ? c : null;
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Clock time for a lock or an unlock's end, in the admin's own time zone. */
+export function clockTime(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+/** What to tell the admin when an unlock step is refused (an ApiError's code and details). */
+export function unlockErrorText(e: { code?: string; message?: string; details?: Record<string, unknown> } | null): string {
+  const d = e?.details ?? {};
+  const n = typeof d["attemptsLeft"] === "number" ? d["attemptsLeft"] : null;
+  switch (e?.code) {
+    case "wrong_pin":
+      return n === null ? "That PIN isn't right." : `That PIN isn't right. ${plural(n, "try", "tries")} left, then it locks for 15 minutes.`;
+    case "wrong_code":
+      return n === null ? "That code isn't right." : `That code isn't right. ${plural(n, "try", "tries")} left for this code.`;
+    case "pin_locked": {
+      const at = clockTime(typeof d["lockedUntil"] === "string" ? d["lockedUntil"] : null);
+      return `Too many wrong PINs. The PIN is locked${at ? ` until ${at}` : " for 15 minutes"}. The admin mailbox was told.`;
+    }
+    case "code_too_soon": {
+      const s = typeof d["retryAfter"] === "number" ? d["retryAfter"] : 60;
+      return `A code was just sent. You can ask for another in ${plural(s, "second", "seconds")}.`;
+    }
+    case "not_configured":
+      return "Email codes aren't switched on for this site yet: the Worker needs its email settings (Resend and ADMIN_CODE_EMAIL).";
+    case "session_required":
+    case "session_expired":
+      return "This sign-in has ended. Sign out, sign in again, then unlock.";
+    default:
+      return e?.message || "Something went wrong.";
+  }
 }
 
 // ── Chapter state ────────────────────────────────────────────────────────────

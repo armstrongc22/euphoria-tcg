@@ -19,7 +19,7 @@ and the Worker's key is a restricted `rk_test_` key. It never uses `--live`.
 | Suite | What it checks |
 |---|---|
 | `ownership.mjs` | Covers sign-up through `/account/signup` (desktop and phone), duplicate and invalid sign-ups, login, logout, the Worker's verification email (account-bound, one use, 24 h, hashed), squatting an unowned address and the owner's recovery, email change, password recovery, cross-account reads and writes, edited tokens, and `/admin` for readers. |
-| `admin.mjs` | Covers the admin's two-factor step (aal1 refused, aal2 allowed) and two test chapters uploaded through the admin UI. |
+| `admin.mjs` | Covers the admin unlock (a password alone refused; the PIN, then the emailed code, unlock that one session) and two test chapters uploaded through the admin UI. |
 | `reader.mjs` | Covers the free chapter, the premium preview and lock, and direct and tampered page-image URLs. It runs signed out, as a free reader and as a granted reader, on desktop and phone. |
 | `checkout.mjs` | Covers checkout gating, monthly and annual Checkout with access on return, a declined card, cancel-back, and duplicate and forged webhooks. |
 | `lifecycle.mjs` | Runs on a test clock: renewal, plan change, a portal cancellation (shown on the account page and in Admin → Subscribers), expiry and out-of-order redelivery. |
@@ -49,7 +49,7 @@ Settings come from the environment, and all of them are optional:
 
 | Variable | Default | Use |
 |---|---|---|
-| `E2E_OUT` | `<os tmp>/euphoria-e2e` | Screenshots, logs, run state and the staging admin's TOTP secret. It is outside the repo. |
+| `E2E_OUT` | `<os tmp>/euphoria-e2e` | Screenshots, logs, run state and the staging admin's PIN. It is outside the repo. |
 | `E2E_STRIPE_LOG` | `$E2E_OUT/stripe.log` | Where `stripe listen` writes. |
 | `E2E_SITE` / `E2E_EDGE` | `http://127.0.0.1:5173` / `:8787` | These must stay local. |
 | `E2E_CHROME` | the usual install path | Chrome's executable. |
@@ -57,8 +57,10 @@ Settings come from the environment, and all of them are optional:
 
 `apps/edge/.dev.vars` (git-ignored) also needs `STRIPE_SANDBOX_ACCOUNT_ID`. The Worker never reads it.
 
-The admin suite enrols a TOTP factor for `admin.candidate@example.com` the first time it runs, and keeps the secret
-in `$E2E_OUT/.admin_totp`. That account must already be an admin; it is made one by hand, as in `docs/staging.md`.
+The admin suite sets a PIN for `admin.candidate@example.com` the first time it runs (through the emailed setup code,
+read from the Worker's dev outbox), and keeps it in `$E2E_OUT/.admin_pin`. Later runs unlock with that PIN and a new
+emailed code. The Worker allows one code a minute per admin, so suites that sign the admin in back to back wait.
+That account must already be an admin; it is made one by hand, as in `docs/staging.md`.
 
 ## When testing ends
 
@@ -70,7 +72,7 @@ It never prints a credential. It does five things:
 
 - rotates `STAGING_SEED_PASSWORD` in `.dev.vars` and sets the new value on the seed accounts;
 - gives every per-run account a random password that is stored nowhere;
-- deletes the admin's TOTP factors and the local copy of the secret;
+- deletes the staging admin's PIN, codes and unlocked sessions, and the local copy of the PIN (plus any old TOTP factor);
 - checks that old sessions can't be refreshed;
 - deletes `$E2E_OUT/state`.
 

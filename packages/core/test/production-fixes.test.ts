@@ -18,7 +18,7 @@
  */
 import type { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it } from "vitest";
-import { asUser, code, MANGA, read, supabaseShell, tcgSchema } from "./supabase-pglite";
+import { ADMIN_UNLOCK, asUser, code, MANGA, read, supabaseShell, tcgSchema, unlockedAs } from "./supabase-pglite";
 
 const FIXES = [
   {
@@ -48,6 +48,7 @@ const FIXES = [
 async function productionLike(): Promise<PGlite> {
   const db = await tcgSchema();
   await db.exec(MANGA);
+  await db.exec(ADMIN_UNLOCK);
   return db;
 }
 
@@ -118,7 +119,7 @@ describe.each(FIXES)("$name, prepared for production", (fix) => {
 });
 
 describe("admin_find_users after the fix", { timeout: 60_000 }, () => {
-  it("returns cancel_at to an MFA-verified admin, and still refuses everyone else", async () => {
+  it("returns cancel_at to an unlocked admin, and still refuses everyone else", async () => {
     const db = await productionLike();
     const admin = "00000000-0000-4000-8000-0000000000a1";
     const reader = "00000000-0000-4000-8000-0000000000b2";
@@ -132,7 +133,7 @@ describe("admin_find_users after the fix", { timeout: 60_000 }, () => {
     `);
     await db.exec(read("supabase/proposed/production/admin_find_users_cancel_at.sql"));
 
-    await asUser(db, admin, "aal2");
+    await unlockedAs(db, admin);
     const rows = (await db.query<{ email: string; cancel_at_period_end: boolean; cancel_at: string | Date | null }>(
       "select email, cancel_at_period_end, cancel_at from public.admin_find_users('reader@', false)")).rows;
     expect(rows).toHaveLength(1);

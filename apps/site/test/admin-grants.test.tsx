@@ -76,7 +76,7 @@ vi.mock("@euphoria/core/supabase-client", () => ({ getSupabaseClient: () => h.cl
 const ME = {
   user: { id: "admin-1", email: "admin@example.com" },
   emailVerified: true,
-  admin: { isAdmin: true, aal: "aal2" },
+  admin: { isAdmin: true },
   premium: { active: false, source: null, subscription: null, grant: null },
   billing: { checkoutEnabled: false, livemode: false, hasCustomer: false },
 };

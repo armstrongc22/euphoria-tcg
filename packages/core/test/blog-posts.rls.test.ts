@@ -3,14 +3,14 @@
  * Real-database checks of the blog migration (supabase/migrations/20261205120000_blog_posts.sql)
  * on PGlite with Supabase's roles, broad default grants and JWT-claim sessions:
  *   - it applies after the manga platform, in filename order, and re-runs safely;
- *   - the public sees published posts only; only an MFA-verified (aal2) admin writes;
+ *   - the public sees published posts only; only an unlocked admin (PIN + emailed code) writes;
  *   - published posts can't be deleted, drafts can; publishing stamps published_at;
  *   - the JSON shape checks (blocks kinds, restricted posts carry no body);
  *   - media_public_asset() serves blog images of published posts and nothing else new.
  */
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
-import { MANGA, asUser, code, count, read, supabaseShell, tcgSchema } from "./supabase-pglite";
+import { ADMIN_UNLOCK, MANGA, asUser, code, count, read, supabaseShell, tcgSchema, unlockedAs } from "./supabase-pglite";
 
 const BLOG = read("supabase/migrations/20261205120000_blog_posts.sql");
 const SEED = read("supabase/migrations/20261205120100_blog_posts_seed.sql");
@@ -34,7 +34,7 @@ async function asService(db: PGlite): Promise<void> {
   await db.exec("set role service_role;");
 }
 
-const asAdmin = (db: PGlite) => asUser(db, ADMIN, "aal2");
+const asAdmin = (db: PGlite) => unlockedAs(db, ADMIN);
 const asOwner = (db: PGlite) => asUser(db, null);
 
 /** The manga platform with one admin, then the blog migration. */
@@ -45,6 +45,7 @@ async function platform(): Promise<PGlite> {
   await db.exec(MANGA);
   await db.exec(`insert into public.app_admins (user_id) values ('${ADMIN}');`);
   await db.exec(BLOG);
+  await db.exec(ADMIN_UNLOCK);
   return db;
 }
 
@@ -124,7 +125,7 @@ describe("blog posts — visibility and writes", () => {
   let db: PGlite;
   beforeEach(async () => { db = await platform(); });
 
-  it("the public (and anyone short of an aal2 admin) sees only published posts", async () => {
+  it("the public (and anyone short of an unlocked admin) sees only published posts", async () => {
     await post(db, "live", 1, { status: "published" });
     await post(db, "draft", 2);
     await asAnon(db);
@@ -137,7 +138,7 @@ describe("blog posts — visibility and writes", () => {
     expect(await slugs(db)).toEqual(["live", "draft"]);
   });
 
-  it("anon, ordinary users and an admin without aal2 cannot insert, update or delete", async () => {
+  it("anon, ordinary users and a locked admin (even at aal2) cannot insert, update or delete", async () => {
     const live = await post(db, "live", 1, { status: "published" });
     const draft = await post(db, "draft", 2);
     const insert = `insert into public.blog_posts (slug, number, title) values ('new', 9, 'New')`;
@@ -147,7 +148,7 @@ describe("blog posts — visibility and writes", () => {
     expect(await code(db, `update public.blog_posts set title = 'x'`)).toBe(DENIED);
     expect(await code(db, `delete from public.blog_posts`)).toBe(DENIED);
 
-    for (const [sub, aal] of [[USER_A, "aal2"], [ADMIN, "aal1"]] as const) {
+    for (const [sub, aal] of [[USER_A, "aal2"], [ADMIN, "aal1"], [ADMIN, "aal2"]] as const) {
       await asUser(db, sub, aal);
       expect(await code(db, insert), `${sub} ${aal}`).toBe(DENIED);
       // RLS hides the rows from UPDATE and DELETE: nothing changes, nothing is reported.
@@ -161,7 +162,7 @@ describe("blog posts — visibility and writes", () => {
     ]);
   });
 
-  it("an aal2 admin creates, edits, publishes, unpublishes and republishes a post", async () => {
+  it("an unlocked admin creates, edits, publishes, unpublishes and republishes a post", async () => {
     await asAdmin(db);
     const created = await db.query<{ id: string; status: string; published_at: Date | null; created_by: string; tone: string; kind: string }>(
       `insert into public.blog_posts (slug, number, title, blocks)
@@ -367,7 +368,7 @@ describe("blog images on the public media route (media_public_asset)", () => {
     expect(await code(db, `select public.media_public_asset($1)`, [inline])).toBe(DENIED);
   });
 
-  it("an admin can't read blog images' asset rows without aal2 either (media_assets stays admin-only)", async () => {
+  it("a locked admin can't read blog images' asset rows either (media_assets stays admin-only)", async () => {
     await asset(db, "blog");
     await asUser(db, ADMIN, "aal1");
     expect(await count(db, "select count(*)::int as n from public.media_assets")).toBe(0);

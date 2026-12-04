@@ -1,18 +1,34 @@
 /**
- * /admin shell. The checks here are CONVENIENCE ONLY: Postgres (is_admin():
- * an app_admins row + an aal2 session) and the Worker enforce every privileged
- * read and write. This component just decides what to show.
+ * /admin shell. Admin access takes three steps: the password (signing in), the
+ * admin's 7-digit PIN, and a code emailed to the admin mailbox. The checks here
+ * are CONVENIENCE ONLY: Postgres (is_admin(): an app_admins row and this sign-in
+ * session unlocked by the PIN and the code) and the Worker enforce every
+ * privileged read and write. This component just decides what to show.
  */
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { usePageTitle } from "../../usePageTitle";
+import { api } from "../api";
 import { useAuth } from "../auth";
 import { Loading, Notice, RequireAuth } from "../ui";
-import { db, errorText, rpc } from "./adminDb";
-import { gateFromStatus, type AdminGate, type MyAdminStatus } from "./adminLogic";
-import { useNoIndex } from "./kit";
+import { errorText, rpc } from "./adminDb";
+import {
+  CODE_LENGTH,
+  PIN_LENGTH,
+  cleanCode,
+  cleanPin,
+  clockTime,
+  gateFromStatus,
+  weakPin,
+  type AdminGate,
+  type MyAdminStatus,
+} from "./adminLogic";
+import { DigitsField, stepError, useNoIndex } from "./kit";
 
-type GateState = { kind: "loading" } | { kind: "error"; message: string } | { kind: AdminGate };
+type GateState =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: AdminGate; status: Partial<MyAdminStatus> | null };
 
 export function AdminLayout() {
   useNoIndex();
@@ -25,7 +41,7 @@ export function AdminLayout() {
 }
 
 function Gate() {
-  const { user } = useAuth();
+  const { user, refreshMe } = useAuth();
   const userId = user?.id ?? null;
   const [state, setState] = useState<GateState>({ kind: "loading" });
 
@@ -33,7 +49,7 @@ function Gate() {
     setState({ kind: "loading" });
     try {
       const status = await rpc<MyAdminStatus | null>("my_admin_status");
-      setState({ kind: gateFromStatus(status) });
+      setState({ kind: gateFromStatus(status), status });
     } catch (e) {
       setState({ kind: "error", message: errorText(e) });
     }
@@ -42,6 +58,22 @@ function Gate() {
   useEffect(() => {
     if (userId) void check();
   }, [userId, check]);
+
+  // An unlock lasts 8 hours: when it ends, ask for the PIN and a code again.
+  const until = state.kind === "admin" ? (state.status?.unlocked_until ?? null) : null;
+  useEffect(() => {
+    if (!until) return;
+    const ms = Date.parse(until) - Date.now();
+    if (!Number.isFinite(ms)) return;
+    const t = setTimeout(() => void check(), Math.min(Math.max(ms + 1000, 0), 2_000_000_000));
+    return () => clearTimeout(t);
+  }, [until, check]);
+
+  // The nav's admin state comes from /api/me: refresh it along with the gate.
+  const changed = useCallback(async () => {
+    await refreshMe();
+    await check();
+  }, [refreshMe, check]);
 
   switch (state.kind) {
     case "loading":
@@ -63,10 +95,12 @@ function Gate() {
           <p>You don't have access to this page.</p>
         </div>
       );
-    case "mfa":
-      return <MfaStep onVerified={check} />;
+    case "setup":
+      return <SetupStep onUnlocked={changed} />;
+    case "unlock":
+      return <UnlockStep status={state.status} onUnlocked={changed} />;
     case "admin":
-      return <AdminShell />;
+      return <AdminShell until={until} onLocked={changed} />;
   }
 }
 
@@ -80,9 +114,25 @@ const SECTIONS: Array<{ to: string; label: string; end?: boolean }> = [
   { to: "/admin/settings", label: "Settings" },
 ];
 
-function AdminShell() {
+function AdminShell({ until, onLocked }: { until: string | null; onLocked: () => Promise<void> }) {
   const { me } = useAuth();
   const livemode = me?.billing.livemode;
+  const [locking, setLocking] = useState(false);
+  const [lockError, setLockError] = useState<string | null>(null);
+  const endsAt = clockTime(until);
+
+  const lock = async () => {
+    setLocking(true);
+    setLockError(null);
+    try {
+      await api.adminLock();
+      await onLocked();
+    } catch (e) {
+      setLockError(`Couldn't lock: ${errorText(e)}`);
+      setLocking(false);
+    }
+  };
+
   return (
     <div className="pf-page adm">
       <header className="adm-head">
@@ -90,12 +140,19 @@ function AdminShell() {
           <p className="pf-eyebrow">Admin</p>
           <h1 className="adm-head__title">Publishing dashboard</h1>
         </div>
-        {livemode === undefined ? null : (
-          <span className={`adm-mode adm-mode--${livemode ? "live" : "test"}`}>
-            {livemode ? "Live mode" : "Test mode"}
-          </span>
-        )}
+        <div className="adm-head__side">
+          {livemode === undefined ? null : (
+            <span className={`adm-mode adm-mode--${livemode ? "live" : "test"}`}>
+              {livemode ? "Live mode" : "Test mode"}
+            </span>
+          )}
+          {endsAt ? <span className="pf-hint">Unlocked until {endsAt}</span> : null}
+          <button type="button" className="eu-btn eu-btn--plain eu-btn--sm" disabled={locking} onClick={() => void lock()}>
+            {locking ? "Locking…" : "Lock"}
+          </button>
+        </div>
       </header>
+      {lockError ? <Notice kind="error">{lockError}</Notice> : null}
       <nav className="adm-subnav" aria-label="Dashboard sections">
         {SECTIONS.map((s) => (
           <NavLink
@@ -115,199 +172,247 @@ function AdminShell() {
   );
 }
 
-// ── Two-factor step ──────────────────────────────────────────────────────────
+// ── The PIN and the emailed code ─────────────────────────────────────────────
 
-interface Enrollment {
-  factorId: string;
-  qr: string;
-  secret: string;
+function Steps({ current }: { current: 2 | 3 }) {
+  const steps = ["Password", "PIN", "Emailed code"];
+  return (
+    <ol className="adm-steps" aria-label="Admin sign-in steps">
+      {steps.map((label, i) => (
+        <li
+          key={label}
+          className={i + 1 < current ? "is-done" : undefined}
+          aria-current={i + 1 === current ? "step" : undefined}
+        >
+          {i + 1}. {label}
+        </li>
+      ))}
+    </ol>
+  );
 }
 
-type MfaPhase =
-  | { kind: "loading" }
-  | { kind: "error"; message: string }
-  | { kind: "setup" }
-  | { kind: "enroll"; enrollment: Enrollment }
-  | { kind: "challenge"; factors: Array<{ id: string; name: string }> };
-
-function MfaStep({ onVerified }: { onVerified: () => Promise<void> }) {
-  const { refreshMe } = useAuth();
-  const codeId = useId();
-  const [phase, setPhase] = useState<MfaPhase>({ kind: "loading" });
-  const [factorId, setFactorId] = useState<string>("");
+/** First time: an emailed code proves the mailbox, then the admin chooses the PIN. */
+function SetupStep({ onUnlocked }: { onUnlocked: () => Promise<void> }) {
+  const [sent, setSent] = useState<{ to: string | null } | null>(null);
   const [code, setCode] = useState("");
+  const [pin, setPin] = useState("");
+  const [again, setAgain] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setPhase({ kind: "loading" });
-    setMessage(null);
-    try {
-      const { data, error } = await db().auth.mfa.listFactors();
-      if (error || !data) throw new Error(error?.message ?? "Couldn't load your two-factor settings.");
-      const verified = (data.totp ?? []).filter((f) => f.status === "verified");
-      if (verified.length > 0) {
-        const factors = verified.map((f, i) => ({ id: f.id, name: f.friendly_name || `Authenticator ${i + 1}` }));
-        setFactorId(factors[0]?.id ?? "");
-        setPhase({ kind: "challenge", factors });
-      } else {
-        setPhase({ kind: "setup" });
-      }
-    } catch (e) {
-      setPhase({ kind: "error", message: errorText(e) });
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const startEnroll = async () => {
+  const send = async () => {
     setBusy(true);
     setMessage(null);
     try {
-      const mfa = db().auth.mfa;
-      // Clear any half-finished enrolment left from an earlier attempt.
-      const listed = await mfa.listFactors();
-      for (const f of listed.data?.all ?? []) {
-        if (f.factor_type === "totp" && f.status === "unverified") {
-          const { error } = await mfa.unenroll({ factorId: f.id });
-          if (error) throw new Error(`Couldn't clear an unfinished setup: ${error.message}`);
-        }
-      }
-      const { data, error } = await mfa.enroll({
-        factorType: "totp",
-        issuer: "EUPHORIA",
-        friendlyName: `EUPHORIA admin ${new Date().toISOString().slice(0, 16)}`,
-      });
-      if (error || !data) throw new Error(error?.message ?? "Couldn't start two-factor setup.");
-      setFactorId(data.id);
+      const r = await api.adminSetupCode();
+      setSent({ to: r.to });
       setCode("");
-      setPhase({ kind: "enroll", enrollment: { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret } });
     } catch (e) {
-      setMessage(errorText(e));
+      setMessage(stepError(e));
     } finally {
       setBusy(false);
     }
   };
 
-  const verify = async (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const clean = code.replace(/\s+/g, "");
-    if (!/^\d{6}$/.test(clean)) {
-      setMessage("Enter the 6-digit code from your authenticator app.");
-      return;
-    }
-    if (!factorId) return;
+    const c = cleanCode(code);
+    const p = cleanPin(pin);
+    if (!c) return setMessage(`Enter the ${CODE_LENGTH}-digit code from the email.`);
+    if (!p) return setMessage(`Choose a PIN of exactly ${PIN_LENGTH} digits.`);
+    if (weakPin(p)) return setMessage("That PIN is too easy to guess. Avoid one repeated digit and runs like 1234567.");
+    if (again !== pin) return setMessage("The two PINs don't match.");
     setBusy(true);
     setMessage(null);
     try {
-      const client = db();
-      const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code: clean });
-      if (error) throw new Error(error.message || "That code didn't work. Try the newest code.");
-      await client.auth.refreshSession();
-      await refreshMe();
-      await onVerified();
+      await api.adminSetupPin(c, p);
+      await onUnlocked();
     } catch (err) {
-      setMessage(errorText(err));
+      setMessage(stepError(err));
       setBusy(false);
     }
   };
 
-  const codeForm = (
-    <form className="pf-form" onSubmit={(e) => void verify(e)} noValidate>
-      <label className="pf-field" htmlFor={codeId}>
-        <span>6-digit code</span>
-        <input
-          id={codeId}
-          className="pf-input adm-code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9 ]*"
-          maxLength={7}
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          required
-        />
-      </label>
-      <div className="pf-actions">
-        <button type="submit" className="eu-btn eu-btn--purple eu-btn--sm" disabled={busy}>
-          {busy ? "Verifying…" : "Verify"}
-        </button>
-      </div>
-    </form>
+  return (
+    <div className="pf-page pf-narrow adm-mfa">
+      <p className="pf-eyebrow">Admin</p>
+      <h1 className="pf-title">Set your admin PIN</h1>
+      <p className="pf-lede">
+        The publishing dashboard opens in three steps: your password, a {PIN_LENGTH}-digit PIN you choose now, and a
+        code emailed to the admin mailbox each time you unlock.
+      </p>
+      {message ? <Notice kind="error">{message}</Notice> : null}
+      {sent === null ? (
+        <div className="pf-panel adm-unlock">
+          <p>First, a setup code goes to the admin mailbox, to prove it's you.</p>
+          <div className="pf-actions">
+            <button type="button" className="eu-btn eu-btn--purple eu-btn--sm" disabled={busy} onClick={() => void send()}>
+              {busy ? "Sending…" : "Email the setup code"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="pf-panel adm-unlock">
+          <p>
+            We sent an {CODE_LENGTH}-digit code to <b>{sent.to ?? "the admin mailbox"}</b>. It works once, in this
+            browser, for 10 minutes.
+          </p>
+          <form className="pf-form" onSubmit={(e) => void submit(e)} noValidate>
+            <DigitsField
+              label="Code from the email"
+              name="admin-code"
+              value={code}
+              onChange={setCode}
+              length={CODE_LENGTH}
+              autoComplete="one-time-code"
+            />
+            <DigitsField
+              label={`New PIN (${PIN_LENGTH} digits)`}
+              name="admin-new-pin"
+              value={pin}
+              onChange={setPin}
+              length={PIN_LENGTH}
+              secret
+            />
+            <DigitsField
+              label="Repeat the new PIN"
+              name="admin-new-pin-again"
+              value={again}
+              onChange={setAgain}
+              length={PIN_LENGTH}
+              secret
+            />
+            <div className="pf-actions">
+              <button type="submit" className="eu-btn eu-btn--purple eu-btn--sm" disabled={busy}>
+                {busy ? "Saving…" : "Set the PIN and open the dashboard"}
+              </button>
+            </div>
+          </form>
+          <p className="pf-hint">
+            No email? Check spam, then{" "}
+            <button type="button" className="pf-link-btn" disabled={busy} onClick={() => void send()}>
+              send a new code
+            </button>{" "}
+            (one a minute).
+          </p>
+          <p className="pf-hint">
+            Keep the PIN apart from your password. Five wrong PINs lock it for 15 minutes; a forgotten PIN is reset from
+            the Supabase SQL editor.
+          </p>
+        </div>
+      )}
+    </div>
   );
+}
+
+/** Every session: the PIN, then the code it sends to the admin mailbox. */
+function UnlockStep({
+  status,
+  onUnlocked,
+}: {
+  status: Partial<MyAdminStatus> | null;
+  onUnlocked: () => Promise<void>;
+}) {
+  const [phase, setPhase] = useState<{ kind: "pin" } | { kind: "code"; to: string | null }>({ kind: "pin" });
+  const [pin, setPin] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const lockedUntil =
+    status?.pin_locked_until && Date.parse(status.pin_locked_until) > Date.now() ? status.pin_locked_until : null;
+
+  const sendPin = async (e: FormEvent) => {
+    e.preventDefault();
+    const p = cleanPin(pin);
+    if (!p) return setMessage(`Your PIN is ${PIN_LENGTH} digits.`);
+    setBusy(true);
+    setMessage(null);
+    try {
+      const r = await api.adminUnlockPin(p);
+      setPin("");
+      setCode("");
+      setPhase({ kind: "code", to: r.to });
+    } catch (err) {
+      setMessage(stepError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendCode = async (e: FormEvent) => {
+    e.preventDefault();
+    const c = cleanCode(code);
+    if (!c) return setMessage(`Enter the ${CODE_LENGTH}-digit code from the email.`);
+    setBusy(true);
+    setMessage(null);
+    try {
+      await api.adminUnlockCode(c);
+      await onUnlocked();
+    } catch (err) {
+      setMessage(stepError(err));
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="pf-page pf-narrow adm-mfa">
       <p className="pf-eyebrow">Admin</p>
-      <h1 className="pf-title">Two-factor verification</h1>
-      <p className="pf-lede">The publishing dashboard requires two-factor authentication for this session.</p>
+      <h1 className="pf-title">Unlock the dashboard</h1>
+      <Steps current={phase.kind === "pin" ? 2 : 3} />
+      {lockedUntil && phase.kind === "pin" ? (
+        <Notice kind="error">Too many wrong PINs. The PIN is locked until {clockTime(lockedUntil)}.</Notice>
+      ) : null}
       {message ? <Notice kind="error">{message}</Notice> : null}
-      {phase.kind === "loading" ? <Loading /> : null}
-      {phase.kind === "error" ? (
-        <>
-          <Notice kind="error">{phase.message}</Notice>
+      {phase.kind === "pin" ? (
+        <div className="pf-panel adm-unlock">
+          <p>Enter your admin PIN. A code then goes to the admin mailbox.</p>
+          <form className="pf-form" onSubmit={(e) => void sendPin(e)} noValidate>
+            <DigitsField label="Admin PIN" name="admin-pin" value={pin} onChange={setPin} length={PIN_LENGTH} secret />
+            <div className="pf-actions">
+              <button type="submit" className="eu-btn eu-btn--purple eu-btn--sm" disabled={busy}>
+                {busy ? "Checking…" : "Continue"}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : (
+        <div className="pf-panel adm-unlock">
           <p>
-            <button type="button" className="eu-btn eu-btn--plain eu-btn--sm" onClick={() => void load()}>
-              Try again
-            </button>
+            We sent an {CODE_LENGTH}-digit code to <b>{phase.to ?? "the admin mailbox"}</b>. It works once, in this
+            browser, for 10 minutes.
           </p>
-        </>
-      ) : null}
-      {phase.kind === "setup" ? (
-        <div className="pf-panel">
-          <p>Set up an authenticator app (such as 1Password, Authy or Google Authenticator) to continue.</p>
-          <button
-            type="button"
-            className="eu-btn eu-btn--purple eu-btn--sm"
-            disabled={busy}
-            onClick={() => void startEnroll()}
-          >
-            {busy ? "Starting…" : "Set up two-factor"}
-          </button>
-        </div>
-      ) : null}
-      {phase.kind === "enroll" ? (
-        <div className="pf-panel adm-enroll">
-          <p>1. Scan this QR code with your authenticator app.</p>
-          <img
-            className="adm-qr"
-            src={phase.enrollment.qr}
-            alt="QR code for adding EUPHORIA to your authenticator app"
-            width={200}
-            height={200}
-          />
+          <form className="pf-form" onSubmit={(e) => void sendCode(e)} noValidate>
+            <DigitsField
+              label="Code from the email"
+              name="admin-code"
+              value={code}
+              onChange={setCode}
+              length={CODE_LENGTH}
+              autoComplete="one-time-code"
+            />
+            <div className="pf-actions">
+              <button type="submit" className="eu-btn eu-btn--purple eu-btn--sm" disabled={busy}>
+                {busy ? "Unlocking…" : "Unlock"}
+              </button>
+            </div>
+          </form>
           <p className="pf-hint">
-            Can't scan? Enter this setup key manually: <code className="adm-secret">{phase.enrollment.secret}</code>
-          </p>
-          <p>2. Enter the 6-digit code the app shows.</p>
-          {codeForm}
-          <p className="pf-hint">
-            <button type="button" className="pf-link-btn" disabled={busy} onClick={() => void startEnroll()}>
-              Start over with a new key
-            </button>
+            No email? Check spam, or{" "}
+            <button
+              type="button"
+              className="pf-link-btn"
+              disabled={busy}
+              onClick={() => {
+                setMessage(null);
+                setPhase({ kind: "pin" });
+              }}
+            >
+              enter the PIN again for a new code
+            </button>{" "}
+            (one a minute).
           </p>
         </div>
-      ) : null}
-      {phase.kind === "challenge" ? (
-        <div className="pf-panel">
-          {phase.factors.length > 1 ? (
-            <label className="pf-field">
-              <span>Authenticator</span>
-              <select className="pf-select" value={factorId} onChange={(e) => setFactorId(e.target.value)}>
-                {phase.factors.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <p>Enter the code from your authenticator app.</p>
-          {codeForm}
-        </div>
-      ) : null}
+      )}
     </div>
   );
 }

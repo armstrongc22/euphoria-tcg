@@ -14,6 +14,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** The rest of the error body, e.g. { attemptsLeft } or { retryAfter }. */
+    readonly details: Record<string, unknown> = {},
   ) {
     super(message);
     this.name = "ApiError";
@@ -82,7 +84,8 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
     const code = typeof data["error"] === "string" ? data["error"] : "error";
     const message =
       typeof data["message"] === "string" ? data["message"] : MESSAGES[code] ?? "Something went wrong.";
-    throw new ApiError(res.status, code, message);
+    const { error: _error, message: _message, ...details } = data;
+    throw new ApiError(res.status, code, message, details);
   }
   return data as T;
 }
@@ -115,8 +118,17 @@ export const api = {
       { signal: opts.signal },
     ),
 
-  // Admin (server re-checks is_admin() with MFA on every call)
-  adminStatus: () => apiFetch<{ isAdmin: boolean; aal: "aal1" | "aal2" }>("/api/admin/status"),
+  // Admin (server re-checks is_admin(): an admin whose session is unlocked by PIN + emailed code)
+  adminStatus: () => apiFetch<{ isAdmin: boolean; adminCodes: boolean }>("/api/admin/status"),
+  /** First time only: emails a code that lets this session choose the PIN. */
+  adminSetupCode: () => apiFetch<AdminCodeSent>("/api/admin/setup/code", { method: "POST", body: {} }),
+  adminSetupPin: (code: string, pin: string) => apiFetch<AdminUnlocked>("/api/admin/setup/pin", { body: { code, pin } }),
+  /** The right PIN emails a code to the admin mailbox. */
+  adminUnlockPin: (pin: string) => apiFetch<AdminCodeSent>("/api/admin/unlock/pin", { body: { pin } }),
+  adminUnlockCode: (code: string) => apiFetch<AdminUnlocked>("/api/admin/unlock/code", { body: { code } }),
+  adminChangePin: (currentPin: string, newPin: string) =>
+    apiFetch<{ changed: true }>("/api/admin/pin", { body: { currentPin, newPin } }),
+  adminLock: () => apiFetch<{ locked: true }>("/api/admin/lock", { method: "POST", body: {} }),
   uploadAsset: (
     file: Blob,
     meta: { kind: MediaAsset["kind"]; filename: string; width?: number; height?: number },
@@ -146,6 +158,18 @@ export function publicMediaUrl(assetId: string | null | undefined): string | nul
 }
 
 /** GET /api/admin/billing-check (apps/edge/src/billing/catalog.ts). */
+/** A code went to the admin mailbox. */
+export interface AdminCodeSent {
+  sent: true;
+  to: string | null;
+  expiresAt: string | null;
+}
+
+export interface AdminUnlocked {
+  unlocked: true;
+  unlockedUntil: string | null;
+}
+
 export interface BillingCheck {
   ok: boolean;
   livemode: boolean;

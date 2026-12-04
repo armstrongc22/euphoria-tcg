@@ -16,8 +16,8 @@ Supabase dashboard can show is marked *needs confirming* and is covered by the r
 - **Its fingerprints showed four TCG tables differ from their documentation.** The schema capture (same day)
   explains all four, and none exposes data across accounts. Staging's baseline is now generated from production and
   proved identical (`production-schema.md`).
-- **Access tested as every kind of caller** (anon, a new account, an unrelated player, a manga admin with and
-  without MFA, the server key): no one reads another account's rows. There is one write-side gap, in PvP (SR-8 in
+- **Access tested as every kind of caller** (anon, a new account, an unrelated player, a manga admin unlocked and
+  locked, the server key): no one reads another account's rows. There is one write-side gap, in PvP (SR-8 in
   `security-roadmap.md`).
 
 Follow-ups:
@@ -91,7 +91,7 @@ Overlap check against everything the repo knows:
   - Its own email verification: confirmation is off project-wide, so ownership must be proven before checkout and
     before claiming an emailed grant.
   - A password-reset page.
-  - TOTP MFA, for admins only.
+  - The admin unlock, for admins only: a 7-digit PIN, then a code emailed to the admin mailbox.
   - The Worker verifies the same project's JWTs, through JWKS or the HS256 secret.
 - **Existing emails at sign-up.** A TCG player who tries to sign up for the manga is told "An account with that email
   already exists. Sign in instead", with a hint that it's their TCG account (`Signup.tsx`). A manga-only reader who
@@ -127,7 +127,7 @@ Overlap check against everything the repo knows:
 | Area | Policies |
 |---|---|
 | TCG | `profiles` select/insert/update own; `match_history`, `owned_cards`, `reward_events` select/insert/delete own; `active_decks` all four own; `feedback_reports` insert only; PvP rows visible to participants |
-| Manga | Revoke-then-grant on every object; server-only tables (Stripe mirror, tokens, ledger) have no client grants; page rows are admin-only; admin is `app_admins` plus an aal2 (MFA) session |
+| Manga | Revoke-then-grant on every object; server-only tables (Stripe mirror, tokens, ledger) have no client grants; page rows are admin-only; admin is `app_admins` plus a session unlocked by the PIN and an emailed code |
 | Across them | A manga admin gets **no** access to other players' TCG rows: `is_admin()` appears in no TCG policy (tested) |
 
 ### 7. Shared limits and account deletion
@@ -145,11 +145,11 @@ Overlap check against everything the repo knows:
 **One project, one identity, one layer per product.**
 
 ```
-auth.users (one EUPHORIA account: email, password, sessions, MFA)
+auth.users (one EUPHORIA account: email, password, sessions)
  ├─ account level, shared by every product
  │    billing_customers, subscriptions, billing_* (one Stripe customer per account)
  │    access_grants, has_premium_access()          (entitlements)
- │    app_admins, is_admin()                       (staff, MFA required)
+ │    app_admins, is_admin()                       (staff, PIN + emailed code)
  │    reader_accounts.verified_email               (verified address, see note)
  ├─ TCG      profiles, owned_cards, reward_events, active_decks, match_history, pvp_*, feedback_reports
  ├─ Manga    manga_*, media_assets, reader_accounts (preferences), analytics_events

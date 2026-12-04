@@ -163,7 +163,7 @@ additive and idempotent. It creates new tables and functions only, never alters
 5. [ ] Verify: the 21 new tables exist with RLS enabled; `row_counts.sql` shows the TCG, site and auth counts unchanged; a beta login and reward claim still work; a Founder List signup still inserts. Run the preflight again: its "TCG fingerprint" rows must equal the saved output, and step 7 must say "already applied". Run `supabase/verify/access_probe.sql` (read-only): no `EXPOSED` rows, now with the manga tables included.
 5a. [ ] One account: sign in at `/beta/`, then open `/manga`. You should already be signed in, with no new sign-up.
 6. [ ] Auth settings (Supabase → Authentication). **Keep "Confirm email" OFF** (ENGINE_LOCK). Add `https://euphoriauniverse.com/account/update-password` to Redirect URLs. Configure custom SMTP with Resend (§9) so password-reset emails reach real users; Supabase's built-in sender only delivers to project team addresses.
-7. [ ] Grant the first admin in the SQL editor: `insert into public.app_admins (user_id, note) values ('<your auth user id>', 'owner');`. Admin requires an MFA-verified session in every environment (a database constraint; it can't be switched off): enroll TOTP on first visit to `/admin`.
+7. [ ] Grant the first admin in the SQL editor: `insert into public.app_admins (user_id, note) values ('<your auth user id>', 'owner');`. Admin requires a session unlocked by the admin's 7-digit PIN and a code emailed to admin@euphoriauniverse.com, in every environment (`20261205130000_admin_unlock.sql`; it can't be switched off): the first visit to `/admin` emails a setup code and asks you to choose the PIN.
 8. [ ] In the repo, append `"20261126170000"` to `APPLIED_TO_PRODUCTION` in `packages/core/test/migration-order.test.ts`.
 
 ## 7. Stripe live configuration
@@ -427,7 +427,7 @@ Two phases. The UI stays hidden until the backend is verified in production.
 
 ### Phase B: open to readers
 
-11. [ ] Grant admin (§6.7), enroll MFA, upload the first chapters, and use **Preview as reader** on each.
+11. [ ] Grant admin (§6.7), set the admin PIN, upload the first chapters, and use **Preview as reader** on each.
 12. [ ] Set GitHub variables `VITE_MANGA_PLATFORM=1` and `VITE_SUPPORT_EMAIL`, then run **Deploy hosted site to Cloudflare** manually (workflow_dispatch).
 13. [ ] Live smoke test with a real card: sign up → verify email → subscribe → premium pages unlock → Manage billing → cancel (at period end) → refund yourself in Stripe → refund row appears in Admin → Overview.
 14. [ ] Admin → Settings → **premium_enabled = on**. Checkout opens to everyone at this moment, not before.
@@ -454,9 +454,9 @@ Staging E2E (Stripe sandbox, staging Supabase; cards from Stripe's testing docs)
 - [ ] Re-send the same event from the Stripe dashboard: no duplicate effect (`stripe_events.attempts` increments).
 - [ ] Payment failure (`4000 0000 0000 0341`): subscription `past_due`; access continues through the grace window, then ends.
 - [ ] Cancel in the portal: `cancel_at_period_end`, access until period end. Refund and dispute test cards: rows recorded.
-- [ ] Draft and scheduled chapters: 404 to the public, previewable only by an MFA-verified admin. A scheduled chapter appears at its time with no deploy.
+- [ ] Draft and scheduled chapters: 404 to the public, previewable only by an unlocked admin. A scheduled chapter appears at its time with no deploy.
 - [ ] `/media/s/...` without, with a tampered, or with an expired signature: 403. A locked page never has a URL in the manifest.
-- [ ] Admin without MFA (aal1) is refused by the API; a normal user cannot write `manga_chapters`, `site_settings`, `subscriptions` or `access_grants` via the REST API with their own token.
+- [ ] An admin whose session isn't unlocked (PIN + emailed code) is refused by the API; a normal user cannot write `manga_chapters`, `site_settings`, `subscriptions` or `access_grants` via the REST API with their own token.
 - [ ] Built bundle contains no secrets: `grep -rE "service_role|sk_live|rk_live|whsec_" apps/site/dist` is empty.
 
 Production regression (Phase A step 9, then again after Phase B): existing pages, `/beta/` login and rewards, Founder List insert, Fourthwall shop, GA4.
@@ -566,7 +566,7 @@ been made, and no paid service is active. `feat/bwf-homepage` is untouched. Budg
 | Browser and CDN cache isolation | All JSON is `no-store`. A signed page is browser-cached for no longer than its signature. The edge cache is read only after the signature check, and is purged locally on delete |
 | Email ownership | Verification is bound to the account that asked for it (403 `wrong_account` otherwise, and the link survives for its owner) |
 | Fail-closed configuration | Missing ENVIRONMENT = production; production takes live payments only; log mailer and dev outbox are development-only; short signing keys are refused |
-| Admin access | Every admin route and table needs `app_admins` plus an aal2 session; MFA can't be switched off |
+| Admin access | Every admin route and table needs `app_admins` plus a session unlocked by the PIN and an emailed code; it can't be switched off |
 | Country allowlist | Checkout refused outside `premium_countries` before any Stripe call; availability endpoint; invoices flagged by billing country, never auto-refunded |
 | Catalogue check | Prices against labels; archived, wrong interval or currency, untaxed, split products; admin-only; nightly cron logs problems |
 | Webhooks | Signatures, livemode isolation, an idempotent ledger, out-of-order convergence; `client_reference_id` can no longer create a customer link |
@@ -846,7 +846,7 @@ anything paid or live needs approval first. The staging acceptance report is
 
 **G. Open to readers (Phase B)**
 
-22. [ ] **(you)** First admin and MFA, then chapters uploaded and previewed as a reader (§6.7, §11.11).
+22. [ ] **(you)** First admin and PIN, then chapters uploaded and previewed as a reader (§6.7, §11.11).
 23. [ ] **(you)** `VITE_MANGA_PLATFORM=1` and `VITE_SUPPORT_EMAIL`, then the hosted-site deploy (§11.12).
 24. [ ] **(you)** Live smoke test with your own card (§11.13):
     - sign up and verify through the real inbox;

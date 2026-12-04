@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  *
  * The account menu's "Editor" link (platform/NavAccount.tsx): shown beside
- * Account to an admin account only, before or after its two-factor step, and
+ * Account to an admin account only, before or after its PIN and emailed-code steps, and
  * leading to /admin (which asks for the second factor itself when needed).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,7 +74,7 @@ describe("the Editor link", () => {
     expect(account.loadIsAdminAccount).toHaveBeenCalledTimes(1);
   });
 
-  it("is shown to an admin account still to pass its two-factor step, and leads to /admin", async () => {
+  it("is shown to an admin account still to unlock (PIN and emailed code), and leads to /admin", async () => {
     auth.state = { configured: true, user: { id: `admin-${userSeq}` }, me: { admin: { isAdmin: false } } };
     account.loadIsAdminAccount.mockResolvedValue(true);
     expect(links(await render())).toEqual([

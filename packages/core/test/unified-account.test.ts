@@ -14,7 +14,7 @@
  */
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { asUser, BASELINE, code, count, MANGA, read, supabaseShell, tcgSchema, type Row } from "./supabase-pglite";
+import { ADMIN_UNLOCK, asUser, BASELINE, code, count, MANGA, read, supabaseShell, tcgSchema, unlockedAs, type Row } from "./supabase-pglite";
 
 const PREFLIGHT = read("supabase/verify/manga_preflight.sql");
 const CAPTURE = read("supabase/verify/schema_capture.sql");
@@ -168,6 +168,7 @@ describe("one EUPHORIA account across the TCG and the manga", { timeout: 30_000 
     countsBefore = await rowCounts(db);
     await asUser(db, null);
     await db.exec(MANGA);
+    await db.exec(ADMIN_UNLOCK);
     await db.exec(`insert into public.app_admins (user_id) values ('${ADMIN}');`);
   }, 30_000);
 
@@ -201,7 +202,7 @@ describe("one EUPHORIA account across the TCG and the manga", { timeout: 30_000 
   });
 
   it("gives a manga admin no reach into other players' TCG data", async () => {
-    await asUser(db, ADMIN, "aal2");
+    await unlockedAs(db, ADMIN);
     expect((await db.query<{ v: boolean }>("select public.is_admin() v")).rows[0]!.v).toBe(true);
     for (const t of TCG_TABLES) {
       expect(await count(db, `select count(*)::int n from public.${t}`), t).toBe(0);

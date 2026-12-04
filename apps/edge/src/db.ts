@@ -5,11 +5,11 @@
  * PostgREST details, so they can be unit-tested against an in-memory fake. The
  * production implementation talks to Supabase PostgREST with the service_role
  * key — which never leaves the Worker — except for `isAdmin`, which forwards
- * the caller's own JWT so Postgres evaluates is_admin() (incl. the MFA/aal2
- * requirement) for that exact session.
+ * the caller's own JWT so Postgres evaluates is_admin() (an app_admins row and
+ * this sign-in session unlocked by the PIN and an emailed code) for that exact session.
  *
- * The SQL behind these calls (RLS, entitlement, idempotency) is verified in
- * packages/core/test/manga-platform.rls.test.ts.
+ * The SQL behind these calls (RLS, entitlement, idempotency, the admin unlock) is
+ * verified in packages/core/test/manga-platform.rls.test.ts and admin-unlock.rls.test.ts.
  */
 import type { SupabaseConfig } from "./config";
 import { serviceKeyHeaders } from "./target";
@@ -176,8 +176,31 @@ export class DbError extends Error {
   }
 }
 
+/**
+ * The answer of an admin unlock step (20261205130000_admin_unlock.sql). `result`
+ * is "ok" or the reason it failed; the other fields depend on it.
+ */
+export interface AdminStep {
+  result: string;
+  attempts_left?: number;
+  locked_until?: string;
+  retry_after?: number;
+  expires_at?: string;
+  unlocked_until?: string;
+  ended?: boolean;
+}
+export type AdminCodePurpose = "unlock" | "setup";
+
 export interface Repo {
   isAdmin(userJwt: string): Promise<boolean>;
+
+  // Admin unlock: the PIN, then a code emailed to the admin mailbox. Only hashes of codes reach the database.
+  adminUnlockStart(userId: string, sessionId: string, pin: string, codeHash: string): Promise<AdminStep>;
+  adminSetupStart(userId: string, sessionId: string, codeHash: string): Promise<AdminStep>;
+  adminCodeRedeem(userId: string, sessionId: string, purpose: AdminCodePurpose, codeHash: string, newPin: string | null): Promise<AdminStep>;
+  adminPinChange(userId: string, sessionId: string, currentPin: string, newPin: string): Promise<AdminStep>;
+  adminSessionEnd(userId: string, sessionId: string): Promise<AdminStep>;
+
   getSetting<T>(key: string): Promise<T | null>;
   getManifestSource(slug: string): Promise<ManifestSource | null>;
   hasPremiumAccess(userId: string, livemode: boolean, graceDays: number): Promise<boolean>;
@@ -229,7 +252,8 @@ export const WORKER_TABLES: ReadonlySet<string> = new Set([
   "email_verification_tokens", "media_assets", "reader_accounts", "site_settings", "subscriptions",
 ]);
 export const WORKER_RPCS: ReadonlySet<string> = new Set([
-  "active_access_grant", "consume_email_verification", "has_premium_access", "is_admin",
+  "active_access_grant", "admin_code_redeem", "admin_pin_change", "admin_session_end", "admin_setup_start",
+  "admin_unlock_start", "consume_email_verification", "has_premium_access", "is_admin",
   "manga_manifest_source", "media_public_asset", "stripe_event_begin", "stripe_event_finish",
 ]);
 
@@ -308,6 +332,29 @@ export class SupabaseRepo implements Repo {
       if (e instanceof DbError && (e.status === 401 || e.status === 403)) return false;
       throw e;
     }
+  }
+
+  adminUnlockStart(userId: string, sessionId: string, pin: string, codeHash: string): Promise<AdminStep> {
+    return this.pg.rpc<AdminStep>("admin_unlock_start",
+      { p_user: userId, p_session: sessionId, p_pin: pin, p_code_hash: codeHash });
+  }
+
+  adminSetupStart(userId: string, sessionId: string, codeHash: string): Promise<AdminStep> {
+    return this.pg.rpc<AdminStep>("admin_setup_start", { p_user: userId, p_session: sessionId, p_code_hash: codeHash });
+  }
+
+  adminCodeRedeem(userId: string, sessionId: string, purpose: AdminCodePurpose, codeHash: string, newPin: string | null): Promise<AdminStep> {
+    return this.pg.rpc<AdminStep>("admin_code_redeem",
+      { p_user: userId, p_session: sessionId, p_purpose: purpose, p_code_hash: codeHash, p_new_pin: newPin });
+  }
+
+  adminPinChange(userId: string, sessionId: string, currentPin: string, newPin: string): Promise<AdminStep> {
+    return this.pg.rpc<AdminStep>("admin_pin_change",
+      { p_user: userId, p_session: sessionId, p_current: currentPin, p_new: newPin });
+  }
+
+  adminSessionEnd(userId: string, sessionId: string): Promise<AdminStep> {
+    return this.pg.rpc<AdminStep>("admin_session_end", { p_user: userId, p_session: sessionId });
   }
 
   async getSetting<T>(key: string): Promise<T | null> {

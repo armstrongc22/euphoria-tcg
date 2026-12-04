@@ -1,6 +1,6 @@
 // The blog from the database and its editor, on staging, in a real browser:
 // - signed out, /blog lists the seven seeded posts and a post renders from its row;
-// - the admin (two-factor, as in admin.mjs) sees the Editor link and the Blog list;
+// - the admin (PIN and emailed code, as in admin.mjs) sees the Editor link and the Blog list;
 // - a new post with a paragraph and an uploaded image is saved as a draft: hidden from the public (Data API, page,
 //   image); published: on the blog with its image served publicly; unpublished: gone again; then deleted.
 // Leaves staging as it found it (the test post and its image are removed). Needs the seven posts seeded

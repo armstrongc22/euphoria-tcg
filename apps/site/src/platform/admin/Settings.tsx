@@ -2,13 +2,13 @@
  * site_settings editor. Each key saves on its own (update { value } per key)
  * and reports its own result. Values keep the seed's JSON shapes.
  */
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { api, type BillingCheck } from "../api";
 import { loadPublicSettings } from "../settings";
 import { formatDateTime, Loading, Notice } from "../ui";
-import { charLen, isHttpsUrl, isValidEmail, moveItem, parseCountryCodes } from "./adminLogic";
+import { PIN_LENGTH, charLen, cleanPin, isHttpsUrl, isValidEmail, moveItem, parseCountryCodes, weakPin } from "./adminLogic";
 import { db, errorText, run } from "./adminDb";
-import { CharCount, LiveStatus, type StatusValue } from "./kit";
+import { CharCount, DigitsField, LiveStatus, stepError, type StatusValue } from "./kit";
 
 interface SettingRow {
   key: string;
@@ -119,6 +119,7 @@ export function AdminSettings() {
       <AmazonSetting {...common("amazon")} />
       <SupportEmailSetting {...common("support_email")} />
       <BoolSetting {...common("roadmap_enabled")} label="Show the public production roadmap page" />
+      <AdminPinSetting />
 
       {unknown.length > 0 ? (
         <section className="adm-section">
@@ -194,6 +195,66 @@ function SettingCard({
       {!row ? <p className="pf-hint">This setting doesn't exist yet; saving creates it.</p> : null}
       {children}
       {row ? <p className="pf-hint adm-setting__meta">Last updated {formatDateTime(row.updated_at)}</p> : null}
+    </section>
+  );
+}
+
+/** Changes the admin PIN (step 2 of unlocking). Locks the admin's other unlocked browsers. */
+function AdminPinSetting() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [status, setStatus] = useState<StatusValue>(null);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const c = cleanPin(current);
+    const n = cleanPin(next);
+    if (!c || !n) return setStatus({ kind: "error", text: `PINs are ${PIN_LENGTH} digits.` });
+    if (c === n) return setStatus({ kind: "error", text: "Choose a PIN different from the current one." });
+    if (weakPin(n)) return setStatus({ kind: "error", text: "That PIN is too easy to guess. Avoid one repeated digit and runs like 1234567." });
+    if (again !== next) return setStatus({ kind: "error", text: "The two new PINs don't match." });
+    setStatus({ kind: "busy", text: "Saving…" });
+    try {
+      await api.adminChangePin(c, n);
+      setCurrent("");
+      setNext("");
+      setAgain("");
+      setStatus({ kind: "ok", text: "PIN changed. Any other unlocked browser was locked." });
+    } catch (err) {
+      setStatus({ kind: "error", text: stepError(err) });
+    }
+  };
+
+  return (
+    <section className="pf-panel adm-setting" aria-labelledby="set-admin-pin">
+      <div className="adm-setting__head">
+        <h3 id="set-admin-pin" className="adm-h3">
+          Admin PIN
+        </h3>
+      </div>
+      <p className="pf-hint">
+        Step 2 of unlocking this dashboard, after your password and before the emailed code. Changing it locks every
+        other unlocked browser, and the admin mailbox is told.
+      </p>
+      <form className="pf-form" onSubmit={(e) => void save(e)} noValidate>
+        <DigitsField label="Current PIN" name="admin-current-pin" value={current} onChange={setCurrent} length={PIN_LENGTH} secret />
+        <DigitsField
+          label={`New PIN (${PIN_LENGTH} digits)`}
+          name="admin-new-pin"
+          value={next}
+          onChange={setNext}
+          length={PIN_LENGTH}
+          secret
+        />
+        <DigitsField label="Repeat the new PIN" name="admin-new-pin-again" value={again} onChange={setAgain} length={PIN_LENGTH} secret />
+        <div className="pf-actions">
+          <button type="submit" className="eu-btn eu-btn--purple eu-btn--sm" disabled={status?.kind === "busy"}>
+            Change PIN
+          </button>
+          <LiveStatus status={status} />
+        </div>
+      </form>
     </section>
   );
 }

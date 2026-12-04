@@ -38,6 +38,8 @@ export interface Env {
   EMAIL_FROM?: string;
   EMAIL_REPLY_TO?: string;
   SUPPORT_EMAIL?: string;
+  /** Where admin unlock codes go (step 3 of the admin sign-in), e.g. admin@euphoriauniverse.com. */
+  ADMIN_CODE_EMAIL?: string;
 
   // Secrets
   SUPABASE_SERVICE_ROLE_KEY?: string;
@@ -91,6 +93,8 @@ export interface Config {
   /** Explains why stripe is null (shown in /api/health, never secrets). */
   stripeProblem: string | null;
   email: EmailConfig | null;
+  /** The mailbox that receives admin unlock codes; null = the admin dashboard can't be unlocked. */
+  adminCodeEmail: string | null;
   mediaSigningKey: string | null;
   mediaUrlTtlSeconds: number;
   pastDueGraceDays: number;
@@ -226,6 +230,10 @@ export function loadConfig(env: Env): Config {
         ? { provider, from, replyTo: clean(env.EMAIL_REPLY_TO), resendApiKey }
         : null;
 
+  // One plain address, nothing that could smuggle extra recipients or headers.
+  const adminCode = clean(env.ADMIN_CODE_EMAIL);
+  const adminCodeEmail = adminCode && /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[a-z]{2,}$/i.test(adminCode) ? adminCode.toLowerCase() : null;
+
   // Signed media URLs are only as strong as this key: outside development it
   // must be long (e.g. `openssl rand -base64 48`), or media signing stays off.
   const signingKey = clean(env.MEDIA_SIGNING_KEY);
@@ -242,6 +250,7 @@ export function loadConfig(env: Env): Config {
     stripe,
     stripeProblem,
     email,
+    adminCodeEmail,
     mediaSigningKey,
     mediaUrlTtlSeconds: intIn(env.MEDIA_URL_TTL_SECONDS, 900, 60, 3600),
     pastDueGraceDays: intIn(env.PAST_DUE_GRACE_DAYS, 7, 0, 30),
@@ -265,6 +274,8 @@ export function describeConfig(cfg: Config, hasMediaBucket: boolean): Record<str
           webhook: cfg.stripe.webhookSecret !== null,
         },
     email: cfg.email === null ? false : cfg.email.provider,
+    // Admin unlock codes need both a mailer and the admin mailbox.
+    adminCodes: cfg.email !== null && cfg.adminCodeEmail !== null,
     mediaSigning: cfg.mediaSigningKey !== null,
     mediaBucket: hasMediaBucket,
   };

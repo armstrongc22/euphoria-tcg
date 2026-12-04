@@ -701,29 +701,41 @@
   border-color: var(--c-purple);
 }
 
-/* MFA */
-.adm-enroll {
+/* Admin unlock: the PIN and the emailed code */
+.adm-unlock {
   display: grid;
   gap: 0.75rem;
 }
-.adm-enroll p {
+.adm-unlock p {
   margin: 0;
 }
-.adm-qr {
-  width: 200px;
-  height: 200px;
-  background: #fff;
-  padding: 8px;
-  border-radius: 8px;
+.adm-steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--c-ink-dim);
 }
-.adm-secret {
-  overflow-wrap: anywhere;
-  user-select: all;
+.adm-steps .is-done {
+  text-decoration: line-through;
+}
+.adm-steps [aria-current="step"] {
+  font-weight: 700;
+  color: var(--c-ink, currentColor);
 }
 .adm-code {
-  max-width: 10rem;
+  max-width: 11rem;
   letter-spacing: 0.3em;
   font-variant-numeric: tabular-nums;
+}
+.adm-head__side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
 }
 
 /* premium_countries: one option per line, the hint under its label. */

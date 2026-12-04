@@ -136,6 +136,8 @@ describe("loadConfig: the Worker refuses a Supabase project it can't vouch for",
 
 describe("the Worker's database scope", () => {
   const MANGA = read("supabase/migrations/20261126170000_manga_platform.sql");
+  // The admin unlock adds the step functions the Worker calls (and redefines is_admin).
+  const PLATFORM = MANGA + read("supabase/migrations/20261205130000_admin_unlock.sql");
   const TCG = ["profiles", "match_history", "owned_cards", "reward_events", "active_decks",
     "feedback_reports", "pvp_rooms", "pvp_matches", "interest_signups"];
 
@@ -147,12 +149,12 @@ describe("the Worker's database scope", () => {
     expect(used("rpc")).toEqual([...WORKER_RPCS].sort());
   });
 
-  it("names only objects the manga migration creates, never a TCG or site table", () => {
+  it("names only objects the manga platform migrations create, never a TCG or site table", () => {
     for (const t of WORKER_TABLES) {
       expect(MANGA, t).toMatch(new RegExp(`create table if not exists public\\.${t} \\(`));
       expect(TCG).not.toContain(t);
     }
-    for (const f of WORKER_RPCS) expect(MANGA, f).toMatch(new RegExp(`create or replace function public\\.${f}\\(`));
+    for (const f of WORKER_RPCS) expect(PLATFORM, f).toMatch(new RegExp(`create or replace function public\\.${f}\\(`));
   });
 
   it("refuses anything else before any request is sent", async () => {

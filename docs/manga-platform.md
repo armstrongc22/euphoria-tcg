@@ -20,10 +20,16 @@ Browser (apps/site, React)                     Cloudflare (one Worker)
   all page rows from the public. The Worker's manifest decides page by page
   what each reader may see, using `has_premium_access()`. Images are served
   only through short-lived HMAC-signed URLs. There is no client-side paywall.
-- **Admin** = a row in `app_admins` (granted only by SQL) **plus** an
-  MFA-verified (aal2) session, checked by Postgres and re-checked by the Worker.
-  MFA is required in every environment: a database constraint means it can't be
-  switched off for any admin.
+- **Admin** = a row in `app_admins` (granted only by SQL) **plus** a sign-in
+  session unlocked in three steps: the password, the admin's own 7-digit PIN, and
+  an 8-digit code emailed to `ADMIN_CODE_EMAIL` (admin@euphoriauniverse.com).
+  Postgres decides (`is_admin()`, `20261205130000_admin_unlock.sql`); the Worker
+  re-checks every admin route. The unlock is bound to that one session and ends
+  after 8 hours, on Lock, or when the session signs out. Five wrong PINs lock the
+  PIN for 15 minutes and email the admin mailbox; a code works once, for 10
+  minutes, with 5 tries. A forgotten PIN is reset in the SQL editor:
+  `delete from public.admin_pins where user_id = '<your user id>';` (the next
+  visit to `/admin` sets a new one through an emailed setup code).
 - **Payments**: Stripe Checkout (monthly or yearly; Managed Payments planned, §8 of the launch checklist)
   and Customer Portal. Every session carries `integration_identifier`. Webhooks are
   signature-verified, mode-isolated, idempotent (`stripe_events`), and always
@@ -57,11 +63,12 @@ alternative, the browser test plan) is [`staging.md`](staging.md).
 1. Create a **new free organization** in Supabase (keeps it off any future Pro bill), then a project, e.g. `euphoria-staging`.
 2. SQL editor: create stand-ins for the beta's tables only if you need them, then paste and run `supabase/migrations/20261126170000_manga_platform.sql`.
    Do **not** run `supabase link`/`db push` from this repo for staging: the CLI's linked project is easy to confuse with production.
-3. Authentication → MFA: TOTP is on by default. Authentication → URL configuration: site URL `http://localhost:5173`, add redirect `http://localhost:5173/account/update-password`.
+3. Authentication → URL configuration: site URL `http://localhost:5173`, add redirect `http://localhost:5173/account/update-password`. Then run `supabase/migrations/20261205130000_admin_unlock.sql` too (after the platform and blog migrations).
 4. Make yourself admin after signing up locally:
    `insert into public.app_admins (user_id) values ('<your staging user id>');`
-   Then open `/admin` and enrol a TOTP authenticator. Admin pages stay locked
-   until the session is MFA-verified.
+   Then open `/admin`: the first visit emails a setup code (in development it lands
+   in the Worker's dev outbox, `GET /api/dev/outbox`) and you choose the PIN. After
+   that, every session asks for the PIN, then an emailed code.
 
 ### 2. Stripe sandbox (one-time)
 

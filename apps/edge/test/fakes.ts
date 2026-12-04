@@ -5,7 +5,8 @@ import type { AuthUser, TokenVerifier } from "../src/auth";
 import type { BillingProvider, CheckoutRequest } from "../src/billing/provider";
 import { loadConfig, type Env } from "../src/config";
 import type {
-  ActiveGrant, AnalyticsEventRow, InvoiceRow, ManifestSource, MediaAssetRow, MoneyEventRow, ReaderAccountRow, Repo, SubscriptionRow,
+  ActiveGrant, AdminCodePurpose, AdminStep, AnalyticsEventRow, InvoiceRow, ManifestSource, MediaAssetRow, MoneyEventRow,
+  ReaderAccountRow, Repo, SubscriptionRow,
 } from "../src/db";
 import { DbError } from "../src/db";
 import { LogMailer, type MailMessage, type Mailer } from "../src/mailer";
@@ -15,6 +16,15 @@ import { RateLimiter } from "../src/ratelimit";
 export const USER = "11111111-1111-4111-8111-111111111111";
 export const OTHER = "22222222-2222-4222-8222-222222222222";
 export const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+/** A user's sign-in session id (n tells two sessions of one user apart). */
+export const sessionFor = (userId: string, n = 1): string =>
+  `5e55100${n}-0000-4000-8000-${userId.replace(/-/g, "").slice(-12)}`;
+
+interface FakeCode {
+  user: string; session: string; purpose: AdminCodePurpose; hash: string;
+  attempts: number; created: number; expires: number; used: boolean;
+}
 
 export class FakeRepo implements Repo {
   admins = new Set<string>([ADMIN]);
@@ -38,10 +48,96 @@ export class FakeRepo implements Repo {
   failInsertMedia = false;
   now = () => new Date();
 
+  // The admin unlock, in memory (the SQL is proven in packages/core/test/admin-unlock.rls.test.ts).
+  pins = new Map<string, { pin: string; failed: number; lockedUntil: number }>();
+  codes: FakeCode[] = [];
+  unlocked = new Map<string, { user: string; until: number }>();
+
   async isAdmin(token: string) {
-    // Fake tokens are "<userId>.<aal>"; admin requires aal2 like is_admin().
-    const [id, aal] = token.split(".");
-    return this.admins.has(id ?? "") && aal === "aal2";
+    // Fake tokens are "<userId>.<aal>.<sessionId>"; like is_admin(), only an
+    // admin's unlocked session counts, whatever the aal.
+    const [id = "", , session = ""] = token.split(".");
+    const u = this.unlocked.get(session);
+    return this.admins.has(id) && u?.user === id && u.until > this.now().getTime();
+  }
+  /** Test shortcut for the PIN + code steps. */
+  unlock(userId: string, session = sessionFor(userId)) {
+    this.unlocked.set(session, { user: userId, until: this.now().getTime() + 8 * 3_600_000 });
+  }
+  private verifyPin(user: string, pin: string): AdminStep {
+    const t = this.now().getTime();
+    const p = this.pins.get(user);
+    if (!p) return { result: "no_pin" };
+    if (p.lockedUntil > t) return { result: "locked", locked_until: new Date(p.lockedUntil).toISOString() };
+    if (pin === p.pin) { p.failed = 0; p.lockedUntil = 0; return { result: "ok" }; }
+    if (p.failed + 1 >= 5) {
+      p.failed = 0;
+      p.lockedUntil = t + 15 * 60_000;
+      return { result: "locked_now", locked_until: new Date(p.lockedUntil).toISOString() };
+    }
+    p.failed++;
+    return { result: "wrong", attempts_left: 5 - p.failed };
+  }
+  private tooSoon(user: string): AdminStep | null {
+    const t = this.now().getTime();
+    const last = Math.max(0, ...this.codes.filter((c) => c.user === user).map((c) => c.created));
+    return last && t - last < 60_000 ? { result: "too_soon", retry_after: Math.ceil((last + 60_000 - t) / 1000) } : null;
+  }
+  private storeCode(user: string, session: string, purpose: AdminCodePurpose, hash: string): AdminStep {
+    const t = this.now().getTime();
+    const soon = this.tooSoon(user);
+    if (soon) return soon;
+    if (this.codes.filter((c) => c.user === user && c.created > t - 3_600_000).length >= 10) return { result: "too_many" };
+    for (const c of this.codes) if (c.user === user && c.session === session && c.purpose === purpose) c.used = true;
+    this.codes.push({ user, session, purpose, hash, attempts: 0, created: t, expires: t + 10 * 60_000, used: false });
+    return { result: "ok", expires_at: new Date(t + 10 * 60_000).toISOString() };
+  }
+  async adminUnlockStart(user: string, session: string, pin: string, hash: string): Promise<AdminStep> {
+    if (!this.admins.has(user)) return { result: "not_admin" };
+    const soon = this.tooSoon(user);
+    if (soon) return soon;
+    const v = this.verifyPin(user, pin);
+    return v.result === "ok" ? this.storeCode(user, session, "unlock", hash) : v;
+  }
+  async adminSetupStart(user: string, session: string, hash: string): Promise<AdminStep> {
+    if (!this.admins.has(user)) return { result: "not_admin" };
+    if (this.pins.has(user)) return { result: "pin_exists" };
+    return this.storeCode(user, session, "setup", hash);
+  }
+  async adminCodeRedeem(user: string, session: string, purpose: AdminCodePurpose, hash: string, newPin: string | null): Promise<AdminStep> {
+    if (!this.admins.has(user)) return { result: "not_admin" };
+    if (purpose === "setup" && !/^[0-9]{7}$/.test(newPin ?? "")) return { result: "bad_pin" };
+    const t = this.now().getTime();
+    const c = this.codes.filter((x) => x.user === user && x.session === session && x.purpose === purpose && !x.used)
+      .sort((a, b) => b.created - a.created)[0];
+    if (!c || c.expires <= t) return { result: "expired" };
+    if (c.hash !== hash) {
+      c.attempts++;
+      if (c.attempts >= 5) { c.used = true; return { result: "too_many" }; }
+      return { result: "wrong", attempts_left: 5 - c.attempts };
+    }
+    c.used = true;
+    if (purpose === "setup") {
+      if (this.pins.has(user)) return { result: "pin_exists" };
+      this.pins.set(user, { pin: newPin!, failed: 0, lockedUntil: 0 });
+    }
+    this.unlocked.set(session, { user, until: t + 8 * 3_600_000 });
+    return { result: "ok", unlocked_until: new Date(t + 8 * 3_600_000).toISOString() };
+  }
+  async adminPinChange(user: string, session: string, current: string, next: string): Promise<AdminStep> {
+    if (!this.admins.has(user)) return { result: "not_admin" };
+    const u = this.unlocked.get(session);
+    if (u?.user !== user || u.until <= this.now().getTime()) return { result: "not_unlocked" };
+    if (!/^[0-9]{7}$/.test(next)) return { result: "bad_pin" };
+    const v = this.verifyPin(user, current);
+    if (v.result !== "ok") return v;
+    this.pins.set(user, { pin: next, failed: 0, lockedUntil: 0 });
+    for (const [s, x] of this.unlocked) if (x.user === user && s !== session) this.unlocked.delete(s);
+    return { result: "ok" };
+  }
+  async adminSessionEnd(user: string, session: string): Promise<AdminStep> {
+    const ended = this.unlocked.get(session)?.user === user && this.unlocked.delete(session);
+    return { result: "ok", ended };
   }
   async getSetting<T>(key: string) { return (this.settings.get(key) as T | undefined) ?? null; }
   async getManifestSource(slug: string) { return this.manifests.get(slug) ?? null; }
@@ -120,13 +216,14 @@ export class FakeRepo implements Repo {
 /** Optional per-user email overrides for fake tokens (null = account without email). */
 export const fakeEmails = new Map<string, string | null>();
 
-/** Tokens are "<userId>.<aal>" — the verifier is faked, never the policy. */
+/** Tokens are "<userId>.<aal>.<sessionId>" — the verifier is faked, never the policy. */
 export class FakeVerifier implements TokenVerifier {
   async verify(token: string): Promise<AuthUser | null> {
-    const [id, aal] = token.split(".");
+    const [id, aal, session = ""] = token.split(".");
     if (!id || (aal !== "aal1" && aal !== "aal2")) return null;
     const email = fakeEmails.has(id) ? fakeEmails.get(id)! : `${id.slice(0, 4)}@example.com`;
-    return { id, aal, email, isAnonymous: false, token };
+    const sessionId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(session) ? session : null;
+    return { id, aal, email, sessionId, isAnonymous: false, token };
   }
 }
 
@@ -225,6 +322,7 @@ export const TEST_ENV: Env = {
   STRIPE_WEBHOOK_SECRET: "whsec_123",
   MEDIA_SIGNING_KEY: "media-signing-secret-for-tests-0123456789",
   EMAIL_PROVIDER: "log",
+  ADMIN_CODE_EMAIL: "admin@euphoria.test",
 };
 
 export interface Harness {
@@ -284,4 +382,11 @@ export function harness(envOver: Partial<Env> = {}): Harness {
   };
 }
 
-export const tok = (userId: string, aal: "aal1" | "aal2" = "aal1") => `${userId}.${aal}`;
+/** A sign-in token; session "none" makes one without a session id. */
+export const tok = (userId: string, aal: "aal1" | "aal2" = "aal1", session = sessionFor(userId)) => `${userId}.${aal}.${session}`;
+
+/** The admin, signed in and unlocked (PIN + emailed code) in their usual session. */
+export function adminTok(h: Pick<Harness, "repo">): string {
+  h.repo.unlock(ADMIN);
+  return tok(ADMIN);
+}

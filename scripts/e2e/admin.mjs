@@ -1,12 +1,13 @@
 // The owner's one-time admin step, automated with the synthetic staging admin (admin.candidate@example.com, made
-// admin by hand: docs/staging.md): MFA at /admin (aal1 refused, aal2 allowed), then two test chapters through the
-// real admin UI: chapter 1 free (4 pages), chapter 2 premium with 2 preview pages (5 pages). Idempotent: skips
-// finished chapters. The TOTP secret it enrols stays in E2E_OUT, outside the repo; reset-credentials.mjs removes it.
+// admin by hand: docs/staging.md): the admin unlock at /admin (password alone refused; the PIN, then a code emailed
+// to the admin mailbox, unlock that sign-in session only), then two test chapters through the real admin UI:
+// chapter 1 free (4 pages), chapter 2 premium with 2 preview pages (5 pages). Idempotent: skips finished chapters.
+// The PIN it sets stays in E2E_OUT, outside the repo; reset-credentials.mjs deletes it and the PIN on staging.
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { launch } from "./lib/cdp.mjs";
 import { writeTestPages } from "./lib/pages.mjs";
-import { ADMIN_EMAIL, OUT, PAGES, READERS, SEED_PW, SITE, adminSession, assertSyntheticProject, check, edge, passwordToken, rest, shot, summary, vars } from "./lib/env.mjs";
+import { ADMIN_EMAIL, OUT, PAGES, READERS, SEED_PW, SITE, adminPin, adminSession, assertSyntheticProject, check, edge, passwordToken, rest, shot, summary, vars } from "./lib/env.mjs";
 
 const CHAPTERS = [
   { number: 1, title: "Staging test: free chapter", free: true, preview: 0, dir: "ch1" },
@@ -25,22 +26,38 @@ try {
   const ru = await edge("/api/admin/assets?kind=page&filename=x.png&width=800&height=1200", readerTok, { method: "PUT", raw: png, headers: { "content-type": "image/png" } });
   check("reader.free: page upload refused", ru.status === 403 || ru.status === 401, `HTTP ${ru.status} ${ru.json?.error ?? ""}`);
 
-  // Admin with only a password (aal1): an admin, but refused until two-factor.
-  const aal1 = await passwordToken(ADMIN_EMAIL, SEED_PW);
-  const as1 = await edge("/api/admin/status", aal1);
-  check("admin at aal1: not treated as an admin until two-factor (is_admin() needs aal2 when mfa_required)", as1.json?.isAdmin === false && as1.json?.aal === "aal1", JSON.stringify(as1.json));
-  const au1 = await edge("/api/admin/assets?kind=page&filename=x.png&width=800&height=1200", aal1, { method: "PUT", raw: png, headers: { "content-type": "image/png" } });
-  check("admin at aal1: page upload refused until two-factor", au1.status === 403 || au1.status === 401, `HTTP ${au1.status} ${au1.json?.error ?? ""}`);
-  const ad1 = await rest("manga_chapters?select=id&limit=1", { headers: { apikey: vars.SUPABASE_ANON_KEY, Authorization: `Bearer ${aal1}` } });
-  const drafts1 = await rest("manga_chapters?status=eq.draft&select=id", { headers: { apikey: vars.SUPABASE_ANON_KEY, Authorization: `Bearer ${aal1}` } });
-  check("admin at aal1: no admin reads through the Data API (drafts hidden)", drafts1.status === 200 && Array.isArray(drafts1.json) && drafts1.json.length === 0 && ad1.status === 200);
+  // Admin with only a password: an admin account, but refused until this session is unlocked.
+  const pw = await passwordToken(ADMIN_EMAIL, SEED_PW);
+  const as1 = await edge("/api/admin/status", pw);
+  check("admin with only a password: not treated as an admin (is_admin() needs an unlocked session); the Worker can email codes",
+    as1.json?.isAdmin === false && as1.json?.adminCodes === true, JSON.stringify(as1.json));
+  const au1 = await edge("/api/admin/assets?kind=page&filename=x.png&width=800&height=1200", pw, { method: "PUT", raw: png, headers: { "content-type": "image/png" } });
+  check("admin with only a password: page upload refused", au1.status === 403 || au1.status === 401, `HTTP ${au1.status} ${au1.json?.error ?? ""}`);
+  const ad1 = await rest("manga_chapters?select=id&limit=1", { headers: { apikey: vars.SUPABASE_ANON_KEY, Authorization: `Bearer ${pw}` } });
+  const drafts1 = await rest("manga_chapters?status=eq.draft&select=id", { headers: { apikey: vars.SUPABASE_ANON_KEY, Authorization: `Bearer ${pw}` } });
+  check("admin with only a password: no admin reads through the Data API (drafts hidden)", drafts1.status === 200 && Array.isArray(drafts1.json) && drafts1.json.length === 0 && ad1.status === 200);
+  let wrong = await edge("/api/admin/unlock/pin", pw, { method: "POST", body: { pin: "0000000" } });
+  if (wrong.status === 429 && wrong.json?.error === "code_too_soon") {
+    // A code went out under a minute ago (an earlier run): the Worker refuses before checking the PIN, so no attempt
+    // was spent. Wait it out and try again.
+    check("a PIN within a minute of the last code is refused before the PIN is checked", Number(wrong.json?.retryAfter) > 0);
+    await new Promise((r) => setTimeout(r, (Number(wrong.json.retryAfter) + 2) * 1000));
+    wrong = await edge("/api/admin/unlock/pin", pw, { method: "POST", body: { pin: "0000000" } });
+  }
+  check("a wrong PIN is refused and counted (or, before the first PIN, setup is asked for)",
+    (wrong.status === 403 && wrong.json?.error === "wrong_pin" && wrong.json?.attemptsLeft <= 4) || (wrong.status === 409 && wrong.json?.error === "pin_not_set" && adminPin.load() === null),
+    `HTTP ${wrong.status} ${wrong.json?.error ?? ""}`);
 
-  // Two-factor through /admin.
+  // The PIN and the emailed code through /admin.
   const pa = await adminSession(browser);
-  check(`admin: two-factor ${pa.enrolled ? "enrolled (TOTP) and verified" : "verified with the enrolled TOTP factor"} at /admin`, true);
-  const aal2 = await pa.token();
-  const as2 = await edge("/api/admin/status", aal2);
-  check("admin after two-factor: session is aal2", as2.json?.isAdmin === true && as2.json?.aal === "aal2", JSON.stringify(as2.json));
+  check(`admin: ${pa.enrolled ? "PIN set with the emailed setup code" : "unlocked with the PIN and the emailed code"} at /admin`, true);
+  const unlocked = await pa.token();
+  const as2 = await edge("/api/admin/status", unlocked);
+  check("admin after the PIN and the code: this session is admin", as2.json?.isAdmin === true, JSON.stringify(as2.json));
+  const as3 = await edge("/api/admin/status", pw);
+  const drafts3 = await rest("manga_chapters?status=eq.draft&select=id", { headers: { apikey: vars.SUPABASE_ANON_KEY, Authorization: `Bearer ${pw}` } });
+  check("the admin's other sign-in session stays locked (the unlock is bound to its own session)",
+    as3.json?.isAdmin === false && Array.isArray(drafts3.json) && drafts3.json.length === 0, JSON.stringify(as3.json));
   await pa.shot(shot("admin-dashboard"));
 
   for (const ch of CHAPTERS) {

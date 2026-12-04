@@ -11,7 +11,7 @@
  */
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { asUser, code, count, MANGA, read, tcgSchema, type Row } from "./supabase-pglite";
+import { ADMIN_UNLOCK, asUser, code, count, MANGA, read, tcgSchema, type Row } from "./supabase-pglite";
 
 const PROBE = read("supabase/verify/access_probe.sql");
 const MATRIX = read("supabase/staging/access_matrix.sql");
@@ -103,10 +103,11 @@ describe("access_probe.sql: who can read whose rows (read-only, for production)"
     expect(at("anon", "profiles")).toBe("own 0, others 0");
     expect(at("anon", "feedback_reports")).toBe("no access");
     expect(at("newcomer", "interest_signups")).toBe("own 0, others 0");
-    // The manga admin: full billing reads with MFA (by design), none without, and no TCG reach either way.
-    expect(at("admin (MFA)", "access_grants (manga)")).toBe("own 0, others 1");
-    expect(at("admin (no MFA)", "access_grants (manga)")).toBe("own 0, others 0");
-    expect(at("admin (MFA)", "match_history")).toBe("own 0, others 0");
+    // The manga admin (here without the unlock tables: the aal2 rule): full billing reads when admin (by design),
+    // none otherwise, and no TCG reach either way.
+    expect(at("admin (unlocked)", "access_grants (manga)")).toBe("own 0, others 1");
+    expect(at("admin (locked)", "access_grants (manga)")).toBe("own 0, others 0");
+    expect(at("admin (unlocked)", "match_history")).toBe("own 0, others 0");
     expect(at("server key", "match_history")).toBe("own 0, others 3");
   });
 
@@ -128,9 +129,54 @@ describe("access_probe.sql: who can read whose rows (read-only, for production)"
     await db.exec("drop policy leak on public.match_history;");
     expect(by(out, "EXPOSED").map((r) => `${r.persona} ${r.object}`)).toEqual([
       "anon match_history", "newcomer match_history", "player A match_history", "player B match_history",
-      "admin (MFA) match_history", "admin (no MFA) match_history",
+      "admin (unlocked) match_history", "admin (locked) match_history",
     ]);
     expect(by(out, "REVIEW").map((r) => r.object)).toContain("match_history.leak");
+  });
+});
+
+describe("access_probe.sql with the admin unlock (PIN + emailed code)", { timeout: 60_000 }, () => {
+  const SESSION = "5e551000-0000-4000-8000-aaaaaaaaaaaa";
+  let db: PGlite;
+  beforeAll(async () => {
+    db = await sharedProject();
+    await asUser(db, null);
+    await db.exec(ADMIN_UNLOCK);
+  }, 60_000);
+
+  const at = (rows: Row[], persona: string, object: string) =>
+    rows.find((r) => r.persona === persona && r.object === object)?.observed;
+
+  it("without a live unlocked session, says so instead of guessing; the locked admin (even at aal2) sees nothing", async () => {
+    const rows = await run(db, PROBE);
+    expect(by(rows, "EXPOSED").map(label)).toEqual([]);
+    expect(by(rows, "CHECK").map(label)).toEqual([]);
+    expect(rows.find((r) => r.persona === "admin (unlocked)")).toMatchObject({ verdict: "n/a", observed: expect.stringMatching(/unlock \/admin/) });
+    expect(at(rows, "admin (locked)", "access_grants (manga)")).toBe("own 0, others 0");
+  });
+
+  it("borrows the admin's live unlocked session, read-only, and sees what an unlocked admin sees", async () => {
+    await asUser(db, null);
+    await db.exec(`insert into auth.sessions (id, user_id) values ('${SESSION}', '${ADMIN}');
+                   insert into public.admin_sessions (session_id, user_id, expires_at) values ('${SESSION}', '${ADMIN}', now() + interval '1 hour');`);
+    const rows = await run(db, PROBE);
+    expect(by(rows, "EXPOSED").map(label)).toEqual([]);
+    expect(at(rows, "admin (unlocked)", "access_grants (manga)")).toBe("own 0, others 1");
+    expect(at(rows, "admin (unlocked)", "match_history")).toBe("own 0, others 0");
+    expect(at(rows, "admin (locked)", "access_grants (manga)")).toBe("own 0, others 0");
+    expect(JSON.stringify(rows)).not.toContain(SESSION);
+    // An expired unlock isn't borrowed.
+    await asUser(db, null);
+    await db.exec(`update public.admin_sessions set expires_at = now() - interval '1 second'`);
+    expect((await run(db, PROBE)).find((r) => r.persona === "admin (unlocked)")?.verdict).toBe("n/a");
+  });
+
+  it("the staging matrix still finds no cross-account write with the unlocked admin", async () => {
+    await asUser(db, null);
+    await db.exec(`update public.admin_sessions set expires_at = now() + interval '1 hour'`);
+    const rows = await run(db, MATRIX);
+    expect(by(rows, "FAIL").map(label)).toEqual([]);
+    expect(rows.some((r) => r.persona === "admin")).toBe(true);
   });
 });
 

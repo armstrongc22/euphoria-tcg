@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 export const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
@@ -19,6 +20,9 @@ export const TCG_MIGRATIONS = readdirSync(path.join(ROOT, "supabase/migrations")
   .sort()
   .map((f) => read(`supabase/migrations/${f}`));
 export const BASELINE = read("supabase/staging/tcg_baseline.sql");
+/** Admin access in three steps (PIN + emailed code): is_admin() needs an unlocked session. */
+export const ADMIN_UNLOCK_FILE = "20261205130000_admin_unlock.sql";
+export const ADMIN_UNLOCK = read(`supabase/migrations/${ADMIN_UNLOCK_FILE}`);
 
 export type Row = Record<string, unknown>;
 
@@ -27,6 +31,29 @@ export async function asUser(db: PGlite, sub: string | null, aal = "aal1"): Prom
   await db.exec("reset role;");
   await db.query("select set_config('request.jwt.claims', $1, false)", [sub ? JSON.stringify({ sub, aal }) : ""]);
   await db.exec(sub ? "set role authenticated;" : "reset role;");
+}
+
+/** A fixed session id per user, so a test can sign the same user in again. */
+export const sessionOf = (sub: string): string => `5e551000-0000-4000-8000-${sub.replace(/-/g, "").slice(-12)}`;
+
+/**
+ * Acts as `sub` in a Supabase session (its JWT carries session_id) that the admin
+ * unlock steps have unlocked, as the PIN and the emailed code do. For an account that
+ * isn't an admin it is just a signed-in session. Needs ADMIN_UNLOCK applied.
+ */
+export async function unlockedAs(db: PGlite, sub: string): Promise<void> {
+  const sid = sessionOf(sub);
+  await db.exec("reset role;");
+  await db.query("select set_config('request.jwt.claims', '', false)");
+  await db.query("insert into auth.sessions (id, user_id) values ($1, $2) on conflict (id) do nothing", [sid, sub]);
+  await db.query(
+    `insert into public.admin_sessions (session_id, user_id, expires_at)
+     select $1, $2, now() + interval '8 hours' where exists (select 1 from public.app_admins where user_id = $2)
+     on conflict (session_id) do update set expires_at = excluded.expires_at`,
+    [sid, sub],
+  );
+  await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub, aal: "aal1", session_id: sid })]);
+  await db.exec("set role authenticated;");
 }
 
 /** The SQLSTATE a statement fails with, or "" when it succeeds. */
@@ -45,8 +72,11 @@ export async function count(db: PGlite, sql: string, params: unknown[] = []): Pr
 
 /** An empty Supabase project: roles, default grants, a minimal auth schema. */
 export async function supabaseShell(): Promise<PGlite> {
-  const db = new PGlite();
+  // pgcrypto lives in Supabase's "extensions" schema (the admin PIN is a bcrypt hash).
+  const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
+    create schema extensions;
+    create extension pgcrypto with schema extensions;
     create role anon nologin;
     create role authenticated nologin;
     create role service_role nologin bypassrls;
@@ -59,6 +89,10 @@ export async function supabaseShell(): Promise<PGlite> {
     create table auth.users (
       id uuid primary key, email text,
       created_at timestamptz not null default now(), last_sign_in_at timestamptz
+    );
+    -- The sign-in sessions (one row per signed-in browser; sign-out deletes it).
+    create table auth.sessions (
+      id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, not_after timestamptz
     );
     create or replace function auth.uid() returns uuid language sql stable as $$
       select (nullif(current_setting('request.jwt.claims', true), '')::json->>'sub')::uuid

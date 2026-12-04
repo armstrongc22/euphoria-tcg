@@ -12,7 +12,11 @@ import {
   detectSpread,
   effectiveImageType,
   emptyChapterForm,
+  cleanCode,
+  cleanPin,
   gateFromStatus,
+  unlockErrorText,
+  weakPin,
   grantActive,
   grantKindLabel,
   isHttpsUrl,
@@ -368,13 +372,39 @@ describe("misc", () => {
   });
 
   it("gates the dashboard from my_admin_status (display only)", () => {
+    const base = { pin_locked_until: null, unlocked_until: null };
     expect(gateFromStatus(null)).toBe("denied");
-    expect(gateFromStatus({ is_admin_account: false, mfa_required: false, aal: "aal2", is_admin: false })).toBe("denied");
-    expect(gateFromStatus({ is_admin_account: true, mfa_required: true, aal: "aal1", is_admin: false })).toBe("mfa");
-    expect(gateFromStatus({ is_admin_account: true, mfa_required: true, aal: "aal2", is_admin: true })).toBe("admin");
-    expect(gateFromStatus({ is_admin_account: true, mfa_required: false, aal: "aal1", is_admin: true })).toBe("admin");
-    // Admin row present but is_admin false for a reason other than MFA: no access.
-    expect(gateFromStatus({ is_admin_account: true, mfa_required: true, aal: "aal2", is_admin: false })).toBe("denied");
+    expect(gateFromStatus({ ...base, is_admin_account: false, pin_set: false, is_admin: false })).toBe("denied");
+    // First time: no PIN yet.
+    expect(gateFromStatus({ ...base, is_admin_account: true, pin_set: false, is_admin: false })).toBe("setup");
+    // Every session after: the PIN and the emailed code.
+    expect(gateFromStatus({ ...base, is_admin_account: true, pin_set: true, is_admin: false })).toBe("unlock");
+    expect(gateFromStatus({ ...base, is_admin_account: true, pin_set: true, is_admin: true, unlocked_until: "2026-12-05T20:00:00Z" }))
+      .toBe("admin");
+    // An answer from before the unlock migration (no pin_set) asks for setup, which the Worker then explains.
+    expect(gateFromStatus({ is_admin_account: true, is_admin: false })).toBe("setup");
+  });
+
+  it("checks PINs and codes as typed, and turns weak PINs away", () => {
+    expect(cleanPin("4815162")).toBe("4815162");
+    for (const bad of ["481516", "48151623", "48151a2", " 4815162"]) expect(cleanPin(bad), bad).toBeNull();
+    expect(cleanCode("1234 5678")).toBe("12345678");
+    expect(cleanCode("1234-5678")).toBe("12345678");
+    expect(cleanCode("1234567")).toBeNull();
+    for (const weak of ["0000000", "7777777", "1234567", "7654321", "8901234", "3210987"]) expect(weakPin(weak), weak).toBe(true);
+    for (const ok of ["4815162", "1234568", "2468024", "1122334"]) expect(weakPin(ok), ok).toBe(false);
+  });
+
+  it("explains each refused step in plain words", () => {
+    expect(unlockErrorText({ code: "wrong_pin", details: { attemptsLeft: 1 } }))
+      .toBe("That PIN isn't right. 1 try left, then it locks for 15 minutes.");
+    expect(unlockErrorText({ code: "wrong_code", details: { attemptsLeft: 3 } })).toBe("That code isn't right. 3 tries left for this code.");
+    expect(unlockErrorText({ code: "pin_locked", details: { lockedUntil: null } })).toMatch(/locked for 15 minutes/);
+    expect(unlockErrorText({ code: "pin_locked", details: { lockedUntil: "2026-12-05T20:15:00Z" } })).toMatch(/locked until \S/);
+    expect(unlockErrorText({ code: "code_too_soon", details: { retryAfter: 42 } })).toBe("A code was just sent. You can ask for another in 42 seconds.");
+    expect(unlockErrorText({ code: "not_configured" })).toMatch(/email settings/);
+    expect(unlockErrorText({ code: "code_expired", message: "That code has expired." })).toBe("That code has expired.");
+    expect(unlockErrorText(null)).toBe("Something went wrong.");
   });
 });
 

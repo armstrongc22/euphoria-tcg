@@ -1,9 +1,9 @@
 /**
  * @vitest-environment jsdom
  *
- * /admin guard + shell. The Supabase client is mocked: my_admin_status() and
- * the MFA API return canned answers. (Real enforcement is in Postgres and the
- * Worker; this pins what the UI shows for each state.)
+ * /admin guard + shell. The Supabase client (my_admin_status) and the Worker's
+ * unlock routes are mocked with canned answers. (Real enforcement is in
+ * Postgres and the Worker; this pins what the UI shows for each step.)
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
@@ -17,55 +17,37 @@ declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 
-type Status = { is_admin_account: boolean; mfa_required: boolean; aal: string; is_admin: boolean };
+const PIN = "4815162";
+const CODE = "12345678";
+const MAILBOX = "admin@euphoriauniverse.com";
 
 const h = vi.hoisted(() => {
   const state = {
-    status: null as unknown,
-    statusAfterVerify: null as unknown,
-    verified: false,
-    factors: [] as Array<{ id: string; factor_type: "totp"; status: "verified" | "unverified"; friendly_name?: string }>,
+    adminAccount: true,
+    pinSet: true,
+    pinLockedUntil: null as string | null,
+    unlocked: false,
+    calls: [] as Array<{ path: string; body: unknown }>,
   };
   const session = { access_token: "tok", user: { id: "user-1", email: "admin@example.com" } };
   const client = {
     auth: {
       getSession: vi.fn(async () => ({ data: { session }, error: null })),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: () => undefined } } })),
-      refreshSession: vi.fn(async () => ({ data: { session }, error: null })),
-      mfa: {
-        listFactors: vi.fn(async () => ({
-          data: {
-            all: state.factors,
-            totp: state.factors.filter((f) => f.status === "verified"),
-            phone: [],
-            webauthn: [],
-          },
-          error: null,
-        })),
-        unenroll: vi.fn(async ({ factorId }: { factorId: string }) => {
-          state.factors = state.factors.filter((f) => f.id !== factorId);
-          return { data: { id: factorId }, error: null };
-        }),
-        enroll: vi.fn(async () => ({
-          data: {
-            id: "factor-new",
-            type: "totp",
-            totp: { qr_code: "data:image/svg+xml;utf-8,<svg></svg>", secret: "SECRETKEY123", uri: "otpauth://x" },
-          },
-          error: null,
-        })),
-        challengeAndVerify: vi.fn(async ({ code }: { factorId: string; code: string }) => {
-          if (code !== "123456") return { data: null, error: { message: "Invalid TOTP code entered" } };
-          state.verified = true;
-          return { data: {}, error: null };
-        }),
-      },
     },
     rpc: vi.fn(async (fn: string) => {
-      if (fn === "my_admin_status") {
-        return { data: state.verified && state.statusAfterVerify ? state.statusAfterVerify : state.status, error: null };
-      }
-      return { data: null, error: null };
+      if (fn !== "my_admin_status") return { data: null, error: null };
+      return {
+        data: {
+          is_admin_account: state.adminAccount,
+          mfa_required: state.adminAccount,
+          pin_set: state.pinSet,
+          pin_locked_until: state.pinLockedUntil,
+          unlocked_until: state.unlocked ? "2026-12-05T20:00:00Z" : null,
+          is_admin: state.adminAccount && state.unlocked,
+        },
+        error: null,
+      };
     }),
   };
   return { state, client };
@@ -76,29 +58,55 @@ vi.mock("@euphoria/core/supabase-client", () => ({ getSupabaseClient: () => h.cl
 const ME = {
   user: { id: "user-1", email: "admin@example.com" },
   emailVerified: true,
-  admin: { isAdmin: false, aal: "aal1" },
+  admin: { isAdmin: false },
   premium: { active: false, source: null, subscription: null },
   billing: { checkoutEnabled: false, livemode: false, hasCustomer: false },
 };
+
+/** The Worker, as far as the gate uses it. */
+function worker(path: string, body: Record<string, unknown>): [number, unknown] {
+  const sent = { sent: true, to: MAILBOX, expiresAt: "2026-12-05T12:10:00Z" };
+  switch (path) {
+    case "/api/me":
+      return [200, { ...ME, admin: { isAdmin: h.state.unlocked } }];
+    case "/api/admin/setup/code":
+      return [200, sent];
+    case "/api/admin/setup/pin":
+      if (body["code"] !== CODE) return [403, { error: "wrong_code", message: "That code isn't right.", attemptsLeft: 4 }];
+      h.state.pinSet = true;
+      h.state.unlocked = true;
+      return [200, { unlocked: true, unlockedUntil: "2026-12-05T20:00:00Z" }];
+    case "/api/admin/unlock/pin":
+      return body["pin"] === PIN
+        ? [200, sent]
+        : [403, { error: "wrong_pin", message: "That PIN isn't right.", attemptsLeft: 4 }];
+    case "/api/admin/unlock/code":
+      if (body["code"] !== CODE) return [403, { error: "wrong_code", message: "That code isn't right.", attemptsLeft: 2 }];
+      h.state.unlocked = true;
+      return [200, { unlocked: true, unlockedUntil: "2026-12-05T20:00:00Z" }];
+    case "/api/admin/lock":
+      h.state.unlocked = false;
+      return [200, { locked: true }];
+    default:
+      return [404, { error: "not_found" }];
+  }
+}
 
 beforeAll(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 });
 
 beforeEach(() => {
-  h.state.status = null;
-  h.state.statusAfterVerify = null;
-  h.state.verified = false;
-  h.state.factors = [];
+  Object.assign(h.state, { adminAccount: true, pinSet: true, pinLockedUntil: null, unlocked: false, calls: [] });
   vi.clearAllMocks();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      headers: { get: () => "application/json" },
-      json: async () => ME,
-    })),
+    vi.fn(async (path: string, init?: { body?: string }) => {
+      const body = init?.body ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+      h.state.calls.push({ path, body });
+      const [status, data] = worker(path, body);
+      return { ok: status < 400, status, headers: { get: () => "application/json" }, json: async () => data };
+    }),
   );
 });
 
@@ -142,6 +150,13 @@ async function waitFor(check: () => boolean, tries = 50): Promise<void> {
   expect(check()).toBe(true);
 }
 
+/** The input whose label reads `label`. */
+function field(host: HTMLElement, label: string): HTMLInputElement {
+  const l = [...host.querySelectorAll("label")].find((x) => x.querySelector("span")?.textContent === label);
+  expect(l, label).toBeDefined();
+  return l!.querySelector("input")!;
+}
+
 function typeInto(input: HTMLInputElement, value: string): void {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
   act(() => {
@@ -150,68 +165,102 @@ function typeInto(input: HTMLInputElement, value: string): void {
   });
 }
 
-const status = (s: Status) => s;
+const button = (host: HTMLElement, text: string) => {
+  const b = [...host.querySelectorAll("button")].find((x) => x.textContent === text);
+  expect(b, text).toBeDefined();
+  return b!;
+};
+const submit = (host: HTMLElement) => act(() => host.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
+const alertText = (host: HTMLElement) => host.querySelector("[role=alert]")?.textContent ?? "";
+const dashboard = (host: HTMLElement) => host.querySelector("nav[aria-label='Dashboard sections']") !== null;
+const posted = (path: string) => h.state.calls.filter((c) => c.path === path).map((c) => c.body);
 
 describe("AdminLayout", () => {
   it("shows a plain no-access message to non-admin accounts", async () => {
-    h.state.status = status({ is_admin_account: false, mfa_required: false, aal: "aal1", is_admin: false });
+    h.state.adminAccount = false;
     const host = mount();
     await waitFor(() => host.textContent?.includes("You don't have access to this page.") ?? false);
     expect(host.querySelector("nav")).toBeNull();
-    expect(host.textContent).not.toMatch(/two-factor|admin|MFA/i);
+    expect(host.textContent).not.toMatch(/PIN|admin|code/i);
     expect(host.querySelector("[data-testid=child]")).toBeNull();
   });
 
-  it("asks an admin account at aal1 for the two-factor code", async () => {
-    h.state.status = status({ is_admin_account: true, mfa_required: true, aal: "aal1", is_admin: false });
-    h.state.factors = [{ id: "factor-1", factor_type: "totp", status: "verified", friendly_name: "Phone" }];
+  it("first time: emails a setup code, then sets the PIN and opens the dashboard", async () => {
+    h.state.pinSet = false;
     const host = mount();
-    await waitFor(() => host.querySelector("input[autocomplete=one-time-code]") !== null);
-    expect(host.textContent).toContain("Two-factor verification");
-    expect(host.querySelector("nav")).toBeNull();
-    expect(host.querySelector("[data-testid=child]")).toBeNull();
-  });
+    await waitFor(() => host.textContent?.includes("Set your admin PIN") ?? false);
+    expect(dashboard(host)).toBe(false);
+    act(() => button(host, "Email the setup code").click());
+    await waitFor(() => host.textContent?.includes(MAILBOX) ?? false);
+    expect(posted("/api/admin/setup/code")).toHaveLength(1);
 
-  it("verifies the code, refreshes the session and then shows the dashboard", async () => {
-    h.state.status = status({ is_admin_account: true, mfa_required: true, aal: "aal1", is_admin: false });
-    h.state.statusAfterVerify = status({ is_admin_account: true, mfa_required: true, aal: "aal2", is_admin: true });
-    h.state.factors = [{ id: "factor-1", factor_type: "totp", status: "verified" }];
-    const host = mount();
-    await waitFor(() => host.querySelector("input[autocomplete=one-time-code]") !== null);
-    const input = host.querySelector<HTMLInputElement>("input[autocomplete=one-time-code]")!;
+    typeInto(field(host, "Code from the email"), "1234 5678");
+    typeInto(field(host, "New PIN (7 digits)"), "1234567");
+    typeInto(field(host, "Repeat the new PIN"), "1234567");
+    submit(host);
+    await waitFor(() => alertText(host).includes("too easy to guess"));
+    typeInto(field(host, "New PIN (7 digits)"), PIN);
+    typeInto(field(host, "Repeat the new PIN"), "4815160");
+    submit(host);
+    await waitFor(() => alertText(host).includes("don't match"));
+    expect(posted("/api/admin/setup/pin")).toHaveLength(0);
+    expect(field(host, "New PIN (7 digits)").type).toBe("password");
 
-    typeInto(input, "000000");
-    act(() => host.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
-    await waitFor(() => host.querySelector("[role=alert]")?.textContent?.includes("Invalid") ?? false);
-    expect(h.client.auth.refreshSession).not.toHaveBeenCalled();
-
-    typeInto(host.querySelector<HTMLInputElement>("input[autocomplete=one-time-code]")!, "123456");
-    act(() => host.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
-    await waitFor(() => host.querySelector("nav[aria-label='Dashboard sections']") !== null);
-    expect(h.client.auth.mfa.challengeAndVerify).toHaveBeenLastCalledWith({ factorId: "factor-1", code: "123456" });
-    expect(h.client.auth.refreshSession).toHaveBeenCalled();
+    typeInto(field(host, "Repeat the new PIN"), PIN);
+    submit(host);
+    await waitFor(() => dashboard(host));
+    expect(posted("/api/admin/setup/pin")).toEqual([{ code: CODE, pin: PIN }]);
     expect(host.querySelector("[data-testid=child]")).not.toBeNull();
   });
 
-  it("enrolls a new authenticator after clearing an unfinished one", async () => {
-    h.state.status = status({ is_admin_account: true, mfa_required: true, aal: "aal1", is_admin: false });
-    h.state.factors = [{ id: "stale", factor_type: "totp", status: "unverified" }];
+  it("unlocks with the PIN, then the emailed code, explaining each refusal", async () => {
     const host = mount();
-    await waitFor(() => [...host.querySelectorAll("button")].some((b) => b.textContent === "Set up two-factor"));
-    const setup = [...host.querySelectorAll("button")].find((b) => b.textContent === "Set up two-factor")!;
-    act(() => setup.click());
-    await waitFor(() => host.querySelector("img.adm-qr") !== null);
-    expect(h.client.auth.mfa.unenroll).toHaveBeenCalledWith({ factorId: "stale" });
-    expect(h.client.auth.mfa.enroll).toHaveBeenCalledWith(expect.objectContaining({ factorType: "totp" }));
-    expect(host.querySelector("img.adm-qr")!.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
-    expect(host.textContent).toContain("SECRETKEY123");
-    expect(host.querySelector("input[autocomplete=one-time-code]")).not.toBeNull();
+    await waitFor(() => host.textContent?.includes("Unlock the dashboard") ?? false);
+    expect(host.querySelector("[aria-current=step]")?.textContent).toBe("2. PIN");
+    const pin = field(host, "Admin PIN");
+    expect(pin.type).toBe("password");
+
+    typeInto(pin, "0000000");
+    submit(host);
+    await waitFor(() => alertText(host).includes("4 tries left"));
+    typeInto(field(host, "Admin PIN"), PIN);
+    submit(host);
+    await waitFor(() => host.querySelector("[aria-current=step]")?.textContent === "3. Emailed code");
+    expect(host.textContent).toContain(MAILBOX);
+    expect(posted("/api/admin/unlock/pin").at(-1)).toEqual({ pin: PIN });
+
+    typeInto(field(host, "Code from the email"), "99999999");
+    submit(host);
+    await waitFor(() => alertText(host).includes("2 tries left for this code"));
+    typeInto(field(host, "Code from the email"), "1234-5678");
+    submit(host);
+    await waitFor(() => dashboard(host));
+    expect(posted("/api/admin/unlock/code").at(-1)).toEqual({ code: CODE });
+    // The nav's admin state is refreshed with it.
+    expect(h.state.calls.filter((c) => c.path === "/api/me").length).toBeGreaterThanOrEqual(2);
   });
 
-  it("shows the dashboard shell with the sub-nav for an admin at aal2", async () => {
-    h.state.status = status({ is_admin_account: true, mfa_required: true, aal: "aal2", is_admin: true });
+  it("asking for a new code goes back to the PIN", async () => {
     const host = mount();
-    await waitFor(() => host.querySelector("nav[aria-label='Dashboard sections']") !== null);
+    await waitFor(() => host.textContent?.includes("Unlock the dashboard") ?? false);
+    typeInto(field(host, "Admin PIN"), PIN);
+    submit(host);
+    await waitFor(() => host.textContent?.includes(MAILBOX) ?? false);
+    act(() => button(host, "enter the PIN again for a new code").click());
+    await waitFor(() => host.querySelector("[aria-current=step]")?.textContent === "2. PIN");
+    expect(field(host, "Admin PIN").value).toBe("");
+  });
+
+  it("says when the PIN is locked", async () => {
+    h.state.pinLockedUntil = new Date(Date.now() + 10 * 60_000).toISOString();
+    const host = mount();
+    await waitFor(() => alertText(host).includes("locked until"));
+  });
+
+  it("shows the dashboard shell with the sub-nav to an unlocked admin, and Lock locks it", async () => {
+    h.state.unlocked = true;
+    const host = mount();
+    await waitFor(() => dashboard(host));
     const nav = host.querySelector("nav[aria-label='Dashboard sections']")!;
     const links = [...nav.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]);
     expect(links).toEqual([
@@ -224,13 +273,18 @@ describe("AdminLayout", () => {
       ["Settings", "/admin/settings"],
     ]);
     expect(host.textContent).toContain("Publishing dashboard");
+    expect(host.textContent).toContain("Unlocked until");
     expect(host.querySelector("[data-testid=child]")).not.toBeNull();
     await waitFor(() => host.textContent?.includes("Test mode") ?? false);
-    expect(h.client.auth.mfa.listFactors).not.toHaveBeenCalled();
+
+    act(() => button(host, "Lock").click());
+    await waitFor(() => host.textContent?.includes("Unlock the dashboard") ?? false);
+    expect(posted("/api/admin/lock")).toHaveLength(1);
+    expect(dashboard(host)).toBe(false);
   });
 
   it("marks admin pages noindex while mounted", async () => {
-    h.state.status = status({ is_admin_account: false, mfa_required: false, aal: "aal1", is_admin: false });
+    h.state.adminAccount = false;
     mount();
     expect(document.head.querySelector('meta[name="robots"][content="noindex"]')).not.toBeNull();
     act(() => root?.unmount());

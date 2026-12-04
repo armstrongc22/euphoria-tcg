@@ -48,8 +48,8 @@ real request.
 | anon (not signed in) | No, on every table. `feedback_reports`: no access at all. | No |
 | A signed-in account with no data | No | No |
 | An unrelated player | No: each player sees only their own profile, matches, cards, rewards and decks | No, except the PvP gap below |
-| Manga admin, with MFA | No TCG rows at all. Billing and grant tables in full, by design (`is_admin()`). | No TCG rows |
-| Manga admin, without MFA | No, not even billing | No |
+| Manga admin, unlocked (PIN + emailed code) | No TCG rows at all. Billing and grant tables in full, by design (`is_admin()`). | No TCG rows |
+| Manga admin, locked | No, not even billing | No |
 | Server key (`service_role`) | Everything (it bypasses RLS) | Everything until SR-2(a) is applied |
 
 How it was tested:

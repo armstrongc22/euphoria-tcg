@@ -1,10 +1,10 @@
 /** Small shared pieces for the admin pages (styles: admin.css). */
 import "./admin.css";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { api } from "../api";
+import { ApiError, api } from "../api";
 import { useAuth } from "../auth";
 import { Badge } from "../ui";
-import { charLen, chunk, STATE_LABEL, type AssetKind, type ChapterState } from "./adminLogic";
+import { charLen, chunk, STATE_LABEL, unlockErrorText, type AssetKind, type ChapterState } from "./adminLogic";
 import { deleteAssetIfUnreferenced, errorText } from "./adminDb";
 import { IMAGE_ACCEPT, uploadImage } from "./upload";
 
@@ -266,4 +266,49 @@ export function StateBadge({ state }: { state: ChapterState }) {
   const tone =
     state === "draft" ? "draft" : state === "scheduled" ? "scheduled" : state === "published" ? "new" : "neutral";
   return <Badge tone={tone}>{STATE_LABEL[state]}</Badge>;
+}
+
+// ── The admin PIN and emailed codes ──────────────────────────────────────────
+
+/** The admin's words for a refused unlock or PIN step. */
+export const stepError = (e: unknown): string => (e instanceof ApiError ? unlockErrorText(e) : errorText(e));
+
+/** A PIN or code field: digits only, masked for a PIN. */
+export function DigitsField({
+  label,
+  name,
+  value,
+  onChange,
+  secret = false,
+  length,
+  autoComplete = "off",
+}: {
+  label: string;
+  /** A stable field name (admin-pin, admin-code, admin-new-pin…), for password managers and the browser suites. */
+  name: string;
+  value: string;
+  onChange: (v: string) => void;
+  secret?: boolean;
+  length: number;
+  autoComplete?: string;
+}) {
+  const id = useId();
+  return (
+    <label className="pf-field" htmlFor={id}>
+      <span>{label}</span>
+      <input
+        id={id}
+        name={name}
+        className="pf-input adm-code"
+        type={secret ? "password" : "text"}
+        inputMode="numeric"
+        autoComplete={autoComplete}
+        // A code may be typed or pasted as "1234 5678".
+        maxLength={secret ? length : length + 1}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required
+      />
+    </label>
+  );
 }

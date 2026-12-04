@@ -4,8 +4,8 @@
  *
  * NavAccount: Sign in / Account. NavEditor: "Editor", to the publishing
  * dashboard (/admin: chapters, manga pages and the blog), shown only to an
- * admin account. An admin whose session isn't two-factor verified yet lands on
- * the dashboard's existing two-factor step first; Postgres and the Worker
+ * admin account. An admin whose session isn't unlocked yet lands on the
+ * dashboard's PIN and emailed-code steps first; Postgres and the Worker
  * enforce access either way, this only decides what the nav shows.
  */
 import { useEffect, useState } from "react";
@@ -32,7 +32,7 @@ const adminAccountChecks = new Map<string, Promise<boolean>>();
 
 /**
  * Whether the signed-in account is an admin account (an app_admins row),
- * before or after its two-factor step. False while unknown and when signed out.
+ * before or after its PIN and emailed-code steps. False while unknown and when signed out.
  */
 export function useIsAdminAccount(): boolean {
   const auth = useAuthOptional();
