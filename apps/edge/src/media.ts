@@ -44,7 +44,7 @@ export class R2MediaStore implements MediaStore {
   }
 }
 
-export const MEDIA_KEY_RE = /^(cover|page|artwork)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg|png|avif)$/;
+export const MEDIA_KEY_RE = /^(cover|page|artwork|blog)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg|png|avif)$/;
 
 const EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
@@ -152,7 +152,7 @@ export function mediaCacheKey(baseUrl: string, key: string): Request {
  *    and never for longer than the signature itself lasts (`browserMaxAge`), so
  *    a lapsed reader or the next person on a shared device can't reopen pages
  *    from the browser cache;
- *  - public: covers/roadmap art — shareable (social previews may embed them).
+ *  - public: covers/roadmap art/blog images — shareable (social previews may embed them).
  */
 export async function serveObject(
   request: Request,

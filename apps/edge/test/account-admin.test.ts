@@ -96,7 +96,32 @@ describe("admin uploads", () => {
     expect((await upload(tok(ADMIN, "aal2"), jpegBytes, "image/webp")).status).toBe(400);
     expect((await upload(tok(ADMIN, "aal2"), WEBP, "image/svg+xml")).status).toBe(400);
     expect((await upload(tok(ADMIN, "aal2"), WEBP, "image/webp", "script")).status).toBe(400);
+    for (const kind of ["", "constructor", "__proto__", "toString", "BLOG"]) {
+      expect((await upload(tok(ADMIN, "aal2"), WEBP, "image/webp", kind)).status, kind).toBe(400);
+    }
     expect(h.store.objects.size).toBe(0);
+  });
+
+  it("accepts blog images with the same checks, under blog/ keys, up to 15 MiB", async () => {
+    expect((await upload(tok(ADMIN, "aal1"), WEBP, "image/webp", "blog")).status).toBe(403);
+    const res = await upload(tok(ADMIN, "aal2"), WEBP, "image/webp", "blog");
+    expect(res.status).toBe(201);
+    const { asset }: any = await res.json();
+    expect(asset).toMatchObject({ kind: "blog", content_type: "image/webp", created_by: ADMIN });
+    expect(asset.r2_key).toMatch(/^blog\/[0-9a-f-]{36}\.webp$/);
+    expect(h.store.objects.has(asset.r2_key)).toBe(true);
+
+    expect((await upload(tok(ADMIN, "aal2"), new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/webp", "blog")).status).toBe(400);
+    expect((await upload(tok(ADMIN, "aal2"), WEBP, "image/svg+xml", "blog")).status).toBe(400);
+    const tooBig = new Uint8Array(15 * 1024 * 1024 + 1);
+    tooBig.set(WEBP);
+    expect((await upload(tok(ADMIN, "aal2"), tooBig, "image/webp", "blog")).status).toBe(413);
+    expect(h.store.objects.size).toBe(1);
+
+    // A draft's image previews in the admin through a signed URL.
+    const urls: any = await (await h.call("POST", "/api/admin/media-urls", { token: tok(ADMIN, "aal2"), body: { assetIds: [asset.id] } })).json();
+    expect(urls.urls[asset.id]).toMatch(/^\/media\/s\/blog\//);
+    expect((await h.call("GET", urls.urls[asset.id])).status).toBe(200);
   });
 
   it("removes the stored object if the database insert fails", async () => {

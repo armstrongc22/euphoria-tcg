@@ -142,7 +142,8 @@ export interface MoneyEventRow {
 
 export interface MediaAssetRow {
   id: string;
-  kind: "cover" | "page" | "artwork";
+  /** 'blog': images of blog posts (public while a published post uses them, see media_public_asset). */
+  kind: "cover" | "page" | "artwork" | "blog";
   r2_key: string;
   content_type: string;
   bytes: number;

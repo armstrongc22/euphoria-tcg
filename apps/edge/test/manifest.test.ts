@@ -190,6 +190,23 @@ describe("media delivery", () => {
     expect((await h.call("GET", "/media/p/not-a-uuid")).status).toBe(404);
   });
 
+  it("public media serves a blog image while the database marks it public (a published post uses it)", async () => {
+    const blogId = "b1060000-0000-4000-8000-000000000000";
+    const blogKey = `blog/${blogId}.webp`;
+    h.store.objects.set(blogKey, { body: new ArrayBuffer(4), contentType: "image/webp" });
+    expect((await h.call("GET", `/media/p/${blogId}`)).status).toBe(404); // a draft's image
+    clearPublicVerdictCache();
+    h.repo.publicAssets.set(blogId, { r2_key: blogKey, content_type: "image/webp" });
+    const res = await h.call("GET", `/media/p/${blogId}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/webp");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect(res.headers.get("cross-origin-resource-policy")).toBe("cross-origin");
+    expect((await h.call("HEAD", `/media/p/${blogId}`)).status).toBe(200);
+    // Unsigned, the private route still refuses the same object.
+    expect((await h.call("GET", `/media/s/${blogKey}`)).status).toBe(403);
+  });
+
   it("paid page images have no public URL: unsigned, guessed, reused or cross-origin requests all fail", async () => {
     h.repo.manifests.set("premium", chapter("premium"));
     // An anonymous reader of a premium chapter gets no URL at all for locked pages.

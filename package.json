@@ -26,7 +26,7 @@
     "cards:optimize": "node scripts/optimize-card-art.mjs",
     "brand:optimize": "node scripts/optimize-brand-art.mjs",
     "edge:dev": "wrangler dev -c apps/edge/wrangler.jsonc --test-scheduled",
-    "edge:test": "vitest run apps/edge packages/core/test/manga-platform.rls.test.ts"
+    "edge:test": "vitest run apps/edge packages/core/test/manga-platform.rls.test.ts packages/core/test/blog-posts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.4",

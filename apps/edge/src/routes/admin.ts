@@ -19,7 +19,10 @@ const MAX_BYTES: Record<MediaAssetRow["kind"], number> = {
   cover: 15 * 1024 * 1024,
   page: 25 * 1024 * 1024,
   artwork: 25 * 1024 * 1024,
+  blog: 15 * 1024 * 1024,
 };
+
+const isAssetKind = (v: string | null): v is MediaAssetRow["kind"] => v !== null && Object.hasOwn(MAX_BYTES, v);
 
 async function requireAdmin(ctx: RequestContext): Promise<AuthUser> {
   const user = await ctx.requireUser();
@@ -73,7 +76,7 @@ export async function status(ctx: RequestContext): Promise<Response> {
 
 /**
  * PUT /api/admin/assets?kind=page&filename=001.webp&width=1600&height=2400
- * Body: the raw image bytes. Content-Type must be the image type.
+ * kind: cover | page | artwork | blog. Body: the raw image bytes. Content-Type must be the image type.
  */
 export async function uploadAsset(ctx: RequestContext): Promise<Response> {
   const user = await requireAdmin(ctx);
@@ -83,7 +86,7 @@ export async function uploadAsset(ctx: RequestContext): Promise<Response> {
 
   const q = ctx.url.searchParams;
   const kind = q.get("kind");
-  if (kind !== "cover" && kind !== "page" && kind !== "artwork") throw badRequest("invalid_kind");
+  if (!isAssetKind(kind)) throw badRequest("invalid_kind");
   const contentType = (ctx.request.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   const ext = extensionFor(contentType);
   if (!ext) throw badRequest("unsupported_type", "Upload WebP, JPEG, PNG or AVIF images.");
