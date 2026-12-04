@@ -106,15 +106,21 @@ export function prepareFaces(geo) {
   geo.setAttribute("aRoof", new THREE.BufferAttribute(roof, 2));
 }
 
-export function patchFacade(mat, stone) {
+// party: a party city's buildings (party.js): their windows lit round the clock, magenta, violet and cyan among the warm.
+export function patchFacade(mat, stone, party = false) {
   if (!mat || done.has(mat)) return;
   done.add(mat);
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uStone = { value: stone ? 1 : 0 };
+    sh.uniforms.uParty = { value: party ? 1 : 0 };
     sh.uniforms.uNight = uNight;
     sh.vertexShader = "attribute vec4 aFace; attribute vec2 aRoof; varying vec4 vFace; varying vec2 vRoof; varying vec3 vOp; varying vec3 vOn;\n" +
       sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vFace = aFace; vRoof = aRoof; vOp = position; vOn = normal;");
-    sh.fragmentShader = `varying vec4 vFace; varying vec2 vRoof; varying vec3 vOp; varying vec3 vOn; uniform float uStone; uniform float uNight;
+    sh.fragmentShader = `varying vec4 vFace; varying vec2 vRoof; varying vec3 vOp; varying vec3 vOn; uniform float uStone; uniform float uNight; uniform float uParty;
+vec3 fLampCol(float k, vec3 warm) {               // a party town's lamps: magenta, violet and cyan among the warm ones
+  vec3 p = k < 0.17 ? vec3(1.0, 0.2, 0.75) : k < 0.25 ? vec3(0.62, 0.3, 1.0) : k < 0.28 ? vec3(0.25, 0.95, 0.9) : warm;
+  return mix(warm, p, uParty);
+}
 float fHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
 float fNoise(vec2 p) { vec2 i = floor(p), f = fract(p), w = f * f * (3.0 - 2.0 * f);
   return mix(mix(fHash(i), fHash(i + vec2(1.0, 0.0)), w.x), mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), w.x), w.y); }
@@ -154,14 +160,15 @@ float fBox(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return max(d.x, d.
         vec3 avg = mix(base, vec3(0.1, 0.12, 0.15), glassShare * 0.75);
         float px = max(fwidth(fl), fwidth(bu));
         vec3 col = mix(pat, avg, smoothstep(0.07, 0.3, px));
-        float lampShare = mix(0.035, 0.45, uNight);                             // by night more lamps come on
-        vec3 lampC = mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.5), fract(h * 37.0)) * win * step(h, lampShare);
-        vec3 lampAvg = vec3(1.0, 0.7, 0.4) * glassShare * lampShare * 0.8;
+        float lampShare = mix(mix(0.035, 0.45, uNight), mix(0.25, 0.6, uNight), uParty);   // by night more lamps come on
+        float lit = mix(uNight, max(uNight, 0.3), uParty);                     // a party town is lit by day too
+        vec3 lampC = fLampCol(fract(h * 53.0), mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.5), fract(h * 37.0))) * win * step(h, lampShare);
+        vec3 lampAvg = mix(vec3(1.0, 0.7, 0.4), vec3(0.95, 0.55, 0.62), uParty) * glassShare * lampShare * 0.8;
         // windows too small to draw light up in blocks (3 bays by 2 storeys), so a far wall reads as scattered lights
         float bh = fHash(floor(vec2(bu / 3.0, fl / 2.0)) + vec2(sty * 57.0, vFace.x * 0.37));
-        vec3 block = mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.5), fract(bh * 23.0)) * glassShare * 0.9 * step(bh, lampShare)
+        vec3 block = fLampCol(fract(bh * 41.0), mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.5), fract(bh * 23.0))) * glassShare * 0.9 * step(bh, lampShare)
           * step(1.2, z) * step(1.0, top);
-        fLamp = mix(mix(lampC * 2.2, block, smoothstep(0.07, 0.3, px)), lampAvg * 1.1, smoothstep(0.25, 0.8, px / 3.0)) * uNight;
+        fLamp = mix(mix(lampC * 2.2, block, smoothstep(0.07, 0.3, px)), lampAvg * 1.1, smoothstep(0.25, 0.8, px / 3.0)) * lit;
         col *= mix(0.84, 1.0, smoothstep(0.0, 1.4, min(u, Wd - u)));            // corners
         col *= mix(0.7, 1.0, smoothstep(0.0, 2.2, z));                          // the foot
         diffuseColor.rgb = col;

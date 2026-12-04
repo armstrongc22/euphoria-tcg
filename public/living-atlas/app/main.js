@@ -9,6 +9,7 @@ import { makeWater } from "./water.js";
 import { prepareFaces, patchFacade, uNight } from "./facade.js";
 import { lightAt, phaseOf, makeStars } from "./daylight.js";
 import { makeRoads } from "./roads.js";
+import { makeParty } from "./party.js";
 
 const T0 = performance.now();
 const ms = () => `${Math.round(performance.now() - T0)} ms`;
@@ -457,6 +458,11 @@ function firstHit(o, dir, reach) {
 // origin_km_asl; the terrain export leaves a hole where they lie.
 // A long city (Hellsmouth, both coasts of a 72 km strait) comes in pieces (manifest "chunks"): each is placed like the city and picks its own LOD
 // by the camera's distance to the piece's centre (city metres, +x east, +y north), less its reach.
+// The criminal party cities (party.js, owner 2026-12-04): Tortuga, Porta Carnage and Terraville lit in their art's colours
+// round the clock, with glow, Tortuga's fireworks, Porta Carnage's turning Ferris wheels and Terraville's searchlights.
+const party = makeParty({ world, camera, renderer, lite: LITE, coarse: COARSE, off: /[?&]party=0/.test(location.search) });   // ?party=0: without it, for checks
+window.__atlasParty = () => ({ ...party.stats, wheels: party.wheels() });
+window.__atlasPartyGlow = (on) => party.glow(on);
 const cities = manifest.cities.flatMap((c) => {
   const p = toWorld(c.map_px[0], c.map_px[1]);
   const terrain = c.display_mode === "terrain";
@@ -546,7 +552,7 @@ function waterOf(c, g) {                                   // a city's water, fa
     }
     if (/^M_City_water(\.\d+)?$/.test(nm)) water.patchCityWater(o.material);
     else if (/^M_City_falls?(\.\d+)?$/.test(nm)) { water.patchFalls(o.material); water.addMist(o, c.display_mode === "terrain"); }
-    else if (/^M_City_(paint|stone)(\.\d+)?$/.test(nm)) { prepareFaces(o.geometry); patchFacade(o.material, /stone/.test(nm)); }
+    else if (/^M_City_(paint|stone)(\.\d+)?$/.test(nm)) { prepareFaces(o.geometry); patchFacade(o.material, /stone/.test(nm), party.has(c.id)); }
     shadowDirty = true;
     o.castShadow = !/water|falls?|glow|neon|laser|spray|steam|foam|cloud|portal|fire|lava|brine|shoal|ground|sand|turf|yard|road|pave/i.test(nm);
   });
@@ -593,6 +599,7 @@ async function setCityLod(c, l) {
     const g = (await load(c.files[l])).scene;
     if (c.ground_as_terrain && terrainMaterial) groundAsTerrain(c, g);   // opt-in per city (Musa), from city.json
     waterOf(c, g);
+    party.dress(c, g, l);
     (c.bytes ??= [])[l] = slim(g);
     if (c.uprights) g.traverse((o) => {                  // a landmark whose origin is its foot: true height on the stretched terrain
       if (o.userData?.upright) { upright(o, 1 / VEX); o.scale.y = 1 / VEX / world.scale.y; }
@@ -632,6 +639,7 @@ function dropLod(c, k) {
   for (const m of mats) { for (const v of Object.values(m)) if (v?.isTexture && v.userData?.mimeType) v.dispose(); m.dispose(); }
   for (const list of [uprights, lifts]) for (let i = list.length - 1; i >= 0; i--) if (gone.has(list[i][0])) list.splice(i, 1);
   water.forget(gone);
+  party.forget(gone);
   stats.lodsDropped = (stats.lodsDropped || 0) + 1;
 }
 function evictLods(now) {
@@ -1396,6 +1404,7 @@ function applyDaylight() {
   }
   for (const m of metalMats) m.envMapIntensity = L.level;
   stars.material.opacity = L.stars; stars.visible = L.stars > 0.01;
+  party.setNight(L.night);
   shadowDirty = true;
   $("light").textContent = `Lit for your local time: ${date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, ${phaseOf(date, L.elevation)}.`;
 }
@@ -1439,6 +1448,7 @@ renderer.setAnimationLoop(() => {
   for (const m of fogMats) m.uniforms.uTime.value = now / 1000;
   updateLifts(now);
   water.update(now);
+  party.update(now);
   for (const g of pins.children) {                         // near-constant screen size, upright whatever the relief
     const d = camera.position.distanceTo(g.getWorldPosition(tmpV)), k = THREE.MathUtils.clamp(d * 0.11, 0.0005, 1);
     g.scale.set(k, k / world.scale.y, k);
