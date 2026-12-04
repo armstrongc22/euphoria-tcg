@@ -36,6 +36,7 @@
   #layers summary { cursor: pointer; color: var(--accent); font-size: 12px; letter-spacing: .04em; }
   #layers label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
   #layers .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .sw.dark { box-shadow: 0 0 0 1.5px #d9d3c4; }
   #layers .note { color: var(--mute); font-size: 11px; }
   #popup { left: 12px; bottom: 12px; max-width: min(380px, calc(100vw - 48px)); display: none; }
   #popup h3 { margin: 0 0 4px; font-size: 15px; }
@@ -115,6 +116,7 @@
   <h2>Roads</h2><div id="roads"></div>
   <h2>Journeys</h2><div id="journeys"></div>
   <h2>Weather</h2><div id="weather"></div>
+  <h2>Light</h2><div id="light" class="note"></div>
 </details>
 <script>if (matchMedia("(max-width: 640px), (max-height: 500px)").matches) for (const id of ["layers", "places"]) document.getElementById(id).removeAttribute("open");</script>
 <div id="popup" class="panel" role="dialog" aria-label="Location"><button id="popup-close" aria-label="Close">×</button><h3 id="p-name"></h3><div class="meta" id="p-meta"></div><div id="p-desc"></div></div>

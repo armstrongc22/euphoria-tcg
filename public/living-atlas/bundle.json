@@ -1,10 +1,10 @@
 {
  "source": "EUPHORIA_LivingAtlas",
- "commit": "ef7029c",
+ "commit": "047de02",
  "uncommitted_changes": false,
- "made": "2026-12-04T15:42:41Z",
- "files": 332,
- "bytes": 184161148,
+ "made": "2026-12-04T16:19:29Z",
+ "files": 333,
+ "bytes": 184175467,
  "largest": [
   "assets/porttroy_lod0.glb",
   9405780

@@ -6,7 +6,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { makeWater } from "./water.js";
-import { prepareFaces, patchFacade } from "./facade.js";
+import { prepareFaces, patchFacade, uNight } from "./facade.js";
+import { lightAt, phaseOf, makeStars } from "./daylight.js";
 import { makeRoads } from "./roads.js";
 
 const T0 = performance.now();
@@ -84,9 +85,12 @@ if (acrossFit() > 1) {                                     // a tall screen: fro
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI / 2 - 0.05; controls.minDistance = 0.0015; controls.maxDistance = D * 1.5;   // in to about 170 m (polish pass; was 2.2 km)
-scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x3a3226, 1.1));
+const hemi = new THREE.HemisphereLight(0xdfe8f2, 0x3a3226, 1.1);
+scene.add(hemi);
+// The sun (by night, the moon): its direction, colour and strength follow the visitor's clock (daylight.js, applyDaylight).
+// These are the approved afternoon values, from the west-north-west like the review renders.
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
-sun.position.set(-6, 5, -2.5);                             // from the west-north-west, like the review renders
+sun.position.set(-6, 5, -2.5);
 scene.add(sun);
 // The sun's shadow (polish pass, 2026-12-03): the cities cast it, the ground, the terrain and the water receive it. Its box
 // follows the camera's target and scales with the view, so a street shows crisp shadows (about 0.8 m a texel) and a
@@ -489,7 +493,7 @@ cityRelief();
 // Fresnel; city water rippling; falls pouring, with mist at their feet. Over the underwater cities (Alta, Marina: city.json
 // atlas_display.underwater) the sea also clears as the camera closes in, so the city shows through it. With the camera under
 // the surface, deep water (its colour and a short fog) replaces the sky (see the loop).
-const DEEP = new THREE.Color(0x0a2b3a);
+const DEEP = new THREE.Color(0x0a2b3a), deepNow = DEEP.clone();   // deepNow: dimmed by night (applyDaylight)
 const seaClear = { value: 0 };
 const water = makeWater({ W, D, S, VEX, sky, sunDir: sun.position.clone().normalize(),
   upright: (o, sy) => { upright(o, sy); o.scale.y = sy / world.scale.y; } });
@@ -503,6 +507,8 @@ const water = makeWater({ W, D, S, VEX, sky, sunDir: sun.position.clone().normal
 // near black. They alone get a soft sky-to-ground gradient to reflect, as Blender's world lights them (Meshy batch 1,
 // 2026-12-03: the guardians' gilt collars); nothing else changes.
 let metalEnvTex = null;
+const metalMats = new Set();                               // their reflection dims by night (applyDaylight)
+let lightNow = null;                                       // the time of day's light (applyDaylight), once set
 function metalEnv() {
   if (metalEnvTex) return metalEnvTex;
   const es = new THREE.Scene(), g = new THREE.SphereGeometry(10, 32, 16), pa = g.attributes.position, col = [];
@@ -535,7 +541,9 @@ function waterOf(c, g) {                                   // a city's water, fa
     if (!o.isMesh) return;
     const nm = o.material?.name ?? "";
     if (bounce && !/water/i.test(nm)) seaBounce(o.material);
-    if (o.material?.metalness > 0.5 && !o.material.envMap) { o.material.envMap = metalEnv(); o.material.needsUpdate = true; }
+    if (o.material?.metalness > 0.5 && !o.material.envMap) {
+      o.material.envMap = metalEnv(); o.material.envMapIntensity = lightNow?.level ?? 1; metalMats.add(o.material); o.material.needsUpdate = true;
+    }
     if (/^M_City_water(\.\d+)?$/.test(nm)) water.patchCityWater(o.material);
     else if (/^M_City_falls?(\.\d+)?$/.test(nm)) { water.patchFalls(o.material); water.addMist(o, c.display_mode === "terrain"); }
     else if (/^M_City_(paint|stone)(\.\d+)?$/.test(nm)) { prepareFaces(o.geometry); patchFacade(o.material, /stone/.test(nm)); }
@@ -696,9 +704,30 @@ async function loadFabric(f) {
   const geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
   mat.color.setScalar(1.6);        // the browser's light is softer than the review renders' sun: lift the district palettes
+  // By night (the visitor's time of day, applyDaylight) the walls show lit windows: 4 m bays and 3.6 m storeys in each
+  // box's own metres, about 40 % of them lit; too far off to draw, a wall glows with their average.
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uK = fabricK;
-    sh.vertexShader = "uniform float uK;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  transformed.y *= uK;");
+    Object.assign(sh.uniforms, { uK: fabricK, uNight, uS: { value: S }, uVex: { value: VEX } });
+    sh.vertexShader = "uniform float uK; uniform float uS; uniform float uVex; varying vec3 vFw; varying float vFs;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+  vec3 fsc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz) / uVex, length(instanceMatrix[2].xyz)) * 1000.0 / uS;
+  vFw = vec3(abs(normal.x) > 0.5 ? (position.z + 0.5) * fsc.z : (position.x + 0.5) * fsc.x, position.y * fsc.y, abs(normal.y) < 0.5 ? 1.0 : 0.0);
+  vFs = fract(instanceMatrix[3].x * 7310.0 + instanceMatrix[3].z * 3170.0);
+  transformed.y *= uK;`);
+    sh.fragmentShader = "uniform float uNight; varying vec3 vFw; varying float vFs;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+  if (vFw.z > 0.5 && uNight > 0.0) {
+    vec2 cell = vec2(vFw.x / 4.0, (vFw.y - 4.0) / 3.6);
+    vec2 ci = floor(cell), cf = fract(cell);
+    float above = step(0.0, cell.y);
+    float win = step(0.3, cf.x) * step(cf.x, 0.7) * step(0.3, cf.y) * step(cf.y, 0.75) * above;
+    float h = fract(sin(dot(ci + vFs * 91.7, vec2(41.3, 289.1))) * 15731.743);
+    vec3 lamp = mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.5), fract(h * 37.0)) * win * step(h, 0.4);
+    float px = max(fwidth(cell.x), fwidth(cell.y));
+    // windows too small to draw light up in blocks (3 bays by 2 storeys), so a far wall reads as scattered lights
+    float bh = fract(sin(dot(floor(cell / vec2(3.0, 2.0)) + vFs * 57.0, vec2(12.9898, 78.233))) * 43758.5453);
+    vec3 block = mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.5), fract(bh * 23.0)) * 0.3 * step(bh, 0.4) * above;
+    vec3 e = mix(lamp * 2.2, block, smoothstep(0.15, 0.5, px));
+    totalEmissiveRadiance += mix(e, vec3(1.0, 0.7, 0.4) * 0.12 * above, smoothstep(0.25, 0.8, px / 3.0)) * uNight;
+  }`);
   };
   f.mesh = new THREE.InstancedMesh(geo, mat, FABRIC_MAX);
   f.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -770,6 +799,7 @@ function updateFabric() {
 
 // ---------------------------------------------------------------- floating landmarks (the Little Lake orb)
 const orbOf = {};                                          // by marker id, for the place list's view of it
+const orbMats = [];                                        // unlit: dimmed by night (applyDaylight)
 for (const lm of manifest.landmarks ?? []) {
   const p = toWorld(lm.map_px[0], lm.map_px[1]);
   const r = lm.radius_km * lm.display_scale * S;
@@ -793,6 +823,7 @@ for (const lm of manifest.landmarks ?? []) {
   anchor.position.set(p.x, (Math.max(lm.ground_km, 0) + lm.clearance_km) * VEX * S, p.z);
   orb.position.y = r;
   orb.renderOrder = 3; orb.userData.landmark = lm.id; orbOf[lm.marker_id] = orb;
+  orb.material.userData.base = orb.material.uniforms.water.value.clone(); orbMats.push(orb.material);
   anchor.add(orb); world.add(upright(anchor));
 }
 
@@ -882,6 +913,7 @@ for (const a of manifest.atmosphere ?? []) {
       }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 4;
   fogGroup.add(mesh); fogMats.push(mat);
+  mat.userData.base = [mat.uniforms.uColour.value.clone(), mat.uniforms.uShade.value.clone()];   // dimmed by night
 }
 function strike(b) {
   if (b.mesh) { b.g.remove(b.mesh); b.mesh.traverse((o) => o.geometry?.dispose()); }
@@ -914,29 +946,41 @@ function updateWeather(now) {
 // ---------------------------------------------------------------- markers (published records only), faction toggles
 const [markers, geo] = await Promise.all([fetch("./data/markers.public.json").then((r) => r.json()), fetch("./data/marker_geo.json").then((r) => r.json())]);
 const zOf = Object.fromEntries(geo.markers.map((m) => [m.id, m.elevation_km]));
-const palette = ["#e0b25a", "#7fb0e8", "#e07a6a", "#8fd08a", "#c89be8", "#e8d27a", "#6fd0c8", "#f0a0c8", "#b0b8c0"];
-const factions = [...new Set(markers.flatMap((m) => m.factionAffinity.length ? m.factionAffinity : ["Unaligned"]))].sort();
-const fColor = Object.fromEntries(factions.map((f, i) => [f, palette[i % palette.length]]));
+// Faction colours as the site's old map drew them (FACTION_COLORS in the site's src/map/markers.ts). The owner, 2026-12-04:
+// "Green: Dwarves, Red: Monk, Yellow: Sonic, Blue: Surfer, Black: Criminal, Brown: Human, and then rest whatever". A pin
+// takes its first faction's colour; a place with none is Unaffiliated. Black pins get a pale rim to read against the night.
+const FACTION_COLOURS = { Dwarf: "#29d17a", Monk: "#ff2e4d", Sonic: "#f2c11d", Surfer: "#2e8bff", Criminal: "#000000",
+  Human: "#a9744f", Shaman: "#9b5cff", Neutral: "#c3c8d2", Unaffiliated: "#e8dcc0" };
+const RIM = "#d9d3c4";
+const factionsOf = (m) => m.factionAffinity.length ? m.factionAffinity : ["Unaffiliated"];
+const factions = [...new Set(markers.flatMap(factionsOf))].sort();
+const fColor = Object.fromEntries(factions.map((f) => [f, FACTION_COLOURS[f] ?? FACTION_COLOURS.Neutral]));
+const isDark = (hex) => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.02; };
+const swatch = (f) => { const sw = document.createElement("span"); sw.className = isDark(fColor[f]) ? "sw dark" : "sw"; sw.style.background = fColor[f]; return sw; };
 const pins = new THREE.Group(); world.add(pins);
 const headGeo = new THREE.SphereGeometry(0.018, 16, 12), poleGeo = new THREE.CylinderGeometry(0.003, 0.003, 1, 6);
+const rimGeo = new THREE.SphereGeometry(0.018 * 1.38, 16, 12), rimMat = new THREE.MeshBasicMaterial({ color: RIM, side: THREE.BackSide });
 const pinMeshes = [];
 for (const m of markers) {
-  const f = m.factionAffinity[0] || "Unaligned";
-  const col = new THREE.Color(fColor[f]);
+  const hex = fColor[factionsOf(m)[0]], dark = isDark(hex);
+  const col = new THREE.Color(hex);
   const p = toWorld(m.x, m.y);
   const base = (zOf[m.id] ?? 0) * VEX * S;
   const top = Math.max(base, 0) + 0.12;
-  const g = new THREE.Group(); g.position.set(p.x, base, p.z); g.userData = { marker: m, factions: m.factionAffinity.length ? m.factionAffinity : ["Unaligned"] };
-  const pole = new THREE.Mesh(poleGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6 }));
+  const g = new THREE.Group(); g.position.set(p.x, base, p.z); g.userData = { marker: m, factions: factionsOf(m) };
+  const pole = new THREE.Mesh(poleGeo, new THREE.MeshBasicMaterial({ color: dark ? RIM : col, transparent: true, opacity: 0.6 }));
   pole.scale.y = top - base; pole.position.y = (top - base) / 2;
-  const head = new THREE.Mesh(headGeo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.8 }));
+  const head = new THREE.Mesh(headGeo, dark ? new THREE.MeshBasicMaterial({ color: col })
+    : new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.8 }));
+  if (dark) head.add(new THREE.Mesh(rimGeo, rimMat));
   head.position.y = top - base; head.userData.marker = m;
   g.add(pole, head); pins.add(g); pinMeshes.push(head);
 }
 const hidden = new Set();
 for (const f of factions) {
   const l = document.createElement("label");
-  l.innerHTML = `<input type="checkbox" checked> <span class="sw" style="background:${fColor[f]}"></span> ${f}`;
+  l.innerHTML = `<input type="checkbox" checked> `;
+  l.append(swatch(f), document.createTextNode(` ${f}`));
   l.querySelector("input").addEventListener("change", (e) => {
     e.target.checked ? hidden.delete(f) : hidden.add(f);
     for (const g of pins.children) g.visible = g.userData.factions.some((x) => !hidden.has(x));
@@ -1072,7 +1116,7 @@ for (const [a, b] of [["places", "layers"], ["layers", "places"]])      // ... w
 let chosenId = null;                                       // the place last flown to: its pin steps aside while it is in view
 function showPopup(m) {
   $("p-name").textContent = m.name;
-  $("p-meta").textContent = [m.type, m.territory, m.factionAffinity.join(", ")].filter(Boolean).join(" · ");
+  $("p-meta").textContent = [m.type, m.territory, factionsOf(m).join(", ")].filter(Boolean).join(" · ");
   $("p-desc").textContent = m.description || "No published description yet.";
   $("popup").style.display = "block";
 }
@@ -1093,7 +1137,7 @@ function goTo(m) {
     for (const m of list.sort(byName)) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "place"; b.setAttribute("aria-current", "false");
-      const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = fColor[m.factionAffinity[0] || "Unaligned"];
+      const sw = swatch(factionsOf(m)[0]);
       b.append(sw, document.createTextNode(m.name));
       b.addEventListener("click", () => { goTo(m); if (COMPACT.matches) { $("places").open = false; $("place-find").blur(); } });
       $("place-list").append(b); placeBtns.set(m.id, b); items.push([b, m]);
@@ -1327,6 +1371,39 @@ $("popup-close").addEventListener("click", () => {
   for (const b of placeBtns.values()) b.setAttribute("aria-current", "false");
 });
 
+// ---------------------------------------------------------------- the visitor's time of day (owner, 2026-12-04: "add a
+// feature that maps the time of day to the users time"). daylight.js turns the visitor's clock into the sun (or moon), the
+// sky and fog, the ambient light and the night's lamps and stars; it is re-read every 30 s and whenever the page is shown
+// again. ?time=21:30 in the address sets the clock (for checks); window.__atlasTime("21:30") does the same.
+const stars = makeStars(); scene.add(stars);
+let timeOverride = /^\d{1,2}:\d{2}$/.test(new URLSearchParams(location.search).get("time") ?? "") ? new URLSearchParams(location.search).get("time") : null;
+function applyDaylight() {
+  const date = new Date();
+  if (timeOverride) { const [h, m] = timeOverride.split(":").map(Number); date.setHours(h, m, 0, 0); }
+  const L = lightAt(date);
+  lightNow = L;
+  SUN_DIR.copy(L.dir);
+  sun.color.copy(L.lightColour); sun.intensity = L.lightIntensity;
+  hemi.color.copy(L.hemiSky); hemi.groundColor.copy(L.hemiGround); hemi.intensity = L.hemiIntensity;
+  sky.copy(L.sky); deepNow.copy(DEEP).multiplyScalar(L.level);
+  water.setLight(sky, L.level); roads.setLight(L.level);
+  uNight.value = L.night;
+  for (const m of orbMats) {
+    m.uniforms.water.value.copy(m.userData.base).multiplyScalar(L.level); m.uniforms.skyc.value.copy(sky); m.uniforms.sunDir.value.copy(L.dir);
+  }
+  for (const m of fogMats) {
+    m.uniforms.uColour.value.copy(m.userData.base[0]).multiplyScalar(L.level); m.uniforms.uShade.value.copy(m.userData.base[1]).multiplyScalar(L.level);
+  }
+  for (const m of metalMats) m.envMapIntensity = L.level;
+  stars.material.opacity = L.stars; stars.visible = L.stars > 0.01;
+  shadowDirty = true;
+  $("light").textContent = `Lit for your local time: ${date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, ${phaseOf(date, L.elevation)}.`;
+}
+applyDaylight();
+setInterval(applyDaylight, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) applyDaylight(); });
+window.__atlasTime = (hhmm) => { timeOverride = hhmm || null; applyDaylight(); return { elevation: lightNow.elevation, night: lightNow.night }; };
+
 // ---------------------------------------------------------------- loop + stats
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.fov = fovFor(camera.aspect); camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 let frames = 0, fpsT = performance.now(), slowT = 0, first = true;
@@ -1370,8 +1447,9 @@ renderer.setAnimationLoop(() => {
     for (const ch of g.children) ch.visible = !away;
   }
   seaClear.value = 1 - THREE.MathUtils.smoothstep(camera.position.distanceTo(controls.target), 0.8, 2.5);
+  if (stars.visible) stars.position.copy(camera.position);
   if (camera.position.y < 0) {                              // under the sea: deep water instead of the sky
-    scene.background = DEEP; scene.fog.color.copy(DEEP); scene.fog.near = 0; scene.fog.far = 0.3;
+    scene.background = deepNow; scene.fog.color.copy(deepNow); scene.fog.near = 0; scene.fog.far = 0.3;
   } else {
     scene.background = sky; scene.fog.color.copy(sky);
     scene.fog.near = camera.position.y * 2.5; scene.fog.far = camera.position.y * 14 + 6;

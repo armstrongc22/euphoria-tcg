@@ -36,6 +36,7 @@ export function makeWater({ W, D, S, VEX, sky, sunDir, upright }) {
   depthTex.anisotropy = 4;
   const done = new WeakSet();
   const mists = [];
+  let level = 1;                                            // the time of day's light on the mist (setLight)
 
   // ------------------------------------------------------------------ the sea
   function patchSea(mat, spots = [], clear = { value: 0 }) {
@@ -76,7 +77,9 @@ ${NOISE}
   diffuseColor.rgb = mix(wc, uFoam, foam);
   diffuseColor.a = max(mix(0.5, 0.9, smoothstep(0.0, 0.18, dKm)), foam * 0.95);`)
         .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-  roughnessFactor = mix(0.05, 0.22, slick) + foam * 0.6;`)
+  roughnessFactor = mix(0.05, 0.22, slick) + foam * 0.6;
+  // far off, a broad sheen: the slicks' mirror-smooth patches would throw the sun's (or moon's) glint back as blotches
+  roughnessFactor = mix(roughnessFactor, 0.38, smoothstep(30.0, 250.0, length(cameraPosition - vWp) / uS));`)
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
   vec2 sl = wSlope(pk, 0.12, uT, 0.3) * 0.06 * (1.0 - smoothstep(10.0, 40.0, camKm));
   sl += wSlope(pk, 0.9, uT, 1.1) * 0.07 * (1.0 - smoothstep(60.0, 240.0, camKm));
@@ -185,7 +188,7 @@ ${NOISE}
     for (const f of kept) {
       const s = THREE.MathUtils.clamp(f.drop * 0.35, 40, 160);
       for (let k = 0; k < 2; k++) {
-        const m = new THREE.SpriteMaterial({ map: mistTex, color: 0xf4f7f8, transparent: true, depthWrite: false, opacity: 0 });
+        const m = new THREE.SpriteMaterial({ map: mistTex, color: new THREE.Color(0xf4f7f8).multiplyScalar(level), transparent: true, depthWrite: false, opacity: 0 });
         const sp = new THREE.Sprite(m);
         const sk = s * (k ? 1.6 : 1.0);
         sp.position.set(f.x + (k ? 12 : 0), f.lo + sk * 0.28, f.z + (k ? -8 : 0));
@@ -205,5 +208,10 @@ ${NOISE}
   function forget(gone) {                                   // a city LOD dropped (main.js dropLod): its mist goes with it
     for (let i = mists.length - 1; i >= 0; i--) if (gone.has(mists[i].sp)) mists.splice(i, 1);
   }
-  return { patchSea, patchCityWater, patchFalls, addMist, update, uT, forget };
+  // the visitor's time of day (daylight.js): the sky the water reflects, and the light on the mist
+  function setLight(sky, lvl) {
+    uSky.value.copy(sky).multiplyScalar(1.08); level = lvl;
+    for (const m of mists) m.sp.material.color.setHex(0xf4f7f8).multiplyScalar(lvl);
+  }
+  return { patchSea, patchCityWater, patchFalls, addMist, update, uT, forget, setLight };
 }

@@ -40,6 +40,7 @@ uniform vec3 uFar;
 uniform vec3 uNear;
 uniform vec3 uVerge;
 uniform vec3 uDeck;
+uniform float uLevel;
 varying float vSide;
 varying float vDeck;
 varying float vPx;
@@ -49,7 +50,7 @@ void main() {
   vec3 c = mix(uNear, uVerge, smoothstep(0.6, 0.95, abs(vSide)));
   c = mix(uFar, c, near);
   c = mix(c, uDeck, vDeck);
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(c * uLevel, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -95,7 +96,7 @@ export async function makeRoads({ ASSETS, atlas, VEX, regions, camera }) {
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     uPxWorld: { value: 0.001 }, uPull: { value: 0.004 },
     uFar: { value: new THREE.Color("#f1e7cc") }, uNear: { value: new THREE.Color("#9a8866") },   // unlit: darker than its look
-    uVerge: { value: new THREE.Color("#5f5240") }, uDeck: { value: new THREE.Color("#7d7a74") },
+    uVerge: { value: new THREE.Color("#5f5240") }, uDeck: { value: new THREE.Color("#7d7a74") }, uLevel: { value: 1 },
   }]);
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, fog: true, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
@@ -113,6 +114,7 @@ export async function makeRoads({ ASSETS, atlas, VEX, regions, camera }) {
   };
   return {
     group, meta,
+    setLight(lvl) { uniforms.uLevel.value = lvl; },   // the visitor's time of day (daylight.js)
     update() {
       uniforms.uPxWorld.value = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / innerHeight;
       regions.forEach((r, i) => {

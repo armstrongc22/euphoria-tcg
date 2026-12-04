@@ -699,7 +699,7 @@ export const STARTER_MARKERS: readonly MapMarker[] = [
     x: 493,
     y: 1023,
     territory: "",
-    factionAffinity: ["Dwarf"],
+    factionAffinity: [], // the owner, 2026-12-04: "an unafiliated landmark"
     spoilerLevel: 0,
     description: "Created by Rajah Atlas Alacapati",
   },

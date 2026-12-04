@@ -279,9 +279,7 @@
   "x": 493,
   "y": 1023,
   "territory": "",
-  "factionAffinity": [
-   "Dwarf"
-  ],
+  "factionAffinity": [],
   "spoilerLevel": 0,
   "description": "Created by Rajah Atlas Alacapati"
  },
