@@ -34,7 +34,11 @@ const PVP_GRANTS_VERSION = "20260801153000";
  * migration that sorts before the newest of these, so every other file must
  * sort after it. When a new migration is applied to production, append it here.
  */
-const APPLIED_TO_PRODUCTION = ["20260702120000", FEEDBACK_VERSION, PVP_GRANTS_VERSION];
+const APPLIED_TO_PRODUCTION = [
+  "20260702120000", FEEDBACK_VERSION, PVP_GRANTS_VERSION,
+  // Step 1 of the platform launch, applied 2026-12-05 (Apply Supabase migrations run 47434328128).
+  "20261126170000", "20261205120000", "20261205120100", "20261205130000",
+];
 
 const FILES = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
 const versionOf = (file: string): string => file.split("_")[0]!;
