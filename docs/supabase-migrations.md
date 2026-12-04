@@ -44,6 +44,12 @@ Supabase CLI. It runs on pushes to `master` that touch
 migrations → Run workflow** (use a manual run the first time, right after
 adding the secrets).
 
+The CLI version is pinned in the workflow (3.5.0). Since CLI v3, `db push` and
+`migration list` target a local stack unless given `--remote`, and a change to
+a hosted project needs `--yes` in CI; with `version: latest` that change broke
+the workflow on 2026-12-05. Upgrade the pin on purpose, reading the CLI's
+release notes first.
+
 ### One-time setup
 
 1. GitHub repo → **Settings → Secrets and variables → Actions → Secrets** →
