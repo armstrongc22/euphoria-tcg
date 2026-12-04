@@ -331,7 +331,7 @@ calculation fee on Managed Payments transactions.
 
 Never send transactional mail from a Gmail address.
 
-1. [ ] Resend → Domains → add `euphoriauniverse.com` (or a sending subdomain such as `mail.euphoriauniverse.com`).
+1. [ ] Resend → Domains → add `euphoriauniverse.com` (the Worker sends from support@euphoriauniverse.com).
 2. [ ] Add Resend's DNS records in Cloudflare DNS: SPF (TXT), DKIM (`resend._domainkey` TXT), bounce MX on the sending subdomain. Wait for **Verified**.
 3. [ ] DMARC: `_dmarc.euphoriauniverse.com TXT "v=DMARC1; p=none; rua=mailto:<monitoring address>"`. Tighten to `quarantine` after two clean weeks.
 4. [ ] Worker: `EMAIL_PROVIDER=resend`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, secret `RESEND_API_KEY`.

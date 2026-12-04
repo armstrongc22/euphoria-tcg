@@ -63,7 +63,9 @@ Two systems send mail, and both need configuring. Neither costs money at launch 
 
 ### 1. The sending domain (Resend, Cloudflare DNS)
 
-1. Resend → Domains → add a sending domain, e.g. `mail.euphoriauniverse.com`.
+1. Resend → Domains → add `euphoriauniverse.com`. Its records live on `send.euphoriauniverse.com` and
+   `resend._domainkey`, so they don't touch the root MX and SPF records that Cloudflare Email Routing uses to
+   receive admin@ and support@.
 2. Cloudflare DNS: add Resend's records for it:
    - SPF (TXT);
    - DKIM (`resend._domainkey`, TXT);
@@ -77,8 +79,8 @@ Two systems send mail, and both need configuring. Neither costs money at launch 
 
 ### 2. The production Worker (`euphoria-universe-site`)
 
-- Set the vars `EMAIL_PROVIDER=resend`, `EMAIL_FROM="EUPHORIA <noreply@mail.euphoriauniverse.com>"` and
-  `EMAIL_REPLY_TO` (the support address, §10 of the checklist).
+- The vars are in the root `wrangler.jsonc`: `EMAIL_PROVIDER=resend`, `EMAIL_FROM="EUPHORIA <support@euphoriauniverse.com>"`
+  (replies reach support@ through Email Routing) and `SUPPORT_EMAIL=support@euphoriauniverse.com`.
 - Set the secret with `npx wrangler secret put RESEND_API_KEY`, as for the checklist's other Worker secrets.
 - `PUBLIC_SITE_URL=https://euphoriauniverse.com`. The verification link is built from it.
 
@@ -87,7 +89,7 @@ Two systems send mail, and both need configuring. Neither costs money at launch 
 - **Authentication → Emails → SMTP Settings:**
   - Enable custom SMTP.
   - Host `smtp.resend.com`, port 465, user `resend`; the password is the second Resend key.
-  - Sender `noreply@mail.euphoriauniverse.com`, name "EUPHORIA".
+  - Sender `support@euphoriauniverse.com`, name "EUPHORIA".
 - **Authentication → Rate Limits:** custom SMTP starts at 30 emails an hour. That's enough for launch; raise it if
   recovery requests are refused.
 - **Authentication → URL Configuration:**

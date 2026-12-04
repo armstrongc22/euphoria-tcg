@@ -41,9 +41,10 @@
   // Premium is OFF: no STRIPE_* settings, so the Worker sells nothing (the
   // January launch adds them, JANUARY_LAUNCH_CHECKLIST.md §4).
   //
-  // Email goes through Resend's free plan from mail.euphoriauniverse.com (a
-  // domain verified in Resend; the root domain's Cloudflare Email Routing is
-  // untouched). It carries the admin unlock codes, which go to ADMIN_CODE_EMAIL
+  // Email goes through Resend's free plan from support@euphoriauniverse.com
+  // (euphoriauniverse.com verified in Resend; its records sit on send. and
+  // resend._domainkey, so Cloudflare Email Routing, which receives admin@ and
+  // support@, is untouched). It carries the admin unlock codes, which go to ADMIN_CODE_EMAIL
   // (step 3 of the admin sign-in), and readers' verification emails. Without
   // the RESEND_API_KEY secret, email reports "not configured" in /api/health and
   // the publishing dashboard can't be unlocked.
@@ -57,7 +58,8 @@
     "MEDIA_URL_TTL_SECONDS": "900",
     "STRIPE_PROMOTION_CODES": "off",
     "EMAIL_PROVIDER": "resend",
-    "EMAIL_FROM": "EUPHORIA <noreply@mail.euphoriauniverse.com>",
+    "EMAIL_FROM": "EUPHORIA <support@euphoriauniverse.com>",
+    "SUPPORT_EMAIL": "support@euphoriauniverse.com",
     "ADMIN_CODE_EMAIL": "admin@euphoriauniverse.com"
   },
   "observability": {
