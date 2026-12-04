@@ -67,10 +67,11 @@ jobs:
           # catalog token (ptkn_…) — safe to embed in the client bundle.
           VITE_FOURTHWALL_STOREFRONT_TOKEN: ${{ secrets.FOURTHWALL_STOREFRONT_TOKEN }}
           VITE_FOURTHWALL_SHOP_DOMAIN: ${{ secrets.FOURTHWALL_SHOP_DOMAIN }}
-          # Manga subscription platform UI. Leave the repository variable UNSET
-          # (empty) until the approved launch: the site then builds exactly as
-          # before. Set to "1" only per JANUARY_LAUNCH_CHECKLIST.md §11 Phase B.
-          VITE_MANGA_PLATFORM: ${{ vars.VITE_MANGA_PLATFORM }}
+          # Manga platform UI: accounts, the reader, the admin and the blog
+          # from the database. On since the owner's 2026-12-05 launch (reader
+          # public, Premium off). Reverting this line (and wrangler.jsonc's
+          # Worker) brings back the static site.
+          VITE_MANGA_PLATFORM: "1"
           # Public support address shown on account/legal pages (optional).
           VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
           # Optional outside links in the menu and footer (repo variables;
@@ -79,7 +80,9 @@ jobs:
           VITE_WEBTOON_URL: ${{ vars.VITE_WEBTOON_URL }}
 
       - name: Deploy to Cloudflare
-        run: npx wrangler deploy
+        # The Worker's public key comes from the same repository variable the
+        # site build uses, so it is never written into the repo.
+        run: npx wrangler deploy --var "SUPABASE_ANON_KEY:${{ vars.VITE_SUPABASE_ANON_KEY }}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

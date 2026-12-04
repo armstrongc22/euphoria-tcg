@@ -1,7 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "euphoria-universe-site",
+  // The manga platform's Worker (apps/edge). It runs only for the paths in
+  // assets.run_worker_first; every other request is a static asset served
+  // exactly as before (free, no Worker invocation).
+  "main": "apps/edge/src/index.ts",
   "compatibility_date": "2026-06-25",
+  "compatibility_flags": ["nodejs_compat"],
   // Canonical public domain (zone is on Cloudflare NS; wrangler manages the
   // DNS record + cert). www is unattached — add a redirect rule in the
   // dashboard if/when www DNS is created.
@@ -11,10 +16,39 @@
   "workers_dev": true,
   "assets": {
     "directory": "./apps/site/dist",
+    "binding": "ASSETS",
     // Every public page is prerendered to its own .html file (apps/site
     // scripts/prerender.ts), so any other path is a real 404: dist/404.html,
     // the site's not-found page, sent with a 404 status (no soft 404s).
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // The API and media, plus the page paths that can exist without a
+    // prerendered file: a post or chapter published after the build, the
+    // reader, account and admin. The Worker serves the asset when there is one
+    // and otherwise decides between the app shell and the 404 (apps/edge/src/pages.ts).
+    "run_worker_first": ["/api/*", "/media/*", "/blog/*", "/manga/*", "/account", "/account/*", "/admin", "/admin/*"]
+  },
+  // Private bucket for chapter pages, covers and blog images (public access
+  // OFF; everything goes through the Worker).
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "euphoria-manga-prod" }],
+  // Nightly maintenance (token cleanup; billing reconciliation once Stripe is configured).
+  "triggers": { "crons": ["17 7 * * *"] },
+  // Public settings only. Secrets are Worker secrets (Cloudflare dashboard →
+  // the Worker → Settings → Variables and Secrets): SUPABASE_SERVICE_ROLE_KEY
+  // and MEDIA_SIGNING_KEY. SUPABASE_ANON_KEY is passed at deploy from the
+  // VITE_SUPABASE_ANON_KEY repository variable (.github/workflows/deploy-cloudflare.yml).
+  //
+  // Premium is OFF: no STRIPE_* and no EMAIL_* settings, so the Worker sells
+  // nothing and sends no email (/api/health shows both as not configured). The
+  // January launch adds them (JANUARY_LAUNCH_CHECKLIST.md §4, §11).
+  "vars": {
+    "ENVIRONMENT": "production",
+    "PUBLIC_SITE_URL": "https://euphoriauniverse.com",
+    "SUPABASE_URL": "https://brhczohwfluarrgmqkzv.supabase.co",
+    "SUPABASE_PROJECT_REF": "brhczohwfluarrgmqkzv",
+    "PRODUCTION_SUPABASE_PROJECT_REF": "brhczohwfluarrgmqkzv",
+    "PAST_DUE_GRACE_DAYS": "7",
+    "MEDIA_URL_TTL_SECONDS": "900",
+    "STRIPE_PROMOTION_CODES": "off"
   },
   "observability": {
     "enabled": true
