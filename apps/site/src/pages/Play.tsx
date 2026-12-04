@@ -86,8 +86,8 @@ export function Play() {
           <span className="tcg-more__label">The card archive</span>
           <span className="tcg-more__line">Every card, by faction, with its full art.</span>
         </Link>
-        <Link to="/map" className="tcg-more__item">
-          <span className="tcg-more__label">The world map</span>
+        <Link to="/atlas" className="tcg-more__item">
+          <span className="tcg-more__label">The world atlas</span>
           <span className="tcg-more__line">Where the factions live, and where they collide.</span>
         </Link>
         <Link to="/manga" className="tcg-more__item">

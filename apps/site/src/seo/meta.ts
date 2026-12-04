@@ -179,14 +179,25 @@ const STATIC: ReadonlyArray<{ path: string; meta: () => PageMeta }> = [
       ),
   },
   {
-    path: "/map",
+    path: "/atlas",
     meta: () =>
       page(
-        "/map",
-        `The ${BRAND} world map · ${SITE_NAME}`,
-        "Explore the worlds of EUPHORIA on an interactive fantasy atlas: its regions, cities and landmarks.",
+        "/atlas",
+        `The ${BRAND} world atlas, in 3D · ${SITE_NAME}`,
+        "Fly over the world of EUPHORIA in 3D: its cities, territories and drowned ruins, every place to visit and read about.",
         [],
-        "World map",
+        "World atlas",
+      ),
+  },
+  {
+    path: "/atlas/vintage",
+    meta: () =>
+      page(
+        "/atlas/vintage",
+        `The ${BRAND} vintage map · ${SITE_NAME}`,
+        "The known world of EUPHORIA on an aged, hand-lettered map, with a gazetteer of every city, territory and sunken ruin.",
+        [],
+        "Vintage map",
       ),
   },
 ];

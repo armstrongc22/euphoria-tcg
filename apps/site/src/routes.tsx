@@ -1,9 +1,10 @@
 import type { ComponentType } from "react";
-import type { RouteObject } from "react-router-dom";
+import { Navigate, type RouteObject } from "react-router-dom";
 import { Layout } from "./layout/Layout";
 import { Home } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
 import { RouteError } from "./pages/RouteError";
+import { REDIRECTS } from "./seo/redirects";
 
 /**
  * A page loaded on demand, in its own chunk, so the fountain (and every other
@@ -34,7 +35,9 @@ export const routes: RouteObject[] = [
       { path: "shop", ...page("src/pages/Shop.tsx", () => import("./pages/Shop").then((m) => m.Shop)) },
       { path: "blog", ...page("src/pages/Blog.tsx", () => import("./pages/Blog").then((m) => m.Blog)) },
       { path: "blog/:slug", ...page("src/pages/BlogPost.tsx", () => import("./pages/BlogPost").then((m) => m.BlogPost)) },
-      { path: "map", ...page("src/pages/MapPage.tsx", () => import("./pages/MapPage").then((m) => m.MapPage)) },
+      { path: "atlas", ...page("src/pages/Atlas.tsx", () => import("./pages/Atlas").then((m) => m.Atlas3DPage)) },
+      { path: "atlas/vintage", ...page("src/pages/Atlas.tsx", () => import("./pages/Atlas").then((m) => m.VintageMapPage)) },
+      ...REDIRECTS.map(([from, to]) => ({ path: from.slice(1), element: <Navigate to={to} replace /> })),
       { path: "*", element: <NotFound /> },
     ],
   },

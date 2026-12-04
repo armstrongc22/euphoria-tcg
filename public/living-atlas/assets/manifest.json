@@ -1,0 +1,4419 @@
+{
+ "format": "living-atlas-web/1",
+ "generated": "2026-12-04",
+ "map": {
+  "width_px": 1122,
+  "height_px": 1402,
+  "km_per_px": 1.0,
+  "km_per_px_status": "owner-approved 2026-11-30"
+ },
+ "axes": "glTF +X = map right (east), +Z = map down (south), +Y up; origin = map centre; mesh units km, true elevation",
+ "vertical_exaggeration": 8.0,
+ "vertical_exaggeration_note": "baked into each terrain node's Y scale; mesh Y is true km",
+ "site_units_per_km": 0.008912655971479501,
+ "site_note": "apps/site WORLD_WIDTH = 10 across the map: multiply km by site_units_per_km",
+ "regions_grid": [
+  4,
+  5
+ ],
+ "regions": [
+  {
+   "region": "0_0",
+   "file": "terrain_detail_0_0.glb",
+   "bounds_px": [
+    0.0,
+    0.0,
+    280.5,
+    280.4
+   ],
+   "triangles": 42679
+  },
+  {
+   "region": "1_0",
+   "file": "terrain_detail_1_0.glb",
+   "bounds_px": [
+    280.5,
+    0.0,
+    561.0,
+    280.4
+   ],
+   "triangles": 68046
+  },
+  {
+   "region": "2_0",
+   "file": "terrain_detail_2_0.glb",
+   "bounds_px": [
+    561.0,
+    0.0,
+    841.5,
+    280.4
+   ],
+   "triangles": 65661
+  },
+  {
+   "region": "3_0",
+   "file": "terrain_detail_3_0.glb",
+   "bounds_px": [
+    841.5,
+    0.0,
+    1122.0,
+    280.4
+   ],
+   "triangles": 62572
+  },
+  {
+   "region": "0_1",
+   "file": "terrain_detail_0_1.glb",
+   "bounds_px": [
+    0.0,
+    280.4,
+    280.5,
+    560.8
+   ],
+   "triangles": 69984
+  },
+  {
+   "region": "1_1",
+   "file": "terrain_detail_1_1.glb",
+   "bounds_px": [
+    280.5,
+    280.4,
+    561.0,
+    560.8
+   ],
+   "triangles": 109575
+  },
+  {
+   "region": "2_1",
+   "file": "terrain_detail_2_1.glb",
+   "bounds_px": [
+    561.0,
+    280.4,
+    841.5,
+    560.8
+   ],
+   "triangles": 65995
+  },
+  {
+   "region": "3_1",
+   "file": "terrain_detail_3_1.glb",
+   "bounds_px": [
+    841.5,
+    280.4,
+    1122.0,
+    560.8
+   ],
+   "triangles": 59511
+  },
+  {
+   "region": "0_2",
+   "file": "terrain_detail_0_2.glb",
+   "bounds_px": [
+    0.0,
+    560.8,
+    280.5,
+    841.2
+   ],
+   "triangles": 68019
+  },
+  {
+   "region": "1_2",
+   "file": "terrain_detail_1_2.glb",
+   "bounds_px": [
+    280.5,
+    560.8,
+    561.0,
+    841.2
+   ],
+   "triangles": 107677
+  },
+  {
+   "region": "2_2",
+   "file": "terrain_detail_2_2.glb",
+   "bounds_px": [
+    561.0,
+    560.8,
+    841.5,
+    841.2
+   ],
+   "triangles": 116163
+  },
+  {
+   "region": "3_2",
+   "file": "terrain_detail_3_2.glb",
+   "bounds_px": [
+    841.5,
+    560.8,
+    1122.0,
+    841.2
+   ],
+   "triangles": 48129
+  },
+  {
+   "region": "0_3",
+   "file": "terrain_detail_0_3.glb",
+   "bounds_px": [
+    0.0,
+    841.2,
+    280.5,
+    1121.6
+   ],
+   "triangles": 55567
+  },
+  {
+   "region": "1_3",
+   "file": "terrain_detail_1_3.glb",
+   "bounds_px": [
+    280.5,
+    841.2,
+    561.0,
+    1121.6
+   ],
+   "triangles": 72071
+  },
+  {
+   "region": "2_3",
+   "file": "terrain_detail_2_3.glb",
+   "bounds_px": [
+    561.0,
+    841.2,
+    841.5,
+    1121.6
+   ],
+   "triangles": 60258
+  },
+  {
+   "region": "3_3",
+   "file": "terrain_detail_3_3.glb",
+   "bounds_px": [
+    841.5,
+    841.2,
+    1122.0,
+    1121.6
+   ],
+   "triangles": 58113
+  },
+  {
+   "region": "0_4",
+   "file": "terrain_detail_0_4.glb",
+   "bounds_px": [
+    0.0,
+    1121.6,
+    280.5,
+    1402.0
+   ],
+   "triangles": 50471
+  },
+  {
+   "region": "1_4",
+   "file": "terrain_detail_1_4.glb",
+   "bounds_px": [
+    280.5,
+    1121.6,
+    561.0,
+    1402.0
+   ],
+   "triangles": 63432
+  },
+  {
+   "region": "2_4",
+   "file": "terrain_detail_2_4.glb",
+   "bounds_px": [
+    561.0,
+    1121.6,
+    841.5,
+    1402.0
+   ],
+   "triangles": 64474
+  },
+  {
+   "region": "3_4",
+   "file": "terrain_detail_3_4.glb",
+   "bounds_px": [
+    841.5,
+    1121.6,
+    1122.0,
+    1402.0
+   ],
+   "triangles": 35933
+  }
+ ],
+ "files": {
+  "terrain_overview.glb": {
+   "bytes": 1316248,
+   "triangles": 255545
+  },
+  "terrain_detail_0_0.glb": {
+   "bytes": 132872,
+   "triangles": 42679
+  },
+  "terrain_detail_1_0.glb": {
+   "bytes": 197852,
+   "triangles": 68046
+  },
+  "terrain_detail_2_0.glb": {
+   "bytes": 205380,
+   "triangles": 65661
+  },
+  "terrain_detail_3_0.glb": {
+   "bytes": 190108,
+   "triangles": 62572
+  },
+  "terrain_detail_0_1.glb": {
+   "bytes": 199928,
+   "triangles": 69984
+  },
+  "terrain_detail_1_1.glb": {
+   "bytes": 323296,
+   "triangles": 109575
+  },
+  "terrain_detail_2_1.glb": {
+   "bytes": 208868,
+   "triangles": 65995
+  },
+  "terrain_detail_3_1.glb": {
+   "bytes": 181040,
+   "triangles": 59511
+  },
+  "terrain_detail_0_2.glb": {
+   "bytes": 189628,
+   "triangles": 68019
+  },
+  "terrain_detail_1_2.glb": {
+   "bytes": 322108,
+   "triangles": 107677
+  },
+  "terrain_detail_2_2.glb": {
+   "bytes": 309648,
+   "triangles": 116163
+  },
+  "terrain_detail_3_2.glb": {
+   "bytes": 151180,
+   "triangles": 48129
+  },
+  "terrain_detail_0_3.glb": {
+   "bytes": 199640,
+   "triangles": 55567
+  },
+  "terrain_detail_1_3.glb": {
+   "bytes": 283972,
+   "triangles": 72071
+  },
+  "terrain_detail_2_3.glb": {
+   "bytes": 204676,
+   "triangles": 60258
+  },
+  "terrain_detail_3_3.glb": {
+   "bytes": 194760,
+   "triangles": 58113
+  },
+  "terrain_detail_0_4.glb": {
+   "bytes": 184120,
+   "triangles": 50471
+  },
+  "terrain_detail_1_4.glb": {
+   "bytes": 215224,
+   "triangles": 63432
+  },
+  "terrain_detail_2_4.glb": {
+   "bytes": 195852,
+   "triangles": 64474
+  },
+  "terrain_detail_3_4.glb": {
+   "bytes": 116748,
+   "triangles": 35933
+  },
+  "tarkana_lod0.glb": {
+   "bytes": 198140,
+   "triangles": 38356
+  },
+  "tarkana_lod1.glb": {
+   "bytes": 59076,
+   "triangles": 10508
+  },
+  "tarkana_lod2.glb": {
+   "bytes": 10300,
+   "triangles": 800
+  },
+  "zion_lod0.glb": {
+   "bytes": 205604,
+   "triangles": 29570
+  },
+  "zion_lod1.glb": {
+   "bytes": 27452,
+   "triangles": 3470
+  },
+  "zion_lod2.glb": {
+   "bytes": 6176,
+   "triangles": 392
+  },
+  "terrastinople_lod0.glb": {
+   "bytes": 413904,
+   "triangles": 79163
+  },
+  "terrastinople_lod1.glb": {
+   "bytes": 80240,
+   "triangles": 9230
+  },
+  "terrastinople_lod2.glb": {
+   "bytes": 15544,
+   "triangles": 1253
+  },
+  "musa_lod0.glb": {
+   "bytes": 523548,
+   "triangles": 89363
+  },
+  "musa_lod1.glb": {
+   "bytes": 175244,
+   "triangles": 21331
+  },
+  "musa_lod2.glb": {
+   "bytes": 17112,
+   "triangles": 1633
+  },
+  "errongi_lod0.glb": {
+   "bytes": 1282500,
+   "triangles": 204362
+  },
+  "errongi_lod1.glb": {
+   "bytes": 184576,
+   "triangles": 28892
+  },
+  "errongi_lod2.glb": {
+   "bytes": 54220,
+   "triangles": 9108
+  },
+  "metallstadt_lod0.glb": {
+   "bytes": 697556,
+   "triangles": 165572
+  },
+  "metallstadt_lod1.glb": {
+   "bytes": 210072,
+   "triangles": 39552
+  },
+  "metallstadt_lod2.glb": {
+   "bytes": 61172,
+   "triangles": 8826
+  },
+  "metallstadt_fabric.bin.gz": {
+   "bytes": 126537,
+   "triangles": 0
+  },
+  "alta_lod0.glb": {
+   "bytes": 1849028,
+   "triangles": 449151
+  },
+  "alta_lod1.glb": {
+   "bytes": 599332,
+   "triangles": 122919
+  },
+  "alta_lod2.glb": {
+   "bytes": 274720,
+   "triangles": 49173
+  },
+  "alta_fabric.bin.gz": {
+   "bytes": 225548,
+   "triangles": 0
+  },
+  "marina_lod0.glb": {
+   "bytes": 1892660,
+   "triangles": 450382
+  },
+  "marina_lod1.glb": {
+   "bytes": 652024,
+   "triangles": 140206
+  },
+  "marina_lod2.glb": {
+   "bytes": 309416,
+   "triangles": 54563
+  },
+  "marina_fabric.bin.gz": {
+   "bytes": 221481,
+   "triangles": 0
+  },
+  "hellsmouth_c00_lod0.glb": {
+   "bytes": 973864,
+   "triangles": 139930
+  },
+  "hellsmouth_c01_lod0.glb": {
+   "bytes": 892692,
+   "triangles": 137183
+  },
+  "hellsmouth_c02_lod0.glb": {
+   "bytes": 934640,
+   "triangles": 122228
+  },
+  "hellsmouth_c03_lod0.glb": {
+   "bytes": 1035708,
+   "triangles": 133899
+  },
+  "hellsmouth_c04_lod0.glb": {
+   "bytes": 930364,
+   "triangles": 124403
+  },
+  "hellsmouth_c05_lod0.glb": {
+   "bytes": 986212,
+   "triangles": 137523
+  },
+  "hellsmouth_c06_lod0.glb": {
+   "bytes": 1387980,
+   "triangles": 189271
+  },
+  "hellsmouth_c07_lod0.glb": {
+   "bytes": 1306928,
+   "triangles": 182005
+  },
+  "hellsmouth_c08_lod0.glb": {
+   "bytes": 1243208,
+   "triangles": 185739
+  },
+  "hellsmouth_c09_lod0.glb": {
+   "bytes": 1073224,
+   "triangles": 158485
+  },
+  "hellsmouth_c00_lod1.glb": {
+   "bytes": 291564,
+   "triangles": 36858
+  },
+  "hellsmouth_c01_lod1.glb": {
+   "bytes": 261148,
+   "triangles": 35074
+  },
+  "hellsmouth_c02_lod1.glb": {
+   "bytes": 281404,
+   "triangles": 33728
+  },
+  "hellsmouth_c03_lod1.glb": {
+   "bytes": 297388,
+   "triangles": 34387
+  },
+  "hellsmouth_c04_lod1.glb": {
+   "bytes": 274932,
+   "triangles": 33898
+  },
+  "hellsmouth_c05_lod1.glb": {
+   "bytes": 295676,
+   "triangles": 37155
+  },
+  "hellsmouth_c06_lod1.glb": {
+   "bytes": 409244,
+   "triangles": 50746
+  },
+  "hellsmouth_c07_lod1.glb": {
+   "bytes": 380096,
+   "triangles": 48286
+  },
+  "hellsmouth_c08_lod1.glb": {
+   "bytes": 369992,
+   "triangles": 49809
+  },
+  "hellsmouth_c09_lod1.glb": {
+   "bytes": 311468,
+   "triangles": 40467
+  },
+  "hellsmouth_c00_lod2.glb": {
+   "bytes": 17944,
+   "triangles": 2887
+  },
+  "hellsmouth_c01_lod2.glb": {
+   "bytes": 19688,
+   "triangles": 3283
+  },
+  "hellsmouth_c02_lod2.glb": {
+   "bytes": 12276,
+   "triangles": 1270
+  },
+  "hellsmouth_c03_lod2.glb": {
+   "bytes": 11896,
+   "triangles": 1139
+  },
+  "hellsmouth_c04_lod2.glb": {
+   "bytes": 12340,
+   "triangles": 1404
+  },
+  "hellsmouth_c05_lod2.glb": {
+   "bytes": 15276,
+   "triangles": 1658
+  },
+  "hellsmouth_c06_lod2.glb": {
+   "bytes": 13968,
+   "triangles": 1274
+  },
+  "hellsmouth_c07_lod2.glb": {
+   "bytes": 14872,
+   "triangles": 1810
+  },
+  "hellsmouth_c08_lod2.glb": {
+   "bytes": 21156,
+   "triangles": 3428
+  },
+  "hellsmouth_c09_lod2.glb": {
+   "bytes": 20008,
+   "triangles": 3463
+  },
+  "huoqiu_lod0.glb": {
+   "bytes": 2555912,
+   "triangles": 428798
+  },
+  "huoqiu_lod1.glb": {
+   "bytes": 622916,
+   "triangles": 110976
+  },
+  "huoqiu_lod2.glb": {
+   "bytes": 144876,
+   "triangles": 30624
+  },
+  "oko_lod0.glb": {
+   "bytes": 3856632,
+   "triangles": 967464
+  },
+  "oko_lod1.glb": {
+   "bytes": 792892,
+   "triangles": 176732
+  },
+  "oko_lod2.glb": {
+   "bytes": 135260,
+   "triangles": 35024
+  },
+  "terraville_lod0.glb": {
+   "bytes": 1595148,
+   "triangles": 511681
+  },
+  "terraville_lod1.glb": {
+   "bytes": 90176,
+   "triangles": 22546
+  },
+  "terraville_lod2.glb": {
+   "bytes": 22756,
+   "triangles": 4900
+  },
+  "pachakuti_lod0.glb": {
+   "bytes": 1483924,
+   "triangles": 380271
+  },
+  "pachakuti_lod1.glb": {
+   "bytes": 90192,
+   "triangles": 17762
+  },
+  "pachakuti_lod2.glb": {
+   "bytes": 13300,
+   "triangles": 2006
+  },
+  "bulletridge_lod0.glb": {
+   "bytes": 2745728,
+   "triangles": 863856
+  },
+  "bulletridge_lod1.glb": {
+   "bytes": 493172,
+   "triangles": 114076
+  },
+  "bulletridge_lod2.glb": {
+   "bytes": 71732,
+   "triangles": 9774
+  },
+  "seraphim_lod0.glb": {
+   "bytes": 4088532,
+   "triangles": 761032
+  },
+  "seraphim_lod1.glb": {
+   "bytes": 1447724,
+   "triangles": 257481
+  },
+  "seraphim_lod2.glb": {
+   "bytes": 743148,
+   "triangles": 119019
+  },
+  "porttroy_lod0.glb": {
+   "bytes": 9405780,
+   "triangles": 1765013
+  },
+  "porttroy_lod1.glb": {
+   "bytes": 1701696,
+   "triangles": 380150
+  },
+  "porttroy_lod2.glb": {
+   "bytes": 417632,
+   "triangles": 98866
+  },
+  "lahkt_lod0.glb": {
+   "bytes": 2830304,
+   "triangles": 615522
+  },
+  "lahkt_lod1.glb": {
+   "bytes": 771304,
+   "triangles": 158886
+  },
+  "lahkt_lod2.glb": {
+   "bytes": 168336,
+   "triangles": 38782
+  },
+  "burne_lod0.glb": {
+   "bytes": 3241472,
+   "triangles": 588584
+  },
+  "burne_lod1.glb": {
+   "bytes": 917752,
+   "triangles": 200142
+  },
+  "burne_lod2.glb": {
+   "bytes": 236976,
+   "triangles": 48080
+  },
+  "drumulaur_lod0.glb": {
+   "bytes": 3100808,
+   "triangles": 432605
+  },
+  "drumulaur_lod1.glb": {
+   "bytes": 787260,
+   "triangles": 106553
+  },
+  "drumulaur_lod2.glb": {
+   "bytes": 231708,
+   "triangles": 37440
+  },
+  "senate_lod0.glb": {
+   "bytes": 2123708,
+   "triangles": 598224
+  },
+  "senate_lod1.glb": {
+   "bytes": 241180,
+   "triangles": 72779
+  },
+  "senate_lod2.glb": {
+   "bytes": 40748,
+   "triangles": 8056
+  },
+  "ness_lod0.glb": {
+   "bytes": 4704068,
+   "triangles": 627750
+  },
+  "ness_lod1.glb": {
+   "bytes": 1729844,
+   "triangles": 239340
+  },
+  "ness_lod2.glb": {
+   "bytes": 305068,
+   "triangles": 41034
+  },
+  "orangecourt_lod0.glb": {
+   "bytes": 3089584,
+   "triangles": 759879
+  },
+  "orangecourt_lod1.glb": {
+   "bytes": 979908,
+   "triangles": 205491
+  },
+  "orangecourt_lod2.glb": {
+   "bytes": 488600,
+   "triangles": 93722
+  },
+  "ashe_lod0.glb": {
+   "bytes": 8262588,
+   "triangles": 1707202
+  },
+  "ashe_lod1.glb": {
+   "bytes": 2386908,
+   "triangles": 437628
+  },
+  "ashe_lod2.glb": {
+   "bytes": 444140,
+   "triangles": 105584
+  },
+  "surma_core_lod0.glb": {
+   "bytes": 631132,
+   "triangles": 218382
+  },
+  "surma_g0101_lod0.glb": {
+   "bytes": 12288,
+   "triangles": 1330
+  },
+  "surma_g0102_lod0.glb": {
+   "bytes": 269212,
+   "triangles": 45150
+  },
+  "surma_g0200_lod0.glb": {
+   "bytes": 22220,
+   "triangles": 2526
+  },
+  "surma_g0201_lod0.glb": {
+   "bytes": 584240,
+   "triangles": 99166
+  },
+  "surma_g0202_lod0.glb": {
+   "bytes": 501416,
+   "triangles": 85200
+  },
+  "surma_g0203_lod0.glb": {
+   "bytes": 160228,
+   "triangles": 26686
+  },
+  "surma_g0204_lod0.glb": {
+   "bytes": 191740,
+   "triangles": 31256
+  },
+  "surma_g0205_lod0.glb": {
+   "bytes": 51844,
+   "triangles": 7402
+  },
+  "surma_g0301_lod0.glb": {
+   "bytes": 95976,
+   "triangles": 15610
+  },
+  "surma_g0302_lod0.glb": {
+   "bytes": 482084,
+   "triangles": 81870
+  },
+  "surma_g0303_lod0.glb": {
+   "bytes": 581296,
+   "triangles": 99120
+  },
+  "surma_g0304_lod0.glb": {
+   "bytes": 159796,
+   "triangles": 26732
+  },
+  "surma_g0305_lod0.glb": {
+   "bytes": 322780,
+   "triangles": 54454
+  },
+  "surma_g0306_lod0.glb": {
+   "bytes": 178952,
+   "triangles": 29868
+  },
+  "surma_g0307_lod0.glb": {
+   "bytes": 72416,
+   "triangles": 10682
+  },
+  "surma_g0400_lod0.glb": {
+   "bytes": 49180,
+   "triangles": 6862
+  },
+  "surma_g0401_lod0.glb": {
+   "bytes": 169924,
+   "triangles": 28308
+  },
+  "surma_g0402_lod0.glb": {
+   "bytes": 427764,
+   "triangles": 72470
+  },
+  "surma_g0403_lod0.glb": {
+   "bytes": 659552,
+   "triangles": 112180
+  },
+  "surma_g0404_lod0.glb": {
+   "bytes": 462308,
+   "triangles": 78860
+  },
+  "surma_g0405_lod0.glb": {
+   "bytes": 411916,
+   "triangles": 69824
+  },
+  "surma_g0406_lod0.glb": {
+   "bytes": 332996,
+   "triangles": 56018
+  },
+  "surma_g0407_lod0.glb": {
+   "bytes": 164420,
+   "triangles": 25440
+  },
+  "surma_g0500_lod0.glb": {
+   "bytes": 7800,
+   "triangles": 636
+  },
+  "surma_g0501_lod0.glb": {
+   "bytes": 552088,
+   "triangles": 94028
+  },
+  "surma_g0502_lod0.glb": {
+   "bytes": 512368,
+   "triangles": 87124
+  },
+  "surma_g0503_lod0.glb": {
+   "bytes": 343604,
+   "triangles": 57726
+  },
+  "surma_g0504_lod0.glb": {
+   "bytes": 78072,
+   "triangles": 12580
+  },
+  "surma_g0505_lod0.glb": {
+   "bytes": 36732,
+   "triangles": 5608
+  },
+  "surma_g0601_lod0.glb": {
+   "bytes": 52456,
+   "triangles": 7140
+  },
+  "surma_g0602_lod0.glb": {
+   "bytes": 432584,
+   "triangles": 73406
+  },
+  "surma_g0603_lod0.glb": {
+   "bytes": 200032,
+   "triangles": 31964
+  },
+  "surma_g0605_lod0.glb": {
+   "bytes": 52064,
+   "triangles": 7242
+  },
+  "surma_core_lod1.glb": {
+   "bytes": 187888,
+   "triangles": 43922
+  },
+  "surma_g0101_lod1.glb": {
+   "bytes": 4088,
+   "triangles": 208
+  },
+  "surma_g0102_lod1.glb": {
+   "bytes": 66172,
+   "triangles": 7072
+  },
+  "surma_g0200_lod1.glb": {
+   "bytes": 6304,
+   "triangles": 372
+  },
+  "surma_g0201_lod1.glb": {
+   "bytes": 143516,
+   "triangles": 15580
+  },
+  "surma_g0202_lod1.glb": {
+   "bytes": 122152,
+   "triangles": 13268
+  },
+  "surma_g0203_lod1.glb": {
+   "bytes": 40340,
+   "triangles": 4212
+  },
+  "surma_g0204_lod1.glb": {
+   "bytes": 46892,
+   "triangles": 4812
+  },
+  "surma_g0205_lod1.glb": {
+   "bytes": 13920,
+   "triangles": 1180
+  },
+  "surma_g0301_lod1.glb": {
+   "bytes": 24352,
+   "triangles": 2408
+  },
+  "surma_g0302_lod1.glb": {
+   "bytes": 117476,
+   "triangles": 12740
+  },
+  "surma_g0303_lod1.glb": {
+   "bytes": 142028,
+   "triangles": 15580
+  },
+  "surma_g0304_lod1.glb": {
+   "bytes": 39548,
+   "triangles": 4172
+  },
+  "surma_g0305_lod1.glb": {
+   "bytes": 78488,
+   "triangles": 8512
+  },
+  "surma_g0306_lod1.glb": {
+   "bytes": 44508,
+   "triangles": 4700
+  },
+  "surma_g0307_lod1.glb": {
+   "bytes": 18860,
+   "triangles": 1684
+  },
+  "surma_g0400_lod1.glb": {
+   "bytes": 13496,
+   "triangles": 1052
+  },
+  "surma_g0401_lod1.glb": {
+   "bytes": 42612,
+   "triangles": 4456
+  },
+  "surma_g0402_lod1.glb": {
+   "bytes": 105512,
+   "triangles": 11448
+  },
+  "surma_g0403_lod1.glb": {
+   "bytes": 161164,
+   "triangles": 17636
+  },
+  "surma_g0404_lod1.glb": {
+   "bytes": 110144,
+   "triangles": 12208
+  },
+  "surma_g0405_lod1.glb": {
+   "bytes": 100968,
+   "triangles": 10992
+  },
+  "surma_g0406_lod1.glb": {
+   "bytes": 81596,
+   "triangles": 8824
+  },
+  "surma_g0407_lod1.glb": {
+   "bytes": 40420,
+   "triangles": 3920
+  },
+  "surma_g0500_lod1.glb": {
+   "bytes": 3104,
+   "triangles": 104
+  },
+  "surma_g0501_lod1.glb": {
+   "bytes": 133604,
+   "triangles": 14580
+  },
+  "surma_g0502_lod1.glb": {
+   "bytes": 124820,
+   "triangles": 13532
+  },
+  "surma_g0503_lod1.glb": {
+   "bytes": 85016,
+   "triangles": 9028
+  },
+  "surma_g0504_lod1.glb": {
+   "bytes": 19904,
+   "triangles": 1932
+  },
+  "surma_g0505_lod1.glb": {
+   "bytes": 10608,
+   "triangles": 884
+  },
+  "surma_g0601_lod1.glb": {
+   "bytes": 14036,
+   "triangles": 1136
+  },
+  "surma_g0602_lod1.glb": {
+   "bytes": 105856,
+   "triangles": 11556
+  },
+  "surma_g0603_lod1.glb": {
+   "bytes": 49816,
+   "triangles": 5032
+  },
+  "surma_g0605_lod1.glb": {
+   "bytes": 14128,
+   "triangles": 1104
+  },
+  "surma_core_lod2.glb": {
+   "bytes": 46904,
+   "triangles": 9094
+  },
+  "surma_g0101_lod2.glb": {
+   "bytes": 1824,
+   "triangles": 18
+  },
+  "surma_g0102_lod2.glb": {
+   "bytes": 7924,
+   "triangles": 630
+  },
+  "surma_g0200_lod2.glb": {
+   "bytes": 2120,
+   "triangles": 36
+  },
+  "surma_g0201_lod2.glb": {
+   "bytes": 15012,
+   "triangles": 1416
+  },
+  "surma_g0202_lod2.glb": {
+   "bytes": 13132,
+   "triangles": 1218
+  },
+  "surma_g0203_lod2.glb": {
+   "bytes": 5572,
+   "triangles": 378
+  },
+  "surma_g0204_lod2.glb": {
+   "bytes": 6340,
+   "triangles": 456
+  },
+  "surma_g0205_lod2.glb": {
+   "bytes": 3040,
+   "triangles": 120
+  },
+  "surma_g0301_lod2.glb": {
+   "bytes": 4132,
+   "triangles": 222
+  },
+  "surma_g0302_lod2.glb": {
+   "bytes": 12520,
+   "triangles": 1182
+  },
+  "surma_g0303_lod2.glb": {
+   "bytes": 14208,
+   "triangles": 1404
+  },
+  "surma_g0304_lod2.glb": {
+   "bytes": 5396,
+   "triangles": 390
+  },
+  "surma_g0305_lod2.glb": {
+   "bytes": 9432,
+   "triangles": 816
+  },
+  "surma_g0306_lod2.glb": {
+   "bytes": 6116,
+   "triangles": 450
+  },
+  "surma_g0307_lod2.glb": {
+   "bytes": 3424,
+   "triangles": 156
+  },
+  "surma_g0400_lod2.glb": {
+   "bytes": 2888,
+   "triangles": 84
+  },
+  "surma_g0401_lod2.glb": {
+   "bytes": 5888,
+   "triangles": 420
+  },
+  "surma_g0402_lod2.glb": {
+   "bytes": 11660,
+   "triangles": 1074
+  },
+  "surma_g0403_lod2.glb": {
+   "bytes": 16356,
+   "triangles": 1644
+  },
+  "surma_g0404_lod2.glb": {
+   "bytes": 11332,
+   "triangles": 1080
+  },
+  "surma_g0405_lod2.glb": {
+   "bytes": 11168,
+   "triangles": 996
+  },
+  "surma_g0406_lod2.glb": {
+   "bytes": 9712,
+   "triangles": 846
+  },
+  "surma_g0407_lod2.glb": {
+   "bytes": 5208,
+   "triangles": 330
+  },
+  "surma_g0500_lod2.glb": {
+   "bytes": 1744,
+   "triangles": 12
+  },
+  "surma_g0501_lod2.glb": {
+   "bytes": 13440,
+   "triangles": 1248
+  },
+  "surma_g0502_lod2.glb": {
+   "bytes": 12996,
+   "triangles": 1200
+  },
+  "surma_g0503_lod2.glb": {
+   "bytes": 10192,
+   "triangles": 846
+  },
+  "surma_g0504_lod2.glb": {
+   "bytes": 3552,
+   "triangles": 168
+  },
+  "surma_g0505_lod2.glb": {
+   "bytes": 2640,
+   "triangles": 78
+  },
+  "surma_g0601_lod2.glb": {
+   "bytes": 2924,
+   "triangles": 114
+  },
+  "surma_g0602_lod2.glb": {
+   "bytes": 11408,
+   "triangles": 1092
+  },
+  "surma_g0603_lod2.glb": {
+   "bytes": 6260,
+   "triangles": 450
+  },
+  "surma_g0605_lod2.glb": {
+   "bytes": 3124,
+   "triangles": 102
+  },
+  "properevening_lod0.glb": {
+   "bytes": 2315716,
+   "triangles": 480812
+  },
+  "properevening_lod1.glb": {
+   "bytes": 907300,
+   "triangles": 159270
+  },
+  "properevening_lod2.glb": {
+   "bytes": 57500,
+   "triangles": 10238
+  },
+  "uba_lod0.glb": {
+   "bytes": 4321644,
+   "triangles": 968500
+  },
+  "uba_lod1.glb": {
+   "bytes": 1586200,
+   "triangles": 307272
+  },
+  "uba_lod2.glb": {
+   "bytes": 186656,
+   "triangles": 41810
+  },
+  "crypta_lod0.glb": {
+   "bytes": 1897124,
+   "triangles": 379881
+  },
+  "crypta_lod1.glb": {
+   "bytes": 828476,
+   "triangles": 133286
+  },
+  "crypta_lod2.glb": {
+   "bytes": 29788,
+   "triangles": 4986
+  },
+  "twilight_west_lod0.glb": {
+   "bytes": 3166884,
+   "triangles": 370811
+  },
+  "twilight_i2_lod0.glb": {
+   "bytes": 898704,
+   "triangles": 103064
+  },
+  "twilight_i4_lod0.glb": {
+   "bytes": 921668,
+   "triangles": 117537
+  },
+  "twilight_i5_lod0.glb": {
+   "bytes": 925116,
+   "triangles": 117717
+  },
+  "twilight_i6_lod0.glb": {
+   "bytes": 888848,
+   "triangles": 114351
+  },
+  "twilight_i7_lod0.glb": {
+   "bytes": 879896,
+   "triangles": 103706
+  },
+  "twilight_i8_lod0.glb": {
+   "bytes": 975732,
+   "triangles": 109680
+  },
+  "twilight_i9_lod0.glb": {
+   "bytes": 853380,
+   "triangles": 112334
+  },
+  "twilight_i10_lod0.glb": {
+   "bytes": 909612,
+   "triangles": 105022
+  },
+  "twilight_west_lod1.glb": {
+   "bytes": 1731216,
+   "triangles": 155807
+  },
+  "twilight_i2_lod1.glb": {
+   "bytes": 466224,
+   "triangles": 41088
+  },
+  "twilight_i4_lod1.glb": {
+   "bytes": 455540,
+   "triangles": 42379
+  },
+  "twilight_i5_lod1.glb": {
+   "bytes": 455100,
+   "triangles": 42395
+  },
+  "twilight_i6_lod1.glb": {
+   "bytes": 427272,
+   "triangles": 39963
+  },
+  "twilight_i7_lod1.glb": {
+   "bytes": 446708,
+   "triangles": 39520
+  },
+  "twilight_i8_lod1.glb": {
+   "bytes": 506688,
+   "triangles": 43726
+  },
+  "twilight_i9_lod1.glb": {
+   "bytes": 409020,
+   "triangles": 38833
+  },
+  "twilight_i10_lod1.glb": {
+   "bytes": 465876,
+   "triangles": 40970
+  },
+  "twilight_west_lod2.glb": {
+   "bytes": 61308,
+   "triangles": 10026
+  },
+  "twilight_i2_lod2.glb": {
+   "bytes": 35780,
+   "triangles": 4322
+  },
+  "twilight_i4_lod2.glb": {
+   "bytes": 32340,
+   "triangles": 4005
+  },
+  "twilight_i5_lod2.glb": {
+   "bytes": 32384,
+   "triangles": 4019
+  },
+  "twilight_i6_lod2.glb": {
+   "bytes": 32960,
+   "triangles": 4017
+  },
+  "twilight_i7_lod2.glb": {
+   "bytes": 36364,
+   "triangles": 4338
+  },
+  "twilight_i8_lod2.glb": {
+   "bytes": 36204,
+   "triangles": 4354
+  },
+  "twilight_i9_lod2.glb": {
+   "bytes": 31908,
+   "triangles": 4019
+  },
+  "twilight_i10_lod2.glb": {
+   "bytes": 34748,
+   "triangles": 4326
+  },
+  "worldbank_lod0.glb": {
+   "bytes": 183168,
+   "triangles": 40460
+  },
+  "worldbank_lod1.glb": {
+   "bytes": 38204,
+   "triangles": 5836
+  },
+  "worldbank_lod2.glb": {
+   "bytes": 3812,
+   "triangles": 492
+  },
+  "tallcastle_lod0.glb": {
+   "bytes": 6797744,
+   "triangles": 600868
+  },
+  "tallcastle_lod1.glb": {
+   "bytes": 1722516,
+   "triangles": 153508
+  },
+  "tallcastle_lod2.glb": {
+   "bytes": 129468,
+   "triangles": 11760
+  },
+  "atlantis_lod0.glb": {
+   "bytes": 221176,
+   "triangles": 87118
+  },
+  "atlantis_lod1.glb": {
+   "bytes": 77652,
+   "triangles": 19416
+  },
+  "atlantis_lod2.glb": {
+   "bytes": 27224,
+   "triangles": 3736
+  },
+  "deepwater_lod0.glb": {
+   "bytes": 437612,
+   "triangles": 119154
+  },
+  "deepwater_lod1.glb": {
+   "bytes": 77108,
+   "triangles": 16604
+  },
+  "deepwater_lod2.glb": {
+   "bytes": 35464,
+   "triangles": 4788
+  },
+  "ember_lod0.glb": {
+   "bytes": 3247628,
+   "triangles": 565710
+  },
+  "ember_lod1.glb": {
+   "bytes": 815388,
+   "triangles": 133674
+  },
+  "ember_lod2.glb": {
+   "bytes": 215032,
+   "triangles": 35880
+  },
+  "gloria_lod0.glb": {
+   "bytes": 4522608,
+   "triangles": 591770
+  },
+  "gloria_lod1.glb": {
+   "bytes": 589452,
+   "triangles": 76976
+  },
+  "gloria_lod2.glb": {
+   "bytes": 89792,
+   "triangles": 12662
+  },
+  "honeycomb_lod0.glb": {
+   "bytes": 1382796,
+   "triangles": 225408
+  },
+  "honeycomb_lod1.glb": {
+   "bytes": 279780,
+   "triangles": 32790
+  },
+  "honeycomb_lod2.glb": {
+   "bytes": 27584,
+   "triangles": 4634
+  },
+  "portacarnage_lod0.glb": {
+   "bytes": 452316,
+   "triangles": 115927
+  },
+  "portacarnage_lod1.glb": {
+   "bytes": 125392,
+   "triangles": 23189
+  },
+  "portacarnage_lod2.glb": {
+   "bytes": 32196,
+   "triangles": 4303
+  },
+  "tarta_lod0.glb": {
+   "bytes": 1819496,
+   "triangles": 472566
+  },
+  "tarta_lod1.glb": {
+   "bytes": 280928,
+   "triangles": 59702
+  },
+  "tarta_lod2.glb": {
+   "bytes": 63036,
+   "triangles": 11008
+  },
+  "tortuga_lod0.glb": {
+   "bytes": 2208680,
+   "triangles": 786208
+  },
+  "tortuga_lod1.glb": {
+   "bytes": 349024,
+   "triangles": 88186
+  },
+  "tortuga_lod2.glb": {
+   "bytes": 25868,
+   "triangles": 6826
+  },
+  "toupti_lod0.glb": {
+   "bytes": 670628,
+   "triangles": 177753
+  },
+  "toupti_lod1.glb": {
+   "bytes": 215040,
+   "triangles": 39810
+  },
+  "toupti_lod2.glb": {
+   "bytes": 17932,
+   "triangles": 3456
+  },
+  "mda_lod0.glb": {
+   "bytes": 2188856,
+   "triangles": 380566
+  },
+  "mda_lod1.glb": {
+   "bytes": 596868,
+   "triangles": 85246
+  },
+  "mda_lod2.glb": {
+   "bytes": 56304,
+   "triangles": 9792
+  },
+  "shiva_lod0.glb": {
+   "bytes": 3817504,
+   "triangles": 716410
+  },
+  "shiva_lod1.glb": {
+   "bytes": 1018648,
+   "triangles": 156715
+  },
+  "shiva_lod2.glb": {
+   "bytes": 210648,
+   "triangles": 27796
+  },
+  "landbridge_bridge_lod0.glb": {
+   "bytes": 1241432,
+   "triangles": 433352
+  },
+  "landbridge_bridge_lod1.glb": {
+   "bytes": 188348,
+   "triangles": 63192
+  },
+  "landbridge_bridge_lod2.glb": {
+   "bytes": 42532,
+   "triangles": 13590
+  },
+  "littlelake_lod0.glb": {
+   "bytes": 56864,
+   "triangles": 7110
+  },
+  "littlelake_lod1.glb": {
+   "bytes": 18148,
+   "triangles": 928
+  },
+  "littlelake_lod2.glb": {
+   "bytes": 5368,
+   "triangles": 144
+  },
+  "sonic-fog-ring.fog.bin": {
+   "bytes": 75624,
+   "triangles": 0
+  }
+ },
+ "cities": [
+  {
+   "id": "tarkana",
+   "marker_id": "tarkana",
+   "files": [
+    "tarkana_lod0.glb",
+    "tarkana_lod1.glb",
+    "tarkana_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    616,
+    502
+   ],
+   "ground_km": 0.417,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 8.0,
+   "display_mode": "uniform",
+   "ground_as_terrain": false,
+   "origin_km_asl": null,
+   "extent_m": null,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 38356,
+    "LOD1": 10508,
+    "LOD2": 800
+   }
+  },
+  {
+   "id": "zion",
+   "marker_id": "zion",
+   "files": [
+    "zion_lod0.glb",
+    "zion_lod1.glb",
+    "zion_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    858.1934266512754,
+    1018.72922601063
+   ],
+   "ground_km": -1.153,
+   "float_base_km_asl": 1.5,
+   "model_units": "metres",
+   "display_scale": 8.0,
+   "display_mode": "uniform",
+   "ground_as_terrain": false,
+   "origin_km_asl": null,
+   "extent_m": null,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 29570,
+    "LOD1": 3470,
+    "LOD2": 392
+   }
+  },
+  {
+   "id": "terrastinople",
+   "marker_id": "terrastinople",
+   "files": [
+    "terrastinople_lod0.glb",
+    "terrastinople_lod1.glb",
+    "terrastinople_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    754,
+    625
+   ],
+   "ground_km": 1.642,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": false,
+   "origin_km_asl": 0.746,
+   "extent_m": 24419,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 79163,
+    "LOD1": 9230,
+    "LOD2": 1253
+   }
+  },
+  {
+   "id": "musa",
+   "marker_id": "musa",
+   "files": [
+    "musa_lod0.glb",
+    "musa_lod1.glb",
+    "musa_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    754,
+    744
+   ],
+   "ground_km": 1.982,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 1.4,
+   "extent_m": 2250,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 89363,
+    "LOD1": 21331,
+    "LOD2": 1633
+   }
+  },
+  {
+   "id": "errongi",
+   "marker_id": "errongi",
+   "files": [
+    "errongi_lod0.glb",
+    "errongi_lod1.glb",
+    "errongi_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    649,
+    735
+   ],
+   "ground_km": 1.744,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.544,
+   "extent_m": 13550,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 204362,
+    "LOD1": 28892,
+    "LOD2": 9108
+   }
+  },
+  {
+   "id": "metallstadt",
+   "marker_id": "metallstadt",
+   "files": [
+    "metallstadt_lod0.glb",
+    "metallstadt_lod1.glb",
+    "metallstadt_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    1009,
+    691
+   ],
+   "ground_km": 0.072,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": false,
+   "origin_km_asl": 0.0724,
+   "extent_m": 144989,
+   "lod_su": null,
+   "uprights": true,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": {
+    "file": "metallstadt_fabric.bin.gz",
+    "encoding": "gzip",
+    "cell_m": 250.0,
+    "nx": 240,
+    "ny": 788,
+    "origin_px": [
+     980.0,
+     643.0
+    ],
+    "layout": [
+     "uint8 district[ny][nx]",
+     "uint8 height_4m[ny][nx]",
+     "uint8 density_255[ny][nx]",
+     "uint16le ground_m[ny][nx]"
+    ],
+    "rows": "north to south, then west to east",
+    "kinds": {
+     "tower": 1,
+     "block": 2,
+     "shed": 3,
+     "agri": 4,
+     "sparse": 5
+    },
+    "districts": [
+     {
+      "id": 1,
+      "kind": 4,
+      "jitter_deg": 0,
+      "stack_p": 0.05,
+      "palette": [
+       "#8b9089",
+       "#7b8079",
+       "#9ba198",
+       "#6e736c"
+      ]
+     },
+     {
+      "id": 2,
+      "kind": 2,
+      "jitter_deg": 4,
+      "stack_p": 0.0,
+      "palette": [
+       "#6a655d",
+       "#5d5953",
+       "#77716a",
+       "#57524c",
+       "#625e58"
+      ]
+     },
+     {
+      "id": 3,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#2a2f37",
+       "#343a43",
+       "#3f4650",
+       "#2e3238",
+       "#4b525c",
+       "#262a30"
+      ]
+     },
+     {
+      "id": 4,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#8e897f",
+       "#7d786f",
+       "#a39d91",
+       "#6f6b64",
+       "#5f5c57"
+      ]
+     },
+     {
+      "id": 5,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#3a3f48",
+       "#4a505a",
+       "#5a606a",
+       "#2f343b",
+       "#6a6f76"
+      ]
+     },
+     {
+      "id": 6,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#3c434c",
+       "#4a525c",
+       "#2f353c",
+       "#5b636c"
+      ]
+     },
+     {
+      "id": 7,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#3d434b",
+       "#4b525b",
+       "#5a5f66",
+       "#353a41",
+       "#666058"
+      ]
+     },
+     {
+      "id": 8,
+      "kind": 2,
+      "jitter_deg": 10,
+      "stack_p": 0.0,
+      "palette": [
+       "#6b6054",
+       "#5d5349",
+       "#786b5c",
+       "#4f4740",
+       "#665a4e"
+      ]
+     },
+     {
+      "id": 9,
+      "kind": 3,
+      "jitter_deg": 0,
+      "stack_p": 0.08,
+      "palette": [
+       "#5a5f66",
+       "#4d5157",
+       "#666c73",
+       "#545a60"
+      ]
+     },
+     {
+      "id": 10,
+      "kind": 3,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#5b6066",
+       "#6a6f75",
+       "#4e5359",
+       "#7a6a58"
+      ]
+     },
+     {
+      "id": 11,
+      "kind": 3,
+      "jitter_deg": 0,
+      "stack_p": 0.3,
+      "palette": [
+       "#4b4139",
+       "#5b4b3d",
+       "#413c37",
+       "#575049"
+      ]
+     },
+     {
+      "id": 12,
+      "kind": 5,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#5a524a",
+       "#4d463f"
+      ]
+     }
+    ],
+    "stack_colour": "#4a4642"
+   },
+   "lod_triangles": {
+    "LOD0": 165572,
+    "LOD1": 39552,
+    "LOD2": 8826
+   }
+  },
+  {
+   "id": "alta",
+   "marker_id": "alta",
+   "files": [
+    "alta_lod0.glb",
+    "alta_lod1.glb",
+    "alta_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    155,
+    677
+   ],
+   "ground_km": -0.416,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": false,
+   "origin_km_asl": -0.39,
+   "extent_m": 92224,
+   "lod_su": null,
+   "uprights": true,
+   "underwater": true,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": {
+    "file": "alta_fabric.bin.gz",
+    "encoding": "gzip",
+    "cell_m": 250.0,
+    "nx": 409,
+    "ny": 664,
+    "origin_px": [
+     91.0,
+     594.0
+    ],
+    "layout": [
+     "uint8 district[ny][nx]",
+     "uint8 height_4m[ny][nx]",
+     "uint8 density_255[ny][nx]",
+     "uint16le ground_m[ny][nx] (+ ground_offset_m)"
+    ],
+    "ground_offset_m": -4000,
+    "rows": "north to south, then west to east",
+    "kinds": {
+     "tower": 1,
+     "block": 2,
+     "shed": 3,
+     "agri": 4,
+     "sparse": 5
+    },
+    "districts": [
+     {
+      "id": 1,
+      "kind": 2,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#cdbf9c",
+       "#b9a57e",
+       "#d8ccb0",
+       "#a99877"
+      ]
+     },
+     {
+      "id": 2,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#3e5a7a",
+       "#4a6c8e",
+       "#2f4a66",
+       "#5a7fa3",
+       "#6a5a8e"
+      ]
+     },
+     {
+      "id": 3,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#3a6670",
+       "#2e5560",
+       "#8a7a52",
+       "#46808a"
+      ]
+     },
+     {
+      "id": 4,
+      "kind": 2,
+      "jitter_deg": 6,
+      "stack_p": 0.0,
+      "palette": [
+       "#5a4f6e",
+       "#6b5a80",
+       "#4a4260",
+       "#7a6a8e"
+      ]
+     },
+     {
+      "id": 5,
+      "kind": 3,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#4a5560",
+       "#3d4650",
+       "#56616b"
+      ]
+     },
+     {
+      "id": 6,
+      "kind": 2,
+      "jitter_deg": 9,
+      "stack_p": 0.0,
+      "palette": [
+       "#3d4752",
+       "#35404a",
+       "#46515c",
+       "#2e3842"
+      ]
+     },
+     {
+      "id": 7,
+      "kind": 2,
+      "jitter_deg": 12,
+      "stack_p": 0.0,
+      "palette": [
+       "#4a3f4f",
+       "#5a4a58",
+       "#3e3644",
+       "#6a4a5a"
+      ]
+     },
+     {
+      "id": 8,
+      "kind": 3,
+      "jitter_deg": 0,
+      "stack_p": 0.18,
+      "palette": [
+       "#2a2f36",
+       "#33393f",
+       "#24292f"
+      ]
+     },
+     {
+      "id": 9,
+      "kind": 3,
+      "jitter_deg": 0,
+      "stack_p": 0.22,
+      "palette": [
+       "#2b2f38",
+       "#3a3440",
+       "#252a33",
+       "#45363a"
+      ]
+     },
+     {
+      "id": 10,
+      "kind": 2,
+      "jitter_deg": 5,
+      "stack_p": 0.0,
+      "palette": [
+       "#3f4d5c",
+       "#4a5868",
+       "#36424f",
+       "#556474"
+      ]
+     },
+     {
+      "id": 11,
+      "kind": 2,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#46505c",
+       "#3a4350",
+       "#525d6a",
+       "#2f3843"
+      ]
+     },
+     {
+      "id": 12,
+      "kind": 4,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#2f5a48",
+       "#3a6a52",
+       "#28503f",
+       "#4a7a5a"
+      ]
+     }
+    ],
+    "stack_colour": "#34383e"
+   },
+   "lod_triangles": {
+    "LOD0": 449151,
+    "LOD1": 122919,
+    "LOD2": 49173
+   }
+  },
+  {
+   "id": "marina",
+   "marker_id": "marina",
+   "files": [
+    "marina_lod0.glb",
+    "marina_lod1.glb",
+    "marina_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    115,
+    803
+   ],
+   "ground_km": -0.547,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": false,
+   "origin_km_asl": -0.52,
+   "extent_m": 91459,
+   "lod_su": null,
+   "uprights": true,
+   "underwater": true,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": {
+    "file": "marina_fabric.bin.gz",
+    "encoding": "gzip",
+    "cell_m": 250.0,
+    "nx": 441,
+    "ny": 533,
+    "origin_px": [
+     58.0,
+     760.0
+    ],
+    "layout": [
+     "uint8 district[ny][nx]",
+     "uint8 height_4m[ny][nx]",
+     "uint8 density_255[ny][nx]",
+     "uint16le ground_m[ny][nx] (+ ground_offset_m)"
+    ],
+    "ground_offset_m": -4000,
+    "rows": "north to south, then west to east",
+    "kinds": {
+     "tower": 1,
+     "block": 2,
+     "shed": 3,
+     "agri": 4,
+     "sparse": 5
+    },
+    "districts": [
+     {
+      "id": 1,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#9fc4dc",
+       "#7fa8c6",
+       "#b8d6e8",
+       "#6a92b0"
+      ]
+     },
+     {
+      "id": 2,
+      "kind": 4,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#3f7a5a",
+       "#4f8a66",
+       "#2f6a4c",
+       "#5a9a72"
+      ]
+     },
+     {
+      "id": 3,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#5d7690",
+       "#4c647d",
+       "#6d86a0",
+       "#3f566e"
+      ]
+     },
+     {
+      "id": 4,
+      "kind": 1,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#4a6a8a",
+       "#3c5a78",
+       "#587a9a",
+       "#33506c"
+      ]
+     },
+     {
+      "id": 5,
+      "kind": 3,
+      "jitter_deg": 0,
+      "stack_p": 0.25,
+      "palette": [
+       "#2f5f66",
+       "#3a6e75",
+       "#28525a",
+       "#46808a"
+      ]
+     },
+     {
+      "id": 6,
+      "kind": 2,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#6f8aa0",
+       "#7d98ae",
+       "#5f7a90"
+      ]
+     },
+     {
+      "id": 7,
+      "kind": 2,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#4a3a3a",
+       "#5a4444",
+       "#3e3232"
+      ]
+     },
+     {
+      "id": 8,
+      "kind": 2,
+      "jitter_deg": 10,
+      "stack_p": 0.0,
+      "palette": [
+       "#4a4448",
+       "#3e383c",
+       "#55504f",
+       "#5f4a44"
+      ]
+     },
+     {
+      "id": 9,
+      "kind": 3,
+      "jitter_deg": 0,
+      "stack_p": 0.3,
+      "palette": [
+       "#3a3d42",
+       "#2f3237",
+       "#45484d",
+       "#4a3e36"
+      ]
+     },
+     {
+      "id": 10,
+      "kind": 5,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#3a3634",
+       "#2f2b2a",
+       "#46403c"
+      ]
+     },
+     {
+      "id": 11,
+      "kind": 2,
+      "jitter_deg": 14,
+      "stack_p": 0.0,
+      "palette": [
+       "#4f4240",
+       "#5d4a44",
+       "#3f3533",
+       "#6a5048"
+      ]
+     },
+     {
+      "id": 12,
+      "kind": 3,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#4a5560",
+       "#3d4650",
+       "#56616b"
+      ]
+     },
+     {
+      "id": 13,
+      "kind": 2,
+      "jitter_deg": 5,
+      "stack_p": 0.0,
+      "palette": [
+       "#3f4d5c",
+       "#4a5868",
+       "#36424f",
+       "#556474"
+      ]
+     },
+     {
+      "id": 14,
+      "kind": 2,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#46505c",
+       "#3a4350",
+       "#525d6a",
+       "#2f3843"
+      ]
+     },
+     {
+      "id": 15,
+      "kind": 4,
+      "jitter_deg": 0,
+      "stack_p": 0.0,
+      "palette": [
+       "#2f5a48",
+       "#3a6a52",
+       "#28503f",
+       "#4a7a5a"
+      ]
+     }
+    ],
+    "stack_colour": "#34383e"
+   },
+   "lod_triangles": {
+    "LOD0": 450382,
+    "LOD1": 140206,
+    "LOD2": 54563
+   }
+  },
+  {
+   "id": "hellsmouth",
+   "marker_id": "hellsmouth",
+   "files": [],
+   "chunks": [
+    {
+     "id": "c00",
+     "files": [
+      "hellsmouth_c00_lod0.glb",
+      "hellsmouth_c00_lod1.glb",
+      "hellsmouth_c00_lod2.glb"
+     ],
+     "centre_m": [
+      -38317.3,
+      34965.6
+     ],
+     "extent_m": 20792
+    },
+    {
+     "id": "c01",
+     "files": [
+      "hellsmouth_c01_lod0.glb",
+      "hellsmouth_c01_lod1.glb",
+      "hellsmouth_c01_lod2.glb"
+     ],
+     "centre_m": [
+      -20118.5,
+      34652.3
+     ],
+     "extent_m": 22072
+    },
+    {
+     "id": "c02",
+     "files": [
+      "hellsmouth_c02_lod0.glb",
+      "hellsmouth_c02_lod1.glb",
+      "hellsmouth_c02_lod2.glb"
+     ],
+     "centre_m": [
+      -36118.9,
+      11654.0
+     ],
+     "extent_m": 12783
+    },
+    {
+     "id": "c03",
+     "files": [
+      "hellsmouth_c03_lod0.glb",
+      "hellsmouth_c03_lod1.glb",
+      "hellsmouth_c03_lod2.glb"
+     ],
+     "centre_m": [
+      -16939.8,
+      11627.4
+     ],
+     "extent_m": 11812
+    },
+    {
+     "id": "c04",
+     "files": [
+      "hellsmouth_c04_lod0.glb",
+      "hellsmouth_c04_lod1.glb",
+      "hellsmouth_c04_lod2.glb"
+     ],
+     "centre_m": [
+      -32748.2,
+      -3174.4
+     ],
+     "extent_m": 12999
+    },
+    {
+     "id": "c05",
+     "files": [
+      "hellsmouth_c05_lod0.glb",
+      "hellsmouth_c05_lod1.glb",
+      "hellsmouth_c05_lod2.glb"
+     ],
+     "centre_m": [
+      -11387.1,
+      -46.5
+     ],
+     "extent_m": 15665
+    },
+    {
+     "id": "c06",
+     "files": [
+      "hellsmouth_c06_lod0.glb",
+      "hellsmouth_c06_lod1.glb",
+      "hellsmouth_c06_lod2.glb"
+     ],
+     "centre_m": [
+      -26825.2,
+      -14041.5
+     ],
+     "extent_m": 12874
+    },
+    {
+     "id": "c07",
+     "files": [
+      "hellsmouth_c07_lod0.glb",
+      "hellsmouth_c07_lod1.glb",
+      "hellsmouth_c07_lod2.glb"
+     ],
+     "centre_m": [
+      -13386.3,
+      -13145.2
+     ],
+     "extent_m": 12033
+    },
+    {
+     "id": "c08",
+     "files": [
+      "hellsmouth_c08_lod0.glb",
+      "hellsmouth_c08_lod1.glb",
+      "hellsmouth_c08_lod2.glb"
+     ],
+     "centre_m": [
+      -30288.8,
+      -37943.0
+     ],
+     "extent_m": 20979
+    },
+    {
+     "id": "c09",
+     "files": [
+      "hellsmouth_c09_lod0.glb",
+      "hellsmouth_c09_lod1.glb",
+      "hellsmouth_c09_lod2.glb"
+     ],
+     "centre_m": [
+      -14305.3,
+      -39387.5
+     ],
+     "extent_m": 22626
+    }
+   ],
+   "map_px": [
+    388,
+    962
+   ],
+   "ground_km": 1.053,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 64484,
+   "lod_su": [
+    0.15,
+    0.6
+   ],
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 1510666,
+    "LOD1": 400408,
+    "LOD2": 21616
+   }
+  },
+  {
+   "id": "huoqiu",
+   "marker_id": "hu-qi-prison",
+   "files": [
+    "huoqiu_lod0.glb",
+    "huoqiu_lod1.glb",
+    "huoqiu_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    291.64157061527374,
+    903.8606139956082
+   ],
+   "ground_km": 0.328,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 85090,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 428798,
+    "LOD1": 110976,
+    "LOD2": 30624
+   }
+  },
+  {
+   "id": "oko",
+   "marker_id": "oko-temple",
+   "files": [
+    "oko_lod0.glb",
+    "oko_lod1.glb",
+    "oko_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    1049,
+    425
+   ],
+   "ground_km": 0.454,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": false,
+   "origin_km_asl": 0.4545,
+   "extent_m": 46662,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 967464,
+    "LOD1": 176732,
+    "LOD2": 35024
+   }
+  },
+  {
+   "id": "terraville",
+   "marker_id": "terraville",
+   "files": [
+    "terraville_lod0.glb",
+    "terraville_lod1.glb",
+    "terraville_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    548.6340517884196,
+    440.49208479196847
+   ],
+   "ground_km": 0.449,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 36900,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 511681,
+    "LOD1": 22546,
+    "LOD2": 4900
+   }
+  },
+  {
+   "id": "pachakuti",
+   "marker_id": "pachakuti-orphanage",
+   "files": [
+    "pachakuti_lod0.glb",
+    "pachakuti_lod1.glb",
+    "pachakuti_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    446,
+    792
+   ],
+   "ground_km": 0.739,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 8474,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 380271,
+    "LOD1": 17762,
+    "LOD2": 2006
+   }
+  },
+  {
+   "id": "bulletridge",
+   "marker_id": "bullet-ridge",
+   "files": [
+    "bulletridge_lod0.glb",
+    "bulletridge_lod1.glb",
+    "bulletridge_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    449.34150899596267,
+    1225.1033928642944
+   ],
+   "ground_km": 1.283,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 35107,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 863856,
+    "LOD1": 114076,
+    "LOD2": 9774
+   }
+  },
+  {
+   "id": "seraphim",
+   "marker_id": "seraphim-falls",
+   "files": [
+    "seraphim_lod0.glb",
+    "seraphim_lod1.glb",
+    "seraphim_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    226,
+    1252
+   ],
+   "ground_km": 0.712,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 128208,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 761032,
+    "LOD1": 257481,
+    "LOD2": 119019
+   }
+  },
+  {
+   "id": "porttroy",
+   "marker_id": "port-troy",
+   "files": [
+    "porttroy_lod0.glb",
+    "porttroy_lod1.glb",
+    "porttroy_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    630,
+    917
+   ],
+   "ground_km": 0.251,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 48467,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 1765013,
+    "LOD1": 380150,
+    "LOD2": 98866
+   }
+  },
+  {
+   "id": "lahkt",
+   "marker_id": "lahkt",
+   "files": [
+    "lahkt_lod0.glb",
+    "lahkt_lod1.glb",
+    "lahkt_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    425,
+    915
+   ],
+   "ground_km": 0.914,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 51900,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 615522,
+    "LOD1": 158886,
+    "LOD2": 38782
+   }
+  },
+  {
+   "id": "burne",
+   "marker_id": "burne",
+   "files": [
+    "burne_lod0.glb",
+    "burne_lod1.glb",
+    "burne_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    334,
+    358
+   ],
+   "ground_km": 0.592,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 44850,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 588584,
+    "LOD1": 200142,
+    "LOD2": 48080
+   }
+  },
+  {
+   "id": "drumulaur",
+   "marker_id": "church-of-the-herald-drumulaur",
+   "files": [
+    "drumulaur_lod0.glb",
+    "drumulaur_lod1.glb",
+    "drumulaur_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    310.6066731731895,
+    1221.2937077588333
+   ],
+   "ground_km": 0.295,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 10051,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 432605,
+    "LOD1": 106553,
+    "LOD2": 37440
+   }
+  },
+  {
+   "id": "senate",
+   "marker_id": "euphorian-senate",
+   "files": [
+    "senate_lod0.glb",
+    "senate_lod1.glb",
+    "senate_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    431,
+    417
+   ],
+   "ground_km": 0.357,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 8650,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 598224,
+    "LOD1": 72779,
+    "LOD2": 8056
+   }
+  },
+  {
+   "id": "ness",
+   "marker_id": "ness",
+   "files": [
+    "ness_lod0.glb",
+    "ness_lod1.glb",
+    "ness_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    57,
+    737
+   ],
+   "ground_km": -0.933,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 14650,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": true,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 627750,
+    "LOD1": 239340,
+    "LOD2": 41034
+   }
+  },
+  {
+   "id": "orangecourt",
+   "marker_id": "orange-court",
+   "files": [
+    "orangecourt_lod0.glb",
+    "orangecourt_lod1.glb",
+    "orangecourt_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    862,
+    900
+   ],
+   "ground_km": 0.029,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 19184,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 759879,
+    "LOD1": 205491,
+    "LOD2": 93722
+   }
+  },
+  {
+   "id": "ashe",
+   "marker_id": "ashe",
+   "files": [
+    "ashe_lod0.glb",
+    "ashe_lod1.glb",
+    "ashe_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    303,
+    783
+   ],
+   "ground_km": 0.018,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 18631,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 1707202,
+    "LOD1": 437628,
+    "LOD2": 105584
+   }
+  },
+  {
+   "id": "surma",
+   "marker_id": "surma",
+   "files": [],
+   "chunks": [
+    {
+     "id": "core",
+     "files": [
+      "surma_core_lod0.glb",
+      "surma_core_lod1.glb",
+      "surma_core_lod2.glb"
+     ],
+     "centre_m": [
+      0.0,
+      0.0
+     ],
+     "extent_m": 27063
+    },
+    {
+     "id": "g0101",
+     "files": [
+      "surma_g0101_lod0.glb",
+      "surma_g0101_lod1.glb",
+      "surma_g0101_lod2.glb"
+     ],
+     "centre_m": [
+      411.7,
+      -8819.2
+     ],
+     "extent_m": 972
+    },
+    {
+     "id": "g0102",
+     "files": [
+      "surma_g0102_lod0.glb",
+      "surma_g0102_lod1.glb",
+      "surma_g0102_lod2.glb"
+     ],
+     "centre_m": [
+      59.4,
+      -7359.1
+     ],
+     "extent_m": 2377
+    },
+    {
+     "id": "g0200",
+     "files": [
+      "surma_g0200_lod0.glb",
+      "surma_g0200_lod1.glb",
+      "surma_g0200_lod2.glb"
+     ],
+     "centre_m": [
+      2478.1,
+      -10484.4
+     ],
+     "extent_m": 458
+    },
+    {
+     "id": "g0201",
+     "files": [
+      "surma_g0201_lod0.glb",
+      "surma_g0201_lod1.glb",
+      "surma_g0201_lod2.glb"
+     ],
+     "centre_m": [
+      1609.7,
+      -9397.3
+     ],
+     "extent_m": 2988
+    },
+    {
+     "id": "g0202",
+     "files": [
+      "surma_g0202_lod0.glb",
+      "surma_g0202_lod1.glb",
+      "surma_g0202_lod2.glb"
+     ],
+     "centre_m": [
+      1606.8,
+      -7398.5
+     ],
+     "extent_m": 3004
+    },
+    {
+     "id": "g0203",
+     "files": [
+      "surma_g0203_lod0.glb",
+      "surma_g0203_lod1.glb",
+      "surma_g0203_lod2.glb"
+     ],
+     "centre_m": [
+      1601.3,
+      -5481.5
+     ],
+     "extent_m": 2822
+    },
+    {
+     "id": "g0204",
+     "files": [
+      "surma_g0204_lod0.glb",
+      "surma_g0204_lod1.glb",
+      "surma_g0204_lod2.glb"
+     ],
+     "centre_m": [
+      1845.0,
+      -3292.0
+     ],
+     "extent_m": 2426
+    },
+    {
+     "id": "g0205",
+     "files": [
+      "surma_g0205_lod0.glb",
+      "surma_g0205_lod1.glb",
+      "surma_g0205_lod2.glb"
+     ],
+     "centre_m": [
+      2468.4,
+      -1989.8
+     ],
+     "extent_m": 1029
+    },
+    {
+     "id": "g0301",
+     "files": [
+      "surma_g0301_lod0.glb",
+      "surma_g0301_lod1.glb",
+      "surma_g0301_lod2.glb"
+     ],
+     "centre_m": [
+      3476.3,
+      -9389.0
+     ],
+     "extent_m": 2787
+    },
+    {
+     "id": "g0302",
+     "files": [
+      "surma_g0302_lod0.glb",
+      "surma_g0302_lod1.glb",
+      "surma_g0302_lod2.glb"
+     ],
+     "centre_m": [
+      3588.1,
+      -7396.2
+     ],
+     "extent_m": 2983
+    },
+    {
+     "id": "g0303",
+     "files": [
+      "surma_g0303_lod0.glb",
+      "surma_g0303_lod1.glb",
+      "surma_g0303_lod2.glb"
+     ],
+     "centre_m": [
+      3607.6,
+      -5413.8
+     ],
+     "extent_m": 2986
+    },
+    {
+     "id": "g0304",
+     "files": [
+      "surma_g0304_lod0.glb",
+      "surma_g0304_lod1.glb",
+      "surma_g0304_lod2.glb"
+     ],
+     "centre_m": [
+      3143.8,
+      -3405.8
+     ],
+     "extent_m": 2416
+    },
+    {
+     "id": "g0305",
+     "files": [
+      "surma_g0305_lod0.glb",
+      "surma_g0305_lod1.glb",
+      "surma_g0305_lod2.glb"
+     ],
+     "centre_m": [
+      3571.4,
+      -1402.8
+     ],
+     "extent_m": 2950
+    },
+    {
+     "id": "g0306",
+     "files": [
+      "surma_g0306_lod0.glb",
+      "surma_g0306_lod1.glb",
+      "surma_g0306_lod2.glb"
+     ],
+     "centre_m": [
+      3941.5,
+      611.4
+     ],
+     "extent_m": 2554
+    },
+    {
+     "id": "g0307",
+     "files": [
+      "surma_g0307_lod0.glb",
+      "surma_g0307_lod1.glb",
+      "surma_g0307_lod2.glb"
+     ],
+     "centre_m": [
+      4170.3,
+      1827.8
+     ],
+     "extent_m": 1144
+    },
+    {
+     "id": "g0400",
+     "files": [
+      "surma_g0400_lod0.glb",
+      "surma_g0400_lod1.glb",
+      "surma_g0400_lod2.glb"
+     ],
+     "centre_m": [
+      6203.9,
+      -10566.9
+     ],
+     "extent_m": 896
+    },
+    {
+     "id": "g0401",
+     "files": [
+      "surma_g0401_lod0.glb",
+      "surma_g0401_lod1.glb",
+      "surma_g0401_lod2.glb"
+     ],
+     "centre_m": [
+      6346.3,
+      -9393.5
+     ],
+     "extent_m": 2213
+    },
+    {
+     "id": "g0402",
+     "files": [
+      "surma_g0402_lod0.glb",
+      "surma_g0402_lod1.glb",
+      "surma_g0402_lod2.glb"
+     ],
+     "centre_m": [
+      5608.0,
+      -7401.5
+     ],
+     "extent_m": 3001
+    },
+    {
+     "id": "g0403",
+     "files": [
+      "surma_g0403_lod0.glb",
+      "surma_g0403_lod1.glb",
+      "surma_g0403_lod2.glb"
+     ],
+     "centre_m": [
+      5598.9,
+      -5405.3
+     ],
+     "extent_m": 2988
+    },
+    {
+     "id": "g0404",
+     "files": [
+      "surma_g0404_lod0.glb",
+      "surma_g0404_lod1.glb",
+      "surma_g0404_lod2.glb"
+     ],
+     "centre_m": [
+      5865.2,
+      -3399.9
+     ],
+     "extent_m": 2618
+    },
+    {
+     "id": "g0405",
+     "files": [
+      "surma_g0405_lod0.glb",
+      "surma_g0405_lod1.glb",
+      "surma_g0405_lod2.glb"
+     ],
+     "centre_m": [
+      5564.7,
+      -1372.4
+     ],
+     "extent_m": 2939
+    },
+    {
+     "id": "g0406",
+     "files": [
+      "surma_g0406_lod0.glb",
+      "surma_g0406_lod1.glb",
+      "surma_g0406_lod2.glb"
+     ],
+     "centre_m": [
+      5112.7,
+      588.8
+     ],
+     "extent_m": 2398
+    },
+    {
+     "id": "g0407",
+     "files": [
+      "surma_g0407_lod0.glb",
+      "surma_g0407_lod1.glb",
+      "surma_g0407_lod2.glb"
+     ],
+     "centre_m": [
+      4919.3,
+      2080.7
+     ],
+     "extent_m": 1354
+    },
+    {
+     "id": "g0500",
+     "files": [
+      "surma_g0500_lod0.glb",
+      "surma_g0500_lod1.glb",
+      "surma_g0500_lod2.glb"
+     ],
+     "centre_m": [
+      6660.1,
+      -10432.9
+     ],
+     "extent_m": 272
+    },
+    {
+     "id": "g0501",
+     "files": [
+      "surma_g0501_lod0.glb",
+      "surma_g0501_lod1.glb",
+      "surma_g0501_lod2.glb"
+     ],
+     "centre_m": [
+      7596.3,
+      -9390.4
+     ],
+     "extent_m": 2975
+    },
+    {
+     "id": "g0502",
+     "files": [
+      "surma_g0502_lod0.glb",
+      "surma_g0502_lod1.glb",
+      "surma_g0502_lod2.glb"
+     ],
+     "centre_m": [
+      7603.7,
+      -7395.6
+     ],
+     "extent_m": 3004
+    },
+    {
+     "id": "g0503",
+     "files": [
+      "surma_g0503_lod0.glb",
+      "surma_g0503_lod1.glb",
+      "surma_g0503_lod2.glb"
+     ],
+     "centre_m": [
+      7598.5,
+      -5509.5
+     ],
+     "extent_m": 2866
+    },
+    {
+     "id": "g0504",
+     "files": [
+      "surma_g0504_lod0.glb",
+      "surma_g0504_lod1.glb",
+      "surma_g0504_lod2.glb"
+     ],
+     "centre_m": [
+      6986.9,
+      -3399.4
+     ],
+     "extent_m": 2221
+    },
+    {
+     "id": "g0505",
+     "files": [
+      "surma_g0505_lod0.glb",
+      "surma_g0505_lod1.glb",
+      "surma_g0505_lod2.glb"
+     ],
+     "centre_m": [
+      7607.0,
+      -1939.4
+     ],
+     "extent_m": 2343
+    },
+    {
+     "id": "g0601",
+     "files": [
+      "surma_g0601_lod0.glb",
+      "surma_g0601_lod1.glb",
+      "surma_g0601_lod2.glb"
+     ],
+     "centre_m": [
+      8801.7,
+      -8670.1
+     ],
+     "extent_m": 799
+    },
+    {
+     "id": "g0602",
+     "files": [
+      "surma_g0602_lod0.glb",
+      "surma_g0602_lod1.glb",
+      "surma_g0602_lod2.glb"
+     ],
+     "centre_m": [
+      9186.4,
+      -7398.9
+     ],
+     "extent_m": 2482
+    },
+    {
+     "id": "g0603",
+     "files": [
+      "surma_g0603_lod0.glb",
+      "surma_g0603_lod1.glb",
+      "surma_g0603_lod2.glb"
+     ],
+     "centre_m": [
+      9251.9,
+      -6055.7
+     ],
+     "extent_m": 1665
+    },
+    {
+     "id": "g0605",
+     "files": [
+      "surma_g0605_lod0.glb",
+      "surma_g0605_lod1.glb",
+      "surma_g0605_lod2.glb"
+     ],
+     "centre_m": [
+      8989.1,
+      -1482.1
+     ],
+     "extent_m": 940
+    }
+   ],
+   "map_px": [
+    305,
+    541
+   ],
+   "ground_km": 2.246,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 27063,
+   "lod_su": [
+    0.022,
+    0.107
+   ],
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 1662850,
+    "LOD1": 269846,
+    "LOD2": 29770
+   }
+  },
+  {
+   "id": "properevening",
+   "marker_id": "proper-evening",
+   "files": [
+    "properevening_lod0.glb",
+    "properevening_lod1.glb",
+    "properevening_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    807,
+    150
+   ],
+   "ground_km": 0.737,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 22499,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 480812,
+    "LOD1": 159270,
+    "LOD2": 10238
+   }
+  },
+  {
+   "id": "uba",
+   "marker_id": "euphoria-coliseum",
+   "files": [
+    "uba_lod0.glb",
+    "uba_lod1.glb",
+    "uba_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    766,
+    471
+   ],
+   "ground_km": 0.451,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 18249,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 968500,
+    "LOD1": 307272,
+    "LOD2": 41810
+   }
+  },
+  {
+   "id": "crypta",
+   "marker_id": "crypta",
+   "files": [
+    "crypta_lod0.glb",
+    "crypta_lod1.glb",
+    "crypta_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    756.9537033047054,
+    1086.8716494035461
+   ],
+   "ground_km": 1.796,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 21233,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 379881,
+    "LOD1": 133286,
+    "LOD2": 4986
+   }
+  },
+  {
+   "id": "twilight",
+   "marker_id": "twilight-islands",
+   "files": [],
+   "chunks": [
+    {
+     "id": "west",
+     "files": [
+      "twilight_west_lod0.glb",
+      "twilight_west_lod1.glb",
+      "twilight_west_lod2.glb"
+     ],
+     "centre_m": [
+      -3200.0,
+      -1350.0
+     ],
+     "extent_m": 16236
+    },
+    {
+     "id": "i2",
+     "files": [
+      "twilight_i2_lod0.glb",
+      "twilight_i2_lod1.glb",
+      "twilight_i2_lod2.glb"
+     ],
+     "centre_m": [
+      74470.0,
+      -9960.0
+     ],
+     "extent_m": 5850
+    },
+    {
+     "id": "i4",
+     "files": [
+      "twilight_i4_lod0.glb",
+      "twilight_i4_lod1.glb",
+      "twilight_i4_lod2.glb"
+     ],
+     "centre_m": [
+      62000.0,
+      -72000.0
+     ],
+     "extent_m": 5850
+    },
+    {
+     "id": "i5",
+     "files": [
+      "twilight_i5_lod0.glb",
+      "twilight_i5_lod1.glb",
+      "twilight_i5_lod2.glb"
+     ],
+     "centre_m": [
+      106990.0,
+      -24330.0
+     ],
+     "extent_m": 5850
+    },
+    {
+     "id": "i6",
+     "files": [
+      "twilight_i6_lod0.glb",
+      "twilight_i6_lod1.glb",
+      "twilight_i6_lod2.glb"
+     ],
+     "centre_m": [
+      -14000.0,
+      109800.0
+     ],
+     "extent_m": 5850
+    },
+    {
+     "id": "i7",
+     "files": [
+      "twilight_i7_lod0.glb",
+      "twilight_i7_lod1.glb",
+      "twilight_i7_lod2.glb"
+     ],
+     "centre_m": [
+      43730.0,
+      -107950.0
+     ],
+     "extent_m": 5850
+    },
+    {
+     "id": "i8",
+     "files": [
+      "twilight_i8_lod0.glb",
+      "twilight_i8_lod1.glb",
+      "twilight_i8_lod2.glb"
+     ],
+     "centre_m": [
+      27010.0,
+      72540.0
+     ],
+     "extent_m": 5850
+    },
+    {
+     "id": "i9",
+     "files": [
+      "twilight_i9_lod0.glb",
+      "twilight_i9_lod1.glb",
+      "twilight_i9_lod2.glb"
+     ],
+     "centre_m": [
+      26490.0,
+      -120950.0
+     ],
+     "extent_m": 5850
+    },
+    {
+     "id": "i10",
+     "files": [
+      "twilight_i10_lod0.glb",
+      "twilight_i10_lod1.glb",
+      "twilight_i10_lod2.glb"
+     ],
+     "centre_m": [
+      35930.0,
+      -73820.0
+     ],
+     "extent_m": 5850
+    }
+   ],
+   "map_px": [
+    66,
+    1076
+   ],
+   "ground_km": 0.216,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 23057,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 1254222,
+    "LOD1": 484681,
+    "LOD2": 43426
+   }
+  },
+  {
+   "id": "worldbank",
+   "marker_id": "the-world-bank",
+   "files": [
+    "worldbank_lod0.glb",
+    "worldbank_lod1.glb",
+    "worldbank_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    624.563844298347,
+    1059.6147246079881
+   ],
+   "ground_km": 0.325,
+   "float_base_km_asl": 2.5,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "uniform",
+   "ground_as_terrain": false,
+   "origin_km_asl": null,
+   "extent_m": null,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 40460,
+    "LOD1": 5836,
+    "LOD2": 492
+   }
+  },
+  {
+   "id": "tallcastle",
+   "marker_id": "tall-castle",
+   "files": [
+    "tallcastle_lod0.glb",
+    "tallcastle_lod1.glb",
+    "tallcastle_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    418,
+    569
+   ],
+   "ground_km": 0.554,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 25941,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 600868,
+    "LOD1": 153508,
+    "LOD2": 11760
+   }
+  },
+  {
+   "id": "atlantis",
+   "marker_id": "atlantis-prison",
+   "files": [
+    "atlantis_lod0.glb",
+    "atlantis_lod1.glb",
+    "atlantis_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    95.00336850909665,
+    401.55358498987886
+   ],
+   "ground_km": -0.298,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 6657,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": true,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 87118,
+    "LOD1": 19416,
+    "LOD2": 3736
+   }
+  },
+  {
+   "id": "deepwater",
+   "marker_id": "deep-water-temple",
+   "files": [
+    "deepwater_lod0.glb",
+    "deepwater_lod1.glb",
+    "deepwater_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    155,
+    909
+   ],
+   "ground_km": -0.454,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 13735,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": true,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 119154,
+    "LOD1": 16604,
+    "LOD2": 4788
+   }
+  },
+  {
+   "id": "ember",
+   "marker_id": "ember-city",
+   "files": [
+    "ember_lod0.glb",
+    "ember_lod1.glb",
+    "ember_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    352,
+    649
+   ],
+   "ground_km": 3.128,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 11854,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 565710,
+    "LOD1": 133674,
+    "LOD2": 35880
+   }
+  },
+  {
+   "id": "gloria",
+   "marker_id": "gloria",
+   "files": [
+    "gloria_lod0.glb",
+    "gloria_lod1.glb",
+    "gloria_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    983,
+    859
+   ],
+   "ground_km": 3.998,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 23992,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 591770,
+    "LOD1": 76976,
+    "LOD2": 12662
+   }
+  },
+  {
+   "id": "honeycomb",
+   "marker_id": "honeycomb-hall",
+   "files": [
+    "honeycomb_lod0.glb",
+    "honeycomb_lod1.glb",
+    "honeycomb_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    290,
+    1124
+   ],
+   "ground_km": 0.36,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 10403,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 225408,
+    "LOD1": 32790,
+    "LOD2": 4634
+   }
+  },
+  {
+   "id": "portacarnage",
+   "marker_id": "porta-carnage",
+   "files": [
+    "portacarnage_lod0.glb",
+    "portacarnage_lod1.glb",
+    "portacarnage_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    508,
+    1293
+   ],
+   "ground_km": 0.056,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 7580,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 115927,
+    "LOD1": 23189,
+    "LOD2": 4303
+   }
+  },
+  {
+   "id": "tarta",
+   "marker_id": "tarta-prison",
+   "files": [
+    "tarta_lod0.glb",
+    "tarta_lod1.glb",
+    "tarta_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    729.6970375270143,
+    831.8243229835131
+   ],
+   "ground_km": 4.75,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 9499,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": 4.75,
+   "relief_far": 2.0,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 472566,
+    "LOD1": 59702,
+    "LOD2": 11008
+   }
+  },
+  {
+   "id": "tortuga",
+   "marker_id": "tortuga",
+   "files": [
+    "tortuga_lod0.glb",
+    "tortuga_lod1.glb",
+    "tortuga_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    893,
+    176
+   ],
+   "ground_km": 0.793,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 7050,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 786208,
+    "LOD1": 88186,
+    "LOD2": 6826
+   }
+  },
+  {
+   "id": "toupti",
+   "marker_id": "toupti",
+   "files": [
+    "toupti_lod0.glb",
+    "toupti_lod1.glb",
+    "toupti_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    531,
+    911
+   ],
+   "ground_km": 0.012,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 11656,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 177753,
+    "LOD1": 39810,
+    "LOD2": 3456
+   }
+  },
+  {
+   "id": "mda",
+   "marker_id": "moral-determination-authority",
+   "files": [
+    "mda_lod0.glb",
+    "mda_lod1.glb",
+    "mda_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    556.421882778743,
+    1193.9526004495574
+   ],
+   "ground_km": 1.959,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 5506,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 380566,
+    "LOD1": 85246,
+    "LOD2": 9792
+   }
+  },
+  {
+   "id": "shiva",
+   "marker_id": "shiva-s-marsh",
+   "files": [
+    "shiva_lod0.glb",
+    "shiva_lod1.glb",
+    "shiva_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    194,
+    281
+   ],
+   "ground_km": 0.194,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 8650,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 716410,
+    "LOD1": 156715,
+    "LOD2": 27796
+   }
+  },
+  {
+   "id": "landbridge",
+   "marker_id": "atlas-land-bridge",
+   "files": [],
+   "chunks": [
+    {
+     "id": "bridge",
+     "files": [
+      "landbridge_bridge_lod0.glb",
+      "landbridge_bridge_lod1.glb",
+      "landbridge_bridge_lod2.glb"
+     ],
+     "centre_m": [
+      -7000.0,
+      44300.0
+     ],
+     "extent_m": 97412
+    }
+   ],
+   "map_px": [
+    493,
+    1023
+   ],
+   "ground_km": 0.311,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": true,
+   "origin_km_asl": 0.0,
+   "extent_m": 187109,
+   "lod_su": null,
+   "uprights": false,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 433352,
+    "LOD1": 63192,
+    "LOD2": 13590
+   }
+  },
+  {
+   "id": "littlelake",
+   "marker_id": "little-lake-national-park",
+   "files": [
+    "littlelake_lod0.glb",
+    "littlelake_lod1.glb",
+    "littlelake_lod2.glb"
+   ],
+   "chunks": null,
+   "map_px": [
+    439,
+    359
+   ],
+   "ground_km": 0.349,
+   "float_base_km_asl": null,
+   "model_units": "metres",
+   "display_scale": 1.0,
+   "display_mode": "terrain",
+   "ground_as_terrain": false,
+   "origin_km_asl": 0.0,
+   "extent_m": 7472,
+   "lod_su": null,
+   "uprights": true,
+   "underwater": false,
+   "relief_about_km": null,
+   "relief_far": null,
+   "fabric": null,
+   "lod_triangles": {
+    "LOD0": 7110,
+    "LOD1": 928,
+    "LOD2": 144
+   }
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "little-lake-orb",
+   "marker_id": "little-lake-national-park",
+   "kind": "water orb",
+   "map_px": [
+    439,
+    359
+   ],
+   "ground_km": 0.349,
+   "clearance_km": 0.5,
+   "radius_km": 2.5,
+   "display_scale": 8.0,
+   "colour": "#3f9fb5",
+   "status": "owner 2026-11-30: the orb is 5 km across (radius 2.5 km). Shown at the cities' display scale (x VEX): its base 0.5 km above the park and its top at 5.85 km read true; its footprint is 8x wide, as the cities' are."
+  }
+ ],
+ "atmosphere": [
+  {
+   "id": "aldebaran-lightning",
+   "kind": "lightning",
+   "colour": "#b36bff",
+   "bolts": [
+    {
+     "map_px": [
+      1031.5,
+      209.5
+     ],
+     "ground_km": 0.754,
+     "top_km": 4.749
+    },
+    {
+     "map_px": [
+      758.5,
+      135.5
+     ],
+     "ground_km": 0.799,
+     "top_km": 3.807
+    },
+    {
+     "map_px": [
+      630.5,
+      148.5
+     ],
+     "ground_km": 0.78,
+     "top_km": 4.936
+    },
+    {
+     "map_px": [
+      1069.5,
+      194.5
+     ],
+     "ground_km": 0.773,
+     "top_km": 4.501
+    },
+    {
+     "map_px": [
+      653.5,
+      125.5
+     ],
+     "ground_km": 0.779,
+     "top_km": 4.713
+    },
+    {
+     "map_px": [
+      590.5,
+      168.5
+     ],
+     "ground_km": 0.774,
+     "top_km": 4.448
+    },
+    {
+     "map_px": [
+      997.5,
+      48.5
+     ],
+     "ground_km": 0.771,
+     "top_km": 4.556
+    },
+    {
+     "map_px": [
+      432.5,
+      12.5
+     ],
+     "ground_km": 0.757,
+     "top_km": 4.125
+    },
+    {
+     "map_px": [
+      457.5,
+      65.5
+     ],
+     "ground_km": 0.732,
+     "top_km": 4.418
+    },
+    {
+     "map_px": [
+      920.5,
+      189.5
+     ],
+     "ground_km": 0.737,
+     "top_km": 4.937
+    },
+    {
+     "map_px": [
+      783.5,
+      198.5
+     ],
+     "ground_km": 0.747,
+     "top_km": 4.925
+    },
+    {
+     "map_px": [
+      505.5,
+      1.5
+     ],
+     "ground_km": 0.765,
+     "top_km": 4.797
+    },
+    {
+     "map_px": [
+      567.5,
+      178.5
+     ],
+     "ground_km": 0.75,
+     "top_km": 4.843
+    },
+    {
+     "map_px": [
+      761.5,
+      28.5
+     ],
+     "ground_km": 0.775,
+     "top_km": 3.885
+    },
+    {
+     "map_px": [
+      1073.5,
+      172.5
+     ],
+     "ground_km": 0.801,
+     "top_km": 5.313
+    },
+    {
+     "map_px": [
+      991.5,
+      25.5
+     ],
+     "ground_km": 0.779,
+     "top_km": 5.366
+    },
+    {
+     "map_px": [
+      710.5,
+      101.5
+     ],
+     "ground_km": 0.749,
+     "top_km": 4.119
+    },
+    {
+     "map_px": [
+      536.5,
+      177.5
+     ],
+     "ground_km": 0.773,
+     "top_km": 5.358
+    },
+    {
+     "map_px": [
+      903.5,
+      65.5
+     ],
+     "ground_km": 0.781,
+     "top_km": 4.301
+    },
+    {
+     "map_px": [
+      431.5,
+      74.5
+     ],
+     "ground_km": 0.722,
+     "top_km": 4.08
+    },
+    {
+     "map_px": [
+      665.5,
+      60.5
+     ],
+     "ground_km": 0.775,
+     "top_km": 4.655
+    },
+    {
+     "map_px": [
+      1115.5,
+      155.5
+     ],
+     "ground_km": 0.795,
+     "top_km": 5.162
+    },
+    {
+     "map_px": [
+      589.5,
+      55.5
+     ],
+     "ground_km": 0.735,
+     "top_km": 3.913
+    },
+    {
+     "map_px": [
+      1107.5,
+      239.5
+     ],
+     "ground_km": 0.742,
+     "top_km": 5.123
+    },
+    {
+     "map_px": [
+      742.5,
+      96.5
+     ],
+     "ground_km": 0.748,
+     "top_km": 4.821
+    },
+    {
+     "map_px": [
+      864.5,
+      103.5
+     ],
+     "ground_km": 0.752,
+     "top_km": 4.829
+    },
+    {
+     "map_px": [
+      597.5,
+      126.5
+     ],
+     "ground_km": 0.733,
+     "top_km": 5.056
+    },
+    {
+     "map_px": [
+      1101.5,
+      119.5
+     ],
+     "ground_km": 0.761,
+     "top_km": 4.479
+    },
+    {
+     "map_px": [
+      1074.5,
+      247.5
+     ],
+     "ground_km": 0.791,
+     "top_km": 4.011
+    },
+    {
+     "map_px": [
+      1098.5,
+      171.5
+     ],
+     "ground_km": 0.749,
+     "top_km": 4.716
+    }
+   ],
+   "publication": "owner-approved for the public map 2026-11-30"
+  },
+  {
+   "id": "sonic-fog-ring",
+   "kind": "fog ring",
+   "colour": "#e4e9ee",
+   "file": "sonic-fog-ring.fog.bin",
+   "count": 3151,
+   "floats_per_bank": 6,
+   "fields": [
+    "map_px_x",
+    "map_px_y",
+    "centre_km (true)",
+    "diameter_km",
+    "phase",
+    "kind (0 sheet, 1 billow)"
+   ],
+   "top_km": 0.9,
+   "island_km2": 36915,
+   "publication": "awaits the owner's review (2026-12-04); the local web test only"
+  }
+ ],
+ "heightmap": {
+  "file": "euphoria-heightmap.png",
+  "max_km": 6.499011039733887,
+  "format": "8-bit grey, red channel = elevation / max_km, sea = 0",
+  "status": "prepared for apps/site Flight Mode (public/maps/euphoria-heightmap.png); not published"
+ }
+}

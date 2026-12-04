@@ -11,4 +11,4 @@ import "./cards/card.css";
 import "./pages/cards.css";
 import "./pages/manga.css";
 import "./pages/blog.css";
-import "./map/map.css";
+import "./atlas/atlas.css";

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Living Atlas · EUPHORIA</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg: #0a0c10; --panel: rgba(12, 15, 20, 0.86); --ink: #e7e4dc; --mute: #9aa1ab; --line: rgba(255,255,255,0.12); --accent: #c4c2bc; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.45 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; backdrop-filter: blur(6px); }
+  #hud { right: 12px; bottom: 12px; max-width: min(300px, calc(100vw - 48px)); }
+  #hud summary { cursor: pointer; color: var(--mute); font-size: 11px; letter-spacing: .04em; }
+  #hud[open] summary { margin-bottom: 6px; }
+  #places { top: 12px; left: 12px; width: min(280px, calc(100vw - 48px)); }
+  #places summary { cursor: pointer; color: var(--accent); font-size: 12px; letter-spacing: .04em; }
+  #places input { box-sizing: border-box; width: 100%; margin: 8px 0 4px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.06); color: var(--ink); font: inherit; }
+  #places input:focus { outline: 1px solid var(--accent); }
+  #place-list { max-height: calc(100dvh - 290px); min-height: 120px; overflow: auto; margin: 0 -4px; padding: 0 4px; }
+  #place-list h2 { font-size: 11px; font-weight: 600; margin: 10px 0 2px; color: var(--mute); }
+  .place { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; border: 0; border-radius: 5px; background: none;
+    color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .place:hover, .place:focus-visible { background: rgba(255,255,255,0.08); outline: none; }
+  .place[aria-current="true"] { background: rgba(196,194,188,0.2); }
+  .place .sw { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+  #help { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid var(--line); color: var(--mute); font-size: 11px; }
+  #help p { margin: 0; }
+  #help .touch { display: none; }
+  #help kbd { font: inherit; color: var(--ink); }
+  #hud .row { display: flex; justify-content: space-between; gap: 12px; color: var(--mute); }
+  #hud .row b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  #layers { top: 12px; right: 12px; max-width: min(260px, calc(100vw - 48px)); max-height: 60vh; overflow: auto; }
+  #layers h2 { font-size: 12px; margin: 8px 0 4px; color: var(--accent); }
+  #layers summary { cursor: pointer; color: var(--accent); font-size: 12px; letter-spacing: .04em; }
+  #layers label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+  #layers .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  #layers .note { color: var(--mute); font-size: 11px; }
+  #popup { left: 12px; bottom: 12px; max-width: min(380px, calc(100vw - 48px)); display: none; }
+  #popup h3 { margin: 0 0 4px; font-size: 15px; }
+  #popup .meta { color: var(--mute); margin-bottom: 6px; }
+  #popup button { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: var(--mute); font-size: 16px; cursor: pointer; }
+  #lost { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 16px 18px; text-align: center; max-width: min(340px, calc(100vw - 48px)); }
+  #lost p { margin: 0 0 12px; }
+  #lost button { font: inherit; min-height: 44px; padding: 10px 16px; border-radius: 6px; border: 1px solid var(--line);
+    background: rgba(196,194,188,0.18); color: var(--ink); cursor: pointer; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; color: var(--mute); pointer-events: none; }
+  /* the fly pad: touch screens only (main.js holds ▲ ▼ as the ↑ ↓ keys) */
+  #flypad { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: none; gap: 12px; }
+  #flypad button { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    font-size: 20px; line-height: 1; backdrop-filter: blur(6px); touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #flypad button:active { background: rgba(196,194,188,0.32); }
+  /* fingers: bigger targets, 16 px in the search field (iOS zooms the page into smaller ones), the touch hint */
+  @media (hover: none) and (pointer: coarse) {
+    #flypad { display: flex; }
+    #help .fine { display: none; } #help .touch { display: block; }
+    #hud { display: none; }
+    .place { min-height: 40px; }
+    #layers label { min-height: 34px; }
+    #places summary, #layers summary { padding: 9px 2px; }
+    #places input { font-size: 16px; }
+    body { font-size: 14px; } #help { font-size: 12px; } #popup h3 { font-size: 16px; }
+    #popup button { width: 40px; height: 40px; top: 2px; right: 2px; font-size: 20px; }
+  }
+  /* a phone upright: the list across the top, the place's card under it, layers bottom right, the pad bottom centre */
+  @media (max-width: 640px) {
+    #places { left: 8px; right: 8px; width: auto; top: calc(8px + env(safe-area-inset-top, 0px)); }
+    #popup { left: 8px; right: 8px; max-width: none; top: calc(66px + env(safe-area-inset-top, 0px)); bottom: auto; }
+    #places[open] ~ #popup { display: none !important; }
+    #layers { top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); right: 8px; max-height: 45dvh; }
+    #layers:not([open]) { padding: 6px 10px; }
+    #hud { display: none; }
+    #place-list { max-height: 50dvh; }
+  }
+  /* a phone on its side: short panels, no hint */
+  @media (max-height: 500px) {
+    #place-list { max-height: calc(100dvh - 130px); min-height: 80px; }
+    #layers { max-height: calc(100dvh - 40px); }
+    #popup { max-width: min(340px, 40vw); }
+    #hud, #help { display: none; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="status">Loading the atlas…</div>
+<div id="flypad" aria-label="Fly"><button type="button" data-k="fwd" aria-label="Fly forward">▲</button><button type="button" data-k="back" aria-label="Fly back">▼</button></div>
+<details id="places" class="panel" open><summary>Places</summary>
+  <input id="place-find" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off">
+  <div id="place-list"></div>
+  <div id="help"><p class="fine">Click a name or a pin to fly to its front; double-click to fly to a spot. Drag to look round, <kbd>Shift</kbd>+drag (or right-drag) to orbit, scroll to zoom. <kbd>←</kbd> <kbd>→</kbd> turn, <kbd>↑</kbd> <kbd>↓</kbd> fly the way you look (<kbd>Shift</kbd> for faster).</p>
+    <p class="touch">Tap a name or a pin to fly to its front; double-tap to fly to a spot. Drag to look round, two fingers to orbit, pinch to zoom. Hold ▲ ▼ to fly the way you look (hold longer for faster).</p></div>
+</details>
+<details id="hud" class="panel" aria-live="polite" hidden><summary>Living Atlas · stats</summary>
+  <div class="row">manifest <b id="t-manifest">–</b></div>
+  <div class="row">overview terrain <b id="t-overview">–</b></div>
+  <div class="row">first frame <b id="t-first">–</b></div>
+  <div class="row">triangles drawn <b id="s-tris">–</b></div>
+  <div class="row">draw calls <b id="s-calls">–</b></div>
+  <div class="row">textures / geometries <b id="s-mem">–</b></div>
+  <div class="row">fps <b id="s-fps">–</b></div>
+  <div class="row">detail regions <b id="s-regions">0</b></div>
+  <div class="row">city LOD <b id="s-city">–</b></div>
+  <div class="row">height stretch <b id="s-relief">x8.0</b></div>
+  <div class="row">city fabric <b id="s-fabric">–</b></div>
+</details>
+<details id="layers" class="panel" open><summary>Layers</summary>
+  <h2>Factions</h2><div id="factions"></div>
+  <h2>Territories</h2><div id="territories" class="note"></div>
+  <h2>Roads</h2><div id="roads"></div>
+  <h2>Journeys</h2><div id="journeys"></div>
+  <h2>Weather</h2><div id="weather"></div>
+</details>
+<script>if (matchMedia("(max-width: 640px), (max-height: 500px)").matches) for (const id of ["layers", "places"]) document.getElementById(id).removeAttribute("open");</script>
+<div id="popup" class="panel" role="dialog" aria-label="Location"><button id="popup-close" aria-label="Close">×</button><h3 id="p-name"></h3><div class="meta" id="p-meta"></div><div id="p-desc"></div></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -114,7 +114,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
       links: [
         { label: "Play the Beta", to: "beta", primary: true },
         { label: "Explore the Cards", to: "/cards" },
-        { label: "Explore the Map", to: "/map" },
+        { label: "Explore the Map", to: "/atlas" },
       ],
     },
   },
@@ -154,7 +154,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
       headline: "Study the Continent",
       body: "Explore the map, read the faction archives, or test the nations in the beta.",
       links: [
-        { label: "Explore the Map", to: "/map", primary: true },
+        { label: "Explore the Map", to: "/atlas", primary: true },
         { label: "Read the Faction Archives", to: "/blog" },
         { label: "Play the Beta", to: "beta" },
       ],
@@ -450,7 +450,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
       headline: "Enter the City",
       body: "Explore the world map, read more archives, or see how Port Troy connects to the larger Euphoria conflict.",
       links: [
-        { label: "Explore the Map", to: "/map", primary: true },
+        { label: "Explore the Map", to: "/atlas", primary: true },
         { label: "Read More Archives", to: "/blog" },
         { label: "Play the Beta", to: "beta" },
       ],

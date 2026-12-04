@@ -26,6 +26,7 @@ interface ServerEntry {
   publicPaths(): string[];
   headHtml(meta: unknown): string;
   sitemapXml(paths: readonly string[]): string;
+  redirectsFile(): string;
   NOT_FOUND_META: unknown;
 }
 
@@ -107,6 +108,12 @@ async function main(): Promise<void> {
 
   fs.writeFileSync(path.join(dist, "sitemap.xml"), entry.sitemapXml(paths));
   console.log(`  sitemap.xml: ${paths.length} URLs`);
+
+  // Moved addresses (seo/redirects.ts), answered by the static host before any page: Cloudflare reads _redirects
+  // from the assets' root and doesn't serve it.
+  const redirects = entry.redirectsFile();
+  fs.writeFileSync(path.join(dist, "_redirects"), redirects);
+  console.log(`  _redirects: ${redirects.split("\n").filter(Boolean).length} moved addresses`);
 
   // The manifest was only for this step; it isn't part of the site.
   fs.rmSync(path.join(dist, ".vite"), { recursive: true, force: true });

@@ -1,0 +1,491 @@
+/* The world atlas (/atlas, /atlas/vintage): a slim bar with the switch between the views, then the stage, which
+   fills the rest of the screen under the nav. The 3D atlas brings its own panels; the vintage map's are here. */
+
+.bw-atlas {
+  --atlas-bar-h: 56px;
+}
+/* The atlas spans the window under the nav: out of the interior pages' content column and its padding. */
+.eu-main:has(> .bw-atlas) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.bw-atlas__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bw-space-4, 1rem);
+  height: var(--atlas-bar-h);
+  /* The nav's content column: the title under the logo, the switch under the links. */
+  padding: 0 max(var(--bw-gutter), calc((100% - var(--bw-content)) / 2), env(safe-area-inset-right, 0px)) 0
+    max(var(--bw-gutter), calc((100% - var(--bw-content)) / 2), env(safe-area-inset-left, 0px));
+  background: var(--bw-basalt);
+  border-bottom: var(--bw-border);
+}
+.bw-atlas__title {
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xl);
+  font-weight: 400;
+  letter-spacing: var(--bw-tracking-display);
+  line-height: 1;
+  color: var(--bw-ivory);
+  white-space: nowrap;
+}
+.bw-atlas__views {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border: var(--bw-border-strong);
+  border-radius: 999px;
+  background: var(--bw-charcoal);
+}
+.bw-atlas__view {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  color: var(--bw-bone);
+  font-size: var(--bw-text-sm);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--bw-dur-fast) var(--bw-ease),
+    color var(--bw-dur-fast) var(--bw-ease);
+}
+.bw-atlas__view:hover {
+  color: var(--bw-ivory);
+}
+.bw-atlas__view[aria-current="page"] {
+  background: var(--bw-ivory);
+  color: var(--bw-obsidian);
+}
+.bw-atlas__view:focus-visible {
+  outline: none;
+  box-shadow: var(--bw-glow-focus);
+}
+.bw-atlas__stage {
+  position: relative;
+  height: calc(100svh - var(--bw-nav-h) - var(--atlas-bar-h));
+  min-height: 420px;
+  overflow: hidden;
+  background: #0a0c10;
+}
+@media (max-width: 420px) {
+  .bw-atlas__bar {
+    justify-content: center;
+  }
+  .bw-atlas__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---- the 3D atlas ---------------------------------------------------------------- */
+.bw-atlas3d,
+.bw-atlas3d__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bw-atlas3d__frame {
+  display: block;
+  border: 0;
+}
+.bw-atlas3d__loading,
+.bw-vmap__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--bw-ash);
+  font-size: var(--bw-text-sm);
+  letter-spacing: 0.04em;
+}
+.bw-atlas3d__note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem max(1.5rem, env(safe-area-inset-right, 0px)) 1.5rem max(1.5rem, env(safe-area-inset-left, 0px));
+  background: var(--bw-obsidian);
+  text-align: center;
+  color: var(--bw-bone);
+}
+.bw-atlas3d__note p {
+  margin: 0;
+  max-width: 36ch;
+}
+.bw-atlas3d__note .bw-btn {
+  margin-top: 0.6rem;
+}
+.bw-atlas3d__note-head {
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xl);
+  letter-spacing: var(--bw-tracking-display);
+  color: var(--bw-ivory);
+}
+
+/* ---- the vintage map -------------------------------------------------------------- */
+.bw-vmap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+.bw-vmap__vp {
+  position: relative;
+  overflow: hidden;
+  background: #0d0906;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bw-vmap__vp.is-dragging {
+  cursor: grabbing;
+}
+.bw-vmap__vp:focus-visible {
+  outline: 2px solid var(--bw-accent);
+  outline-offset: -2px;
+}
+.bw-vmap__layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.bw-vmap__layer:not([data-ready]) {
+  visibility: hidden;
+}
+.bw-vmap__layer img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.bw-vmap__full {
+  opacity: 0;
+  transition: opacity 0.4s var(--bw-ease);
+}
+.bw-vmap__full.is-ready {
+  opacity: 1;
+}
+.bw-vmap__ring {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  margin: -75px 0 0 -75px;
+  border: 7px solid #c8664b;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(21, 16, 11, 0.55);
+  pointer-events: none;
+  animation: bw-vmap-ring 2.8s var(--bw-ease) forwards;
+}
+@keyframes bw-vmap-ring {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.bw-vmap__ctl {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bw-vmap__ctl button,
+.bw-vmap__places-btn {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  border: var(--bw-border-strong);
+  border-radius: var(--bw-radius-lg);
+  background: rgba(12, 14, 17, 0.9);
+  color: var(--bw-ivory);
+  font: 400 1.35rem/1 var(--bw-font-body);
+  cursor: pointer;
+}
+.bw-vmap__ctl button:hover,
+.bw-vmap__places-btn:hover {
+  background: var(--bw-slate);
+}
+.bw-vmap__ctl button:focus-visible,
+.bw-vmap__places-btn:focus-visible,
+.bw-vmap__card button:focus-visible,
+.bw-vmap__card a:focus-visible,
+.bw-vmap__gaz button:focus-visible,
+.bw-vmap__find:focus-visible {
+  outline: none;
+  box-shadow: var(--bw-glow-focus);
+}
+.bw-vmap__places-btn {
+  display: none;
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 0 1rem;
+  font: 400 var(--bw-text-sm) / 1 var(--bw-font-body);
+  letter-spacing: 0.04em;
+}
+.bw-vmap__zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  padding: 3px 9px;
+  border-radius: var(--bw-radius);
+  background: rgba(12, 14, 17, 0.8);
+  color: var(--bw-ash);
+  font-size: var(--bw-text-xs);
+  pointer-events: none;
+}
+.bw-vmap__card {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: min(380px, calc(100% - 24px));
+  max-height: calc(100% - 80px);
+  overflow-y: auto;
+  padding: 14px 16px 16px;
+  border: var(--bw-border-strong);
+  border-radius: var(--bw-radius-lg);
+  background: rgba(10, 11, 14, 0.95);
+  color: var(--bw-bone);
+  cursor: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.bw-vmap__close,
+.bw-vmap__gaz-close {
+  float: right;
+  width: 36px;
+  height: 36px;
+  margin: -6px -8px 0 8px;
+  border: 0;
+  border-radius: var(--bw-radius-lg);
+  background: none;
+  color: var(--bw-ash);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.bw-vmap__close:hover,
+.bw-vmap__gaz-close:hover {
+  color: var(--bw-ivory);
+  background: var(--bw-slate);
+}
+.bw-vmap__kind {
+  margin: 0 0 4px;
+  color: var(--bw-ash);
+  font-size: var(--bw-text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.bw-vmap__name {
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-xl);
+  font-weight: 400;
+  letter-spacing: var(--bw-tracking-display);
+  line-height: var(--bw-leading-tight);
+  color: var(--bw-ivory);
+}
+.bw-vmap__desc {
+  margin: 8px 0 0;
+  font-size: var(--bw-text-sm);
+  line-height: var(--bw-leading-body);
+}
+.bw-vmap__members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 10px 0 0;
+  font-size: var(--bw-text-sm);
+}
+.bw-vmap__members span {
+  flex-basis: 100%;
+  color: var(--bw-ash);
+  font-size: var(--bw-text-xs);
+}
+.bw-vmap__members button {
+  padding: 5px 10px;
+  border: var(--bw-border);
+  border-radius: 999px;
+  background: var(--bw-charcoal);
+  color: var(--bw-ivory);
+  font: inherit;
+  cursor: pointer;
+}
+.bw-vmap__members button:hover {
+  background: var(--bw-slate);
+}
+.bw-vmap__to3d {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--bw-ivory);
+  font-size: var(--bw-text-sm);
+  text-decoration-color: var(--bw-hairline-strong);
+  text-underline-offset: 4px;
+}
+.bw-vmap__to3d::after {
+  content: " →";
+}
+.bw-vmap__gaz {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bw-basalt);
+  border-left: var(--bw-border);
+}
+.bw-vmap__gaz-head {
+  padding: 14px 16px 4px;
+}
+.bw-vmap__gaz-head h2 {
+  margin: 0;
+  font-family: var(--bw-font-display);
+  font-size: var(--bw-text-lg);
+  font-weight: 400;
+  letter-spacing: var(--bw-tracking-display);
+  color: var(--bw-ivory);
+}
+.bw-vmap__gaz-close {
+  display: none;
+}
+.bw-vmap__find {
+  margin: 8px 16px 10px;
+  padding: 9px 11px;
+  border: var(--bw-border-strong);
+  border-radius: var(--bw-radius-lg);
+  background: var(--bw-charcoal);
+  color: var(--bw-ivory);
+  font: 400 1rem var(--bw-font-body);
+}
+.bw-vmap__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+.bw-vmap__place {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--bw-radius-lg);
+  background: none;
+  color: var(--bw-ivory);
+  font: 400 var(--bw-text-sm) / 1.3 var(--bw-font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.bw-vmap__place span {
+  flex: none;
+  color: var(--bw-ash);
+  font-size: var(--bw-text-xs);
+}
+.bw-vmap__place:hover,
+.bw-vmap__place[aria-current="true"] {
+  background: var(--bw-slate);
+}
+.bw-vmap__none {
+  padding: 8px;
+  color: var(--bw-ash);
+  font-size: var(--bw-text-sm);
+}
+.bw-vmap__count {
+  margin: 0;
+  padding: 8px 16px 12px;
+  border-top: var(--bw-border);
+  color: var(--bw-ash-dim);
+  font-size: var(--bw-text-xs);
+}
+
+/* Phones and narrow windows: the sheet takes the whole stage; the gazetteer slides in over it from "Places". */
+@media (max-width: 760px) {
+  .bw-vmap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bw-vmap__places-btn {
+    display: grid;
+  }
+  .bw-vmap__gaz {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    width: min(320px, 88%);
+    border-left: 0;
+    border-right: var(--bw-border-strong);
+    box-shadow: 18px 0 40px -18px rgba(0, 0, 0, 0.9);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform var(--bw-dur-base) var(--bw-ease),
+      visibility 0s linear var(--bw-dur-base);
+  }
+  .bw-vmap__gaz[data-open] {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--bw-dur-base) var(--bw-ease);
+  }
+  .bw-vmap__gaz-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+  }
+  .bw-vmap__gaz-close {
+    display: block;
+    float: none;
+    margin: 0 -8px 0 0;
+  }
+}
+@keyframes bw-vmap-ring-still {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bw-vmap__ring {
+    animation-name: bw-vmap-ring-still;
+  }
+  .bw-vmap__full,
+  .bw-vmap__gaz {
+    transition: none;
+  }
+}
