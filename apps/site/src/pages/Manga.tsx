@@ -33,7 +33,7 @@ const PROOF: ReadonlyArray<{ to: string; label: string; blurb: string }> = [
   { to: "/cards", label: "The cards", blurb: "A full faction-based card archive: the universe, already designed." },
   { to: "/play", label: "The TCG beta", blurb: "A playable game with a live rules engine. Not a mock-up." },
   { to: "/blog", label: "Development updates", blurb: "The build, followed in the open as the world comes together." },
-  { to: "/map", label: "The world map", blurb: "An explorable view of the EUPHORIA worlds, in development." },
+  { to: "/atlas", label: "The world atlas", blurb: "The EUPHORIA world in 3D, with a vintage map of every place." },
 ];
 
 /**

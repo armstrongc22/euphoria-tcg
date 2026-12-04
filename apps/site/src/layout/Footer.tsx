@@ -26,7 +26,7 @@ export function Footer() {
                 <Link to="/cards">Cards</Link>
               </li>
               <li>
-                <Link to="/map">World map</Link>
+                <Link to="/atlas">World atlas</Link>
               </li>
             </ul>
           </div>

@@ -77,7 +77,7 @@ describe("Layout — fountain versus interior", () => {
     expect(manga).toContain("bw-footer");
     expect(manga).toContain('data-vertical="manga"');
     expect(page("/play")).toContain('data-vertical="tcg"');
-    expect(page("/map")).not.toContain("data-vertical");
+    expect(page("/atlas")).not.toContain("data-vertical");
   });
 });
 
@@ -101,7 +101,7 @@ describe("Nav — the orbs, as a compact bar", () => {
 
   it("keeps the quieter links and a closed menu", () => {
     expect(html).toContain('href="/cards"');
-    expect(html).toContain('href="/map"');
+    expect(html).toContain('href="/atlas"');
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain("bw-sheet-backdrop");
   });
@@ -114,7 +114,7 @@ describe("Nav — the orbs, as a compact bar", () => {
     expect(verticalFor("/blog/dwarves")).toBe("blog");
     expect(verticalFor("/play")).toBe("tcg");
     expect(verticalFor("/cards")).toBe("tcg");
-    expect(verticalFor("/map")).toBeNull();
+    expect(verticalFor("/atlas")).toBeNull();
     expect(verticalFor("/account")).toBeNull();
   });
 });
@@ -124,7 +124,7 @@ describe("Footer", () => {
     const html = render(<Footer />, "/blog");
     for (const v of VERTICALS) expect(html).toContain(`href="${v.to}"`);
     expect(html).toContain('href="/cards"');
-    expect(html).toContain('href="/map"');
+    expect(html).toContain('href="/atlas"');
   });
 });
 

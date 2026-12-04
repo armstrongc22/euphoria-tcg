@@ -37,6 +37,13 @@ const MIME: Record<string, string> = {
   ".mp4": "video/mp4",
   ".ttf": "font/ttf",
   ".woff2": "font/woff2",
+  // the Living Atlas (public/living-atlas, framed by /atlas): its page, scripts, decoder and models
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".wasm": "application/wasm",
+  ".glb": "model/gltf-binary",
+  ".bin": "application/octet-stream",
+  ".gz": "application/gzip",
 };
 
 function rootPublicAssets(dir: string): Plugin {
@@ -47,7 +54,8 @@ function rootPublicAssets(dir: string): Plugin {
         const url = req.url;
         if (url === undefined) return next();
         const urlPath = decodeURIComponent(url.split("?")[0] ?? "");
-        const filePath = path.join(dir, urlPath);
+        // A folder's own page (/living-atlas/app/), as the static host serves it.
+        const filePath = path.join(dir, urlPath.endsWith("/") ? `${urlPath}index.html` : urlPath);
         // Guard against path traversal escaping the public dir.
         if (filePath !== dir && !filePath.startsWith(dir + path.sep)) {
           return next();

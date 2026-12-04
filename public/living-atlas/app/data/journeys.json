@@ -1,0 +1,10 @@
+{
+ "schema": {
+  "id": "string",
+  "title": "string",
+  "stops": "marker ids in order",
+  "color": "css colour",
+  "status": "test | draft | approved"
+ },
+ "routes": []
+}

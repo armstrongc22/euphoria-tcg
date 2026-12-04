@@ -13,6 +13,7 @@ import { routes } from "./routes";
 export { metaFor, publicPaths, NOT_FOUND_META, SITE_URL } from "./seo/meta";
 export { headHtml } from "./seo/head";
 export { sitemapXml } from "./seo/sitemap";
+export { redirectsFile } from "./seo/redirects";
 
 const handler = createStaticHandler(routes);
 

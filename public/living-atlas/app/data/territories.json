@@ -1,0 +1,13 @@
+{
+ "type": "FeatureCollection",
+ "coordinates": "map pixels (1122x1402, y down)",
+ "schema": {
+  "properties": {
+   "faction": "string",
+   "name": "string",
+   "status": "draft | approved"
+  },
+  "geometry": "Polygon in map px"
+ },
+ "features": []
+}

@@ -2,13 +2,14 @@
  * Search metadata (seo/meta.ts, seo/head.ts, seo/sitemap.ts): every public
  * page has a unique title and description and a canonical URL on the custom
  * domain; unknown paths are kept out of the index; every URL in the sitemap
- * the site shipped before this release is still a page.
+ * the site shipped before this release is still a page, or moved to one with a permanent redirect.
  */
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { BLOG_POSTS } from "../src/blog/posts";
 import { applyMeta, headHtml, jsonForScript } from "../src/seo/head";
 import { metaFor, normalizePath, NOT_FOUND_META, publicPaths, SITE_URL } from "../src/seo/meta";
+import { REDIRECTS, redirectsFile } from "../src/seo/redirects";
 import { sitemapXml } from "../src/seo/sitemap";
 
 /** The sitemap.xml that production served before this release. */
@@ -34,8 +35,18 @@ describe("route metadata", () => {
   const metas = paths.map((p) => ({ path: p, meta: metaFor(p) }));
 
   it("covers every page, every blog post and every previously indexed URL", () => {
-    for (const p of PREVIOUSLY_INDEXED) expect(paths).toContain(p);
+    const moved = new Map(REDIRECTS);
+    for (const p of PREVIOUSLY_INDEXED) expect(paths).toContain(moved.get(p) ?? p);
     for (const post of BLOG_POSTS) expect(paths).toContain(`/blog/${post.slug}`);
+  });
+
+  it("moves /map to /atlas with a permanent redirect, to a page, from an address that is no longer one", () => {
+    expect(REDIRECTS).toContainEqual(["/map", "/atlas"]);
+    for (const [from, to] of REDIRECTS) {
+      expect(paths).toContain(to);
+      expect(paths).not.toContain(from);
+    }
+    expect(redirectsFile()).toBe("/map /atlas 301\n");
   });
 
   it("gives every page metadata, indexable, with a canonical URL on the custom domain", () => {
@@ -110,7 +121,9 @@ describe("sitemap", () => {
   it("lists absolute URLs on the custom domain", () => {
     const xml = sitemapXml(publicPaths());
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
-    for (const p of PREVIOUSLY_INDEXED) expect(xml).toContain(`<loc>${SITE_URL}${p}</loc>`);
+    const moved = new Map(REDIRECTS);
+    for (const p of PREVIOUSLY_INDEXED) expect(xml).toContain(`<loc>${SITE_URL}${moved.get(p) ?? p}</loc>`);
+    for (const [from] of REDIRECTS) expect(xml).not.toContain(`<loc>${SITE_URL}${from}</loc>`);
     expect(xml).not.toContain("workers.dev");
   });
 });

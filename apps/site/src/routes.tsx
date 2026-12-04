@@ -1,11 +1,12 @@
 import type { ComponentType } from "react";
-import type { RouteObject } from "react-router-dom";
+import { Navigate, type RouteObject } from "react-router-dom";
 import { Layout } from "./layout/Layout";
 import { Home } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
 import { RouteError } from "./pages/RouteError";
 import { MANGA_PLATFORM_ENABLED } from "./platform/flags";
 import { buildPlatformRoutes } from "./platform/routes";
+import { REDIRECTS } from "./seo/redirects";
 
 /**
  * A page loaded on demand, in its own chunk, so the fountain (and every other
@@ -25,7 +26,9 @@ const EXISTING: RouteObject[] = [
   { path: "shop", ...page("src/pages/Shop.tsx", () => import("./pages/Shop").then((m) => m.Shop)) },
   { path: "blog", ...page("src/pages/Blog.tsx", () => import("./pages/Blog").then((m) => m.Blog)) },
   { path: "blog/:slug", ...page("src/pages/BlogPost.tsx", () => import("./pages/BlogPost").then((m) => m.BlogPost)) },
-  { path: "map", ...page("src/pages/MapPage.tsx", () => import("./pages/MapPage").then((m) => m.MapPage)) },
+  { path: "atlas", ...page("src/pages/Atlas.tsx", () => import("./pages/Atlas").then((m) => m.Atlas3DPage)) },
+  { path: "atlas/vintage", ...page("src/pages/Atlas.tsx", () => import("./pages/Atlas").then((m) => m.VintageMapPage)) },
+  ...REDIRECTS.map(([from, to]) => ({ path: from.slice(1), element: <Navigate to={to} replace /> })),
 ];
 
 /**
@@ -37,7 +40,7 @@ const EXISTING: RouteObject[] = [
  *
  * The manga platform (accounts, the reader, Premium, admin) is routed only when
  * the build sets VITE_MANGA_PLATFORM=1; otherwise this is exactly the public
- * site of release/phase-1, with the coming-soon /manga page.
+ * site on master, with the coming-soon /manga page.
  */
 export const routes: RouteObject[] = MANGA_PLATFORM_ENABLED
   ? buildPlatformRoutes({ layout: <Layout />, existing: EXISTING, notFound: <NotFound /> }).map((r) => ({

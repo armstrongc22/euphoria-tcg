@@ -29,7 +29,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function mountNav(path = "/map"): HTMLElement {
+function mountNav(path = "/atlas"): HTMLElement {
   const host = document.createElement("div");
   document.body.append(host);
   act(() => {
@@ -64,7 +64,7 @@ describe("menu sheet", () => {
     expect(verticals).toEqual(VERTICALS.map((v) => v.to));
     // …then the quieter destinations, the Founder List and the way home.
     expect(links).toContainEqual(["/cards", "Cards"]);
-    expect(links).toContainEqual(["/map", "World"]);
+    expect(links).toContainEqual(["/atlas", "World"]);
     expect(links).toContainEqual(["/manga#kickstarter", "Founder List"]);
     expect(links).toContainEqual(["/", "Return to the fountain"]);
   });

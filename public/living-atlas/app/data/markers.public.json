@@ -1,0 +1,791 @@
+[
+ {
+  "id": "port-troy",
+  "name": "Port Troy",
+  "type": "city",
+  "tags": [
+   "port"
+  ],
+  "markerSymbol": "circle",
+  "x": 630,
+  "y": 917,
+  "territory": "",
+  "factionAffinity": [
+   "Human"
+  ],
+  "spoilerLevel": 0,
+  "description": "A major coastal trade hub."
+ },
+ {
+  "id": "orange-court",
+  "name": "Orange Court",
+  "type": "city",
+  "tags": [
+   "judicial citadel"
+  ],
+  "markerSymbol": "circle",
+  "x": 862,
+  "y": 900,
+  "territory": "Dwarf Nation",
+  "factionAffinity": [
+   "Dwarf"
+  ],
+  "spoilerLevel": 0,
+  "description": "The judicial citadel of the Dwarf Nation."
+ },
+ {
+  "id": "tarkana",
+  "name": "Tarkana",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 616,
+  "y": 502,
+  "territory": "",
+  "factionAffinity": [
+   "Human"
+  ],
+  "spoilerLevel": 0,
+  "description": "Euphoria's trade mecca."
+ },
+ {
+  "id": "seraphim-falls",
+  "name": "Seraphim Falls",
+  "type": "criminal location",
+  "tags": [],
+  "markerSymbol": "skull",
+  "x": 226,
+  "y": 1252,
+  "territory": "",
+  "factionAffinity": [
+   "Criminal"
+  ],
+  "spoilerLevel": 1,
+  "description": "A criminal safe haven. A standing truce allows for illicit trade to flow seamlessly. Even bounty hunters and law enforcement respect the truce."
+ },
+ {
+  "id": "metallstadt",
+  "name": "Metallstadt",
+  "type": "city",
+  "tags": [
+   "capital"
+  ],
+  "markerSymbol": "circle",
+  "x": 1009,
+  "y": 691,
+  "territory": "Sonic Nation",
+  "factionAffinity": [
+   "Sonic"
+  ],
+  "spoilerLevel": 0,
+  "description": "The capital city of the Sonic nation."
+ },
+ {
+  "id": "musa",
+  "name": "Musa",
+  "type": "city",
+  "tags": [
+   "capital"
+  ],
+  "markerSymbol": "circle",
+  "x": 754,
+  "y": 744,
+  "territory": "Dwarf Nation",
+  "factionAffinity": [
+   "Dwarf"
+  ],
+  "spoilerLevel": 0,
+  "description": "The Dwarf Nation's capital."
+ },
+ {
+  "id": "alta",
+  "name": "Alta",
+  "type": "submerged city",
+  "tags": [],
+  "markerSymbol": "diamond",
+  "x": 155,
+  "y": 677,
+  "territory": "Euphrates Territory",
+  "factionAffinity": [
+   "Surfer"
+  ],
+  "spoilerLevel": 0,
+  "description": "The sister city of Marina."
+ },
+ {
+  "id": "marina",
+  "name": "Marina",
+  "type": "submerged city",
+  "tags": [],
+  "markerSymbol": "diamond",
+  "x": 115,
+  "y": 803,
+  "territory": "Surfer Nation",
+  "factionAffinity": [
+   "Surfer"
+  ],
+  "spoilerLevel": 0,
+  "description": "The capital city of the Surfer nation."
+ },
+ {
+  "id": "twilight-islands",
+  "name": "Twilight Islands",
+  "type": "island",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 66,
+  "y": 1076,
+  "territory": "",
+  "factionAffinity": [
+   "Surfer",
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "A nine-island mega-resort."
+ },
+ {
+  "id": "proper-evening",
+  "name": "Proper Evening",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 807,
+  "y": 150,
+  "territory": "Aldebaran Territory",
+  "factionAffinity": [
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": "The lair of the Dark Tribunal."
+ },
+ {
+  "id": "aldebaran-territory",
+  "name": "Aldebaran Territory",
+  "type": "faction zone",
+  "tags": [
+   "lawless",
+   "Dark Tribunal"
+  ],
+  "markerSymbol": "skull",
+  "x": 812,
+  "y": 150,
+  "territory": "Aldebaran Territory",
+  "factionAffinity": [
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": "A lawless black sand desert controlled by the Dark Tribunal. Criminals that worship the Tribunal built a rebel nation around their hegemonic power, and now seek legitimacy."
+ },
+ {
+  "id": "euphrates-territory",
+  "name": "Euphrates Territory",
+  "type": "territory",
+  "tags": [],
+  "markerSymbol": "hexagon",
+  "x": 792,
+  "y": 1195,
+  "territory": "",
+  "factionAffinity": [
+   "Surfer"
+  ],
+  "spoilerLevel": 0,
+  "description": "A territory owned by the indigenous Surfers known as the Euphrates tribe."
+ },
+ {
+  "id": "mt-k-rm-n",
+  "name": "Mt. Kármán",
+  "type": "historic site",
+  "tags": [],
+  "markerSymbol": "triangle",
+  "x": 506.74580276821507,
+  "y": 1133.1745304574795,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "The highest point in Euphoria."
+ },
+ {
+  "id": "gloria",
+  "name": "Gloria",
+  "type": "city",
+  "tags": [
+   "tourism"
+  ],
+  "markerSymbol": "circle",
+  "x": 983,
+  "y": 859,
+  "territory": "Sonic Nation",
+  "factionAffinity": [
+   "Sonic"
+  ],
+  "spoilerLevel": 0,
+  "description": "A tourism hub on the side of Saintglass Gorge 6,800 feet in the air."
+ },
+ {
+  "id": "lahkt",
+  "name": "Lahkt",
+  "type": "city",
+  "tags": [
+   "private-city"
+  ],
+  "markerSymbol": "circle",
+  "x": 425,
+  "y": 915,
+  "territory": "",
+  "factionAffinity": [
+   "Human"
+  ],
+  "spoilerLevel": 0,
+  "description": "The private city made by Lahkt Brand Family Products."
+ },
+ {
+  "id": "green-corridor",
+  "name": "Green Corridor",
+  "type": "territory",
+  "tags": [],
+  "markerSymbol": "pentagon",
+  "x": 421,
+  "y": 735,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "A lush corridor of vibrant grassy plains. It is the most valuable real estate in Euphoria. Many of Euphoria's most powerful agencies and power brokers reside here."
+ },
+ {
+  "id": "little-lake-national-park",
+  "name": "Little Lake National Park",
+  "type": "historic site",
+  "tags": [],
+  "markerSymbol": "scroll",
+  "x": 439,
+  "y": 359,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "Site of the floating lake orb created during the Battle of Little Lake."
+ },
+ {
+  "id": "atlas-land-bridge",
+  "name": "Atlas Land Bridge",
+  "type": "historic site",
+  "tags": [],
+  "markerSymbol": "scroll",
+  "x": 493,
+  "y": 1023,
+  "territory": "",
+  "factionAffinity": [],
+  "spoilerLevel": 0,
+  "description": "Created by Rajah Atlas Alacapati"
+ },
+ {
+  "id": "ashe",
+  "name": "Ashe",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 303,
+  "y": 783,
+  "territory": "Monk Nation",
+  "factionAffinity": [
+   "Monk"
+  ],
+  "spoilerLevel": 0,
+  "description": "The Monk nation's largest port."
+ },
+ {
+  "id": "hellsmouth",
+  "name": "Hellsmouth",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 388,
+  "y": 962,
+  "territory": "",
+  "factionAffinity": [
+   "Monk"
+  ],
+  "spoilerLevel": 0,
+  "description": "The gateway to the Monk nation."
+ },
+ {
+  "id": "porta-carnage",
+  "name": "Porta Carnage",
+  "type": "criminal location",
+  "tags": [],
+  "markerSymbol": "skull",
+  "x": 508,
+  "y": 1293,
+  "territory": "",
+  "factionAffinity": [
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": "\"Problem Child\" Rio's coastal party headquarters."
+ },
+ {
+  "id": "surma",
+  "name": "Surma",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 305,
+  "y": 541,
+  "territory": "Monk Nation",
+  "factionAffinity": [
+   "Monk"
+  ],
+  "spoilerLevel": 0,
+  "description": "A city designed to churn out high ranking soldiers and assassins."
+ },
+ {
+  "id": "burne",
+  "name": "Burne",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 334,
+  "y": 358,
+  "territory": "",
+  "factionAffinity": [
+   "Monk"
+  ],
+  "spoilerLevel": 0,
+  "description": "The Monk Nation's capital city."
+ },
+ {
+  "id": "oko-forest",
+  "name": "Oko Forest",
+  "type": "historic site",
+  "tags": [],
+  "markerSymbol": "scroll",
+  "x": 1049,
+  "y": 404,
+  "territory": "",
+  "factionAffinity": [
+   "Dwarf"
+  ],
+  "spoilerLevel": 0,
+  "description": "A dense forest pulsating with an ancient magic."
+ },
+ {
+  "id": "oko-temple",
+  "name": "Temple of Gia",
+  "type": "historic site",
+  "tags": [],
+  "markerSymbol": "temple",
+  "x": 1049,
+  "y": 425,
+  "territory": "Dwarf Nation",
+  "factionAffinity": [
+   "Dwarf"
+  ],
+  "spoilerLevel": 0,
+  "description": "A temple older than all of recorded Euphorian history. It holds a magic connected to life itself."
+ },
+ {
+  "id": "terrastinople",
+  "name": "Terrastinople",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 754,
+  "y": 625,
+  "territory": "",
+  "factionAffinity": [
+   "Dwarf"
+  ],
+  "spoilerLevel": 0,
+  "description": "A metropolis built into a chasm. Terrastinople is the home of art, education, fashion, and music for the Dwarf Nation."
+ },
+ {
+  "id": "shiva-s-marsh",
+  "name": "Shiva's Marsh",
+  "type": "criminal location",
+  "tags": [],
+  "markerSymbol": "skull",
+  "x": 194,
+  "y": 281,
+  "territory": "",
+  "factionAffinity": [
+   "Surfer",
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": ""
+ },
+ {
+  "id": "errongi",
+  "name": "Errongi",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 649,
+  "y": 735,
+  "territory": "Dwarf Nation",
+  "factionAffinity": [
+   "Dwarf"
+  ],
+  "spoilerLevel": 0,
+  "description": "The gateway to the Dwarf Nation."
+ },
+ {
+  "id": "deep-water-temple",
+  "name": "Deep Water Temple",
+  "type": "temple",
+  "tags": [],
+  "markerSymbol": "temple",
+  "x": 155,
+  "y": 909,
+  "territory": "",
+  "factionAffinity": [],
+  "spoilerLevel": 0,
+  "description": "A temple holding the sacred knowledge of the Surfer people."
+ },
+ {
+  "id": "euphoria-coliseum",
+  "name": "Uba Grand Coliseum",
+  "type": "historic site",
+  "tags": [],
+  "markerSymbol": "scroll",
+  "x": 766,
+  "y": 471,
+  "territory": "Oko Desert",
+  "factionAffinity": [],
+  "spoilerLevel": 0,
+  "description": "The site of the quadrennial Caelum Furor tournament."
+ },
+ {
+  "id": "euphorian-senate",
+  "name": "Euphorian Senate",
+  "type": "historic site",
+  "tags": [],
+  "markerSymbol": "scroll",
+  "x": 431,
+  "y": 417,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "The citadel of Euphorian politics."
+ },
+ {
+  "id": "ness",
+  "name": "Ness",
+  "type": "criminal location",
+  "tags": [],
+  "markerSymbol": "skull",
+  "x": 57,
+  "y": 737,
+  "territory": "Surfer Nation",
+  "factionAffinity": [
+   "Surfer",
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": "Lost to the sea's depths, Ness is where all of the Surfer Nation's dregs reside."
+ },
+ {
+  "id": "ember-city",
+  "name": "Ember City",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "skull",
+  "x": 352,
+  "y": 649,
+  "territory": "",
+  "factionAffinity": [
+   "Monk",
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": "A town run by the Iron Curtain syndicate."
+ },
+ {
+  "id": "basalt-shelf",
+  "name": "Basalt Shelf",
+  "type": "territory",
+  "tags": [],
+  "markerSymbol": "hexagon",
+  "x": 671,
+  "y": 292,
+  "territory": "Basalt Shelf",
+  "factionAffinity": [
+   "Neutral",
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": "A range of basalt plates resting on a lake of lava. Criminals and rebels not cut out for Aldebaran, use the Basalt Shelf as a safe haven."
+ },
+ {
+  "id": "toupti",
+  "name": "Toupti",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 531,
+  "y": 911,
+  "territory": "Greenskin",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "A mining town built by Edward Greenskin."
+ },
+ {
+  "id": "uba-grand-resort-and-casino",
+  "name": "Uba Grand Resort and Casino",
+  "type": "business",
+  "tags": [],
+  "markerSymbol": "coin",
+  "x": 763,
+  "y": 466,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "A major resort for patrons of the Euphorian Coliseum"
+ },
+ {
+  "id": "battle-of-bloodfang",
+  "name": "Battle of Bloodfang",
+  "type": "battle site",
+  "tags": [],
+  "markerSymbol": "cross",
+  "x": 406,
+  "y": 1101,
+  "territory": "",
+  "factionAffinity": [
+   "Monk",
+   "Dwarf"
+  ],
+  "spoilerLevel": 0,
+  "description": "A 5 day battle over control over the only land route into the Holy Monk empire."
+ },
+ {
+  "id": "tall-castle",
+  "name": "Tall Castle",
+  "type": "city",
+  "tags": [
+   "Castle",
+   "supple depot",
+   "trade hub",
+   "vault"
+  ],
+  "markerSymbol": "circle",
+  "x": 418,
+  "y": 569,
+  "territory": "",
+  "factionAffinity": [
+   "Human"
+  ],
+  "spoilerLevel": 0,
+  "description": "Used by all nations as a secure location for transactions of high/illicit value. The vaults are filled with weapons, gold, supplies, chemicals, and more."
+ },
+ {
+  "id": "bullet-ridge",
+  "name": "Bullet Ridge",
+  "type": "city",
+  "tags": [
+   "Bounty hunters"
+  ],
+  "markerSymbol": "circle",
+  "x": 449.34150899596267,
+  "y": 1225.1033928642944,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "The hub for all bounty hunter activity."
+ },
+ {
+  "id": "the-world-bank",
+  "name": "The World Bank",
+  "type": "business",
+  "tags": [
+   "Bank"
+  ],
+  "markerSymbol": "coin",
+  "x": 624.563844298347,
+  "y": 1059.6147246079881,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": ""
+ },
+ {
+  "id": "tortuga",
+  "name": "Tortuga",
+  "type": "criminal location",
+  "tags": [],
+  "markerSymbol": "skull",
+  "x": 893,
+  "y": 176,
+  "territory": "",
+  "factionAffinity": [
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": "The 24/7 party zone run by Clover St. Claire and Clover Street Inc."
+ },
+ {
+  "id": "tarta-prison",
+  "name": "Tarta Prison",
+  "type": "faction zone",
+  "tags": [],
+  "markerSymbol": "pentagon",
+  "x": 729.6970375270143,
+  "y": 831.8243229835131,
+  "territory": "",
+  "factionAffinity": [
+   "Dwarf"
+  ],
+  "spoilerLevel": 0,
+  "description": ""
+ },
+ {
+  "id": "atlantis-prison",
+  "name": "Atlantis Prison",
+  "type": "territory",
+  "tags": [],
+  "markerSymbol": "hexagon",
+  "x": 95.00336850909665,
+  "y": 401.55358498987886,
+  "territory": "",
+  "factionAffinity": [
+   "Surfer"
+  ],
+  "spoilerLevel": 0,
+  "description": ""
+ },
+ {
+  "id": "hu-qi-prison",
+  "name": "Huǒqiú Prison",
+  "type": "territory",
+  "tags": [],
+  "markerSymbol": "hexagon",
+  "x": 291.64157061527374,
+  "y": 903.8606139956082,
+  "territory": "",
+  "factionAffinity": [
+   "Monk"
+  ],
+  "spoilerLevel": 0,
+  "description": ""
+ },
+ {
+  "id": "crypta",
+  "name": "Crypta",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 756.9537033047054,
+  "y": 1086.8716494035461,
+  "territory": "",
+  "factionAffinity": [
+   "Surfer"
+  ],
+  "spoilerLevel": 0,
+  "description": "Holy city for the Euphrates tribe"
+ },
+ {
+  "id": "moral-determination-authority",
+  "name": "Moral Determination Authority",
+  "type": "business",
+  "tags": [],
+  "markerSymbol": "coin",
+  "x": 556.421882778743,
+  "y": 1193.9526004495574,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "The governing body for bounties."
+ },
+ {
+  "id": "zion",
+  "name": "Zion",
+  "type": "city",
+  "tags": [],
+  "markerSymbol": "circle",
+  "x": 858.1934266512754,
+  "y": 1018.72922601063,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": "The abandoned floating paradise"
+ },
+ {
+  "id": "honeycomb-hall",
+  "name": "Honeycomb Hall",
+  "type": "criminal location",
+  "tags": [],
+  "markerSymbol": "skull",
+  "x": 290,
+  "y": 1124,
+  "territory": "",
+  "factionAffinity": [
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": "A den of thieves"
+ },
+ {
+  "id": "church-of-the-herald-drumulaur",
+  "name": "Church of the Herald Drumulaur",
+  "type": "temple",
+  "tags": [],
+  "markerSymbol": "temple",
+  "x": 310.6066731731895,
+  "y": 1221.2937077588333,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": ""
+ },
+ {
+  "id": "pachakuti-orphanage",
+  "name": "Pachakuti Orphanage",
+  "type": "temple",
+  "tags": [],
+  "markerSymbol": "temple",
+  "x": 446,
+  "y": 792,
+  "territory": "",
+  "factionAffinity": [
+   "Neutral"
+  ],
+  "spoilerLevel": 0,
+  "description": ""
+ },
+ {
+  "id": "terraville",
+  "name": "Terraville",
+  "type": "criminal location",
+  "tags": [],
+  "markerSymbol": "skull",
+  "x": 548.6340517884196,
+  "y": 440.49208479196847,
+  "territory": "",
+  "factionAffinity": [
+   "Criminal"
+  ],
+  "spoilerLevel": 0,
+  "description": ""
+ }
+]

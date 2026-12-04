@@ -35,7 +35,7 @@ export const VERTICALS: readonly Vertical[] = FOUNTAIN_ORBS.map((orb) => ({
 /** Quieter destinations, one click away (plus the platform's, when it is built in). */
 export const MORE_LINKS: readonly ChromeLink[] = [
   { to: "/cards", label: "Cards" },
-  { to: "/map", label: "World" },
+  { to: "/atlas", label: "World" },
   ...PLATFORM_MORE_LINKS,
 ];
 

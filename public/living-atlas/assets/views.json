@@ -1,0 +1,1043 @@
+{
+ "format": "atlas-views-v1",
+ "units": "city metres (+x east, +y north, z up, the city's own frame); the browser places them with the city",
+ "owner": "\"selecting a city should bring you to the front of the place\" (2026-12-04)",
+ "my_choices": [
+  "a city's front is its hero view: the scene camera its script saved (its review's first view)",
+  "the view's aim point is where that camera's centre ray meets the model"
+ ],
+ "views": [
+  {
+   "city": "tarkana",
+   "marker_id": "tarkana",
+   "camera": "CAM_Tarkana_Aerial",
+   "cameras": 4,
+   "cam_m": [
+    0.0,
+    -650.0,
+    340.0
+   ],
+   "target_m": [
+    0.0,
+    -8.2,
+    1.7
+   ],
+   "hit": "Tarkana_LOD0_water",
+   "distance_m": 725.5,
+   "heading_deg": 0.0,
+   "pitch_deg": 27.8,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "uniform",
+   "display_scale": 8.0
+  },
+  {
+   "city": "zion",
+   "marker_id": "zion",
+   "camera": "CAM_Zion_FromSea",
+   "cameras": 2,
+   "cam_m": [
+    387.6,
+    -1672.8,
+    81.6
+   ],
+   "target_m": [
+    60.7,
+    -262.2,
+    253.6
+   ],
+   "hit": "Zion_LOD2_metal",
+   "distance_m": 1458.2,
+   "heading_deg": 347.0,
+   "pitch_deg": -6.8,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "uniform",
+   "display_scale": 8.0
+  },
+  {
+   "city": "terrastinople",
+   "marker_id": "terrastinople",
+   "camera": "CAM_Terra_Proper",
+   "cameras": 13,
+   "cam_m": [
+    -753.4,
+    1327.6,
+    68.3
+   ],
+   "target_m": [
+    836.0,
+    -1442.3,
+    264.4
+   ],
+   "hit": "Terrastinople_LOD2_stone",
+   "distance_m": 3199.6,
+   "heading_deg": 150.2,
+   "pitch_deg": -3.5,
+   "lens_mm": 22.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "musa",
+   "marker_id": "musa",
+   "camera": "CAM_Musa_Hall",
+   "cameras": 9,
+   "cam_m": [
+    271.5,
+    -698.6,
+    150.0
+   ],
+   "target_m": [
+    -149.3,
+    933.7,
+    135.3
+   ],
+   "hit": "Musa_LOD2_stone",
+   "distance_m": 1685.7,
+   "heading_deg": 345.5,
+   "pitch_deg": 0.5,
+   "lens_mm": 20.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "errongi",
+   "marker_id": "errongi",
+   "camera": "CAM_Errongi_Valley",
+   "cameras": 10,
+   "cam_m": [
+    -6000.0,
+    -150.0,
+    650.0
+   ],
+   "target_m": [
+    -734.6,
+    -6.4,
+    558.1
+   ],
+   "hit": "Errongi_LOD2_stone",
+   "distance_m": 5268.2,
+   "heading_deg": 88.4,
+   "pitch_deg": 1.0,
+   "lens_mm": 42.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "metallstadt",
+   "marker_id": "metallstadt",
+   "camera": "CAM_Metallstadt_Core",
+   "cameras": 17,
+   "cam_m": [
+    4300.0,
+    -5200.0,
+    950.0
+   ],
+   "target_m": [
+    61.7,
+    -40.4,
+    590.7
+   ],
+   "hit": "Metallstadt_LOD2_dawn_hq_metal",
+   "distance_m": 6686.8,
+   "heading_deg": 320.6,
+   "pitch_deg": 3.1,
+   "lens_mm": 24.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "alta",
+   "marker_id": "alta",
+   "camera": "CAM_Alta_Pearl",
+   "cameras": 11,
+   "cam_m": [
+    1991.7,
+    -1671.2,
+    110.0
+   ],
+   "target_m": [
+    44.5,
+    -37.3,
+    198.0
+   ],
+   "hit": "Alta_LOD0_pearl_spire_stone",
+   "distance_m": 2543.5,
+   "heading_deg": 310.0,
+   "pitch_deg": -2.0,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "marina",
+   "marker_id": "marina",
+   "camera": "CAM_Marina_Royal",
+   "cameras": 12,
+   "cam_m": [
+    -1141.1,
+    -2447.0,
+    250.0
+   ],
+   "target_m": [
+    -538.3,
+    -1154.3,
+    218.3
+   ],
+   "hit": "Marina_LOD2_royal_dome_dome_glass",
+   "distance_m": 1426.7,
+   "heading_deg": 25.0,
+   "pitch_deg": 1.3,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "hellsmouth",
+   "marker_id": "hellsmouth",
+   "camera": "CAM_Hellsmouth_Channel",
+   "cameras": 11,
+   "cam_m": [
+    -15359.1,
+    -10893.8,
+    950.0
+   ],
+   "target_m": [
+    -16580.0,
+    1802.9,
+    508.4
+   ],
+   "hit": "Hellsmouth_LOD1_c05_stone",
+   "distance_m": 12762.9,
+   "heading_deg": 354.5,
+   "pitch_deg": 2.0,
+   "lens_mm": 24.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "huoqiu",
+   "marker_id": "hu-qi-prison",
+   "camera": "CAM_Huoqiu_Prison",
+   "cameras": 7,
+   "cam_m": [
+    1288.9,
+    -27394.3,
+    9000.0
+   ],
+   "target_m": [
+    3547.5,
+    18479.9,
+    768.0
+   ],
+   "hit": "Huoqiu_LOD0_stone",
+   "distance_m": 46661.7,
+   "heading_deg": 2.8,
+   "pitch_deg": 10.2,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "oko",
+   "marker_id": "oko-temple",
+   "camera": "CAM_Oko_Temple",
+   "cameras": 10,
+   "cam_m": [
+    -648.2,
+    -949.9,
+    2703.7
+   ],
+   "target_m": [
+    33.0,
+    48.3,
+    2763.7
+   ],
+   "hit": "Oko_LOD1_temple_glow_green",
+   "distance_m": 1210.0,
+   "heading_deg": 34.3,
+   "pitch_deg": -2.8,
+   "lens_mm": 26.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "terraville",
+   "marker_id": "terraville",
+   "camera": "CAM_Terraville_Art",
+   "cameras": 11,
+   "cam_m": [
+    696.7,
+    -1521.6,
+    473.7
+   ],
+   "target_m": [
+    -283.5,
+    -212.2,
+    449.6
+   ],
+   "hit": "below: Terraville_LOD2_yard",
+   "distance_m": 1635.8,
+   "heading_deg": 323.2,
+   "pitch_deg": 0.8,
+   "lens_mm": 22.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "pachakuti",
+   "marker_id": "pachakuti-orphanage",
+   "camera": "CAM_Pachakuti_Band",
+   "cameras": 12,
+   "cam_m": [
+    -5140.0,
+    900.0,
+    995.5
+   ],
+   "target_m": [
+    -27.6,
+    -46.7,
+    1374.2
+   ],
+   "hit": "Pachakuti_LOD2_stone",
+   "distance_m": 5213.1,
+   "heading_deg": 100.5,
+   "pitch_deg": -4.2,
+   "lens_mm": 26.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "bulletridge",
+   "marker_id": "bullet-ridge",
+   "camera": "CAM_BulletRidge_Art",
+   "cameras": 8,
+   "cam_m": [
+    -40.0,
+    190.0,
+    1296.8
+   ],
+   "target_m": [
+    -1.4,
+    457.0,
+    1307.4
+   ],
+   "hit": "BulletRidge_LOD2_metal",
+   "distance_m": 270.0,
+   "heading_deg": 8.2,
+   "pitch_deg": -2.3,
+   "lens_mm": 24.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "seraphim",
+   "marker_id": "seraphim-falls",
+   "camera": "CAM_Seraphim_Art",
+   "cameras": 21,
+   "cam_m": [
+    988.9,
+    -6150.7,
+    5200.0
+   ],
+   "target_m": [
+    -0.3,
+    516.7,
+    1435.8
+   ],
+   "hit": "SeraphimFalls_LOD0_water",
+   "distance_m": 7720.3,
+   "heading_deg": 351.6,
+   "pitch_deg": 29.2,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "porttroy",
+   "marker_id": "port-troy",
+   "camera": "CAM_PortTroy_Art",
+   "cameras": 16,
+   "cam_m": [
+    -17000.0,
+    -14066.4,
+    4200.0
+   ],
+   "target_m": [
+    -765.0,
+    -1893.6,
+    380.0
+   ],
+   "hit": "PortTroy_LOD2_stone",
+   "distance_m": 20648.1,
+   "heading_deg": 53.1,
+   "pitch_deg": 10.7,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "lahkt",
+   "marker_id": "lahkt",
+   "camera": "CAM_Lahkt_Art",
+   "cameras": 11,
+   "cam_m": [
+    2827.7,
+    -4274.9,
+    1360.0
+   ],
+   "target_m": [
+    131.9,
+    -322.2,
+    1174.5
+   ],
+   "hit": "Lahkt_LOD0_stone",
+   "distance_m": 4788.1,
+   "heading_deg": 325.7,
+   "pitch_deg": 2.2,
+   "lens_mm": 28.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "burne",
+   "marker_id": "burne",
+   "camera": "CAM_Burne_Art",
+   "cameras": 8,
+   "cam_m": [
+    8200.0,
+    -900.0,
+    1350.0
+   ],
+   "target_m": [
+    -5408.0,
+    -66.9,
+    1859.1
+   ],
+   "hit": "Burne_LOD0_stone",
+   "distance_m": 13643.0,
+   "heading_deg": 273.5,
+   "pitch_deg": -2.1,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "drumulaur",
+   "marker_id": "church-of-the-herald-drumulaur",
+   "camera": "CAM_Drumulaur_Art",
+   "cameras": 7,
+   "cam_m": [
+    220.0,
+    -2700.0,
+    1500.0
+   ],
+   "target_m": [
+    13.5,
+    -222.2,
+    861.8
+   ],
+   "hit": "Drumulaur_LOD1_stained",
+   "distance_m": 2567.0,
+   "heading_deg": 355.2,
+   "pitch_deg": 14.4,
+   "lens_mm": 32.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "senate",
+   "marker_id": "euphorian-senate",
+   "camera": "CAM_Senate_Art",
+   "cameras": 7,
+   "cam_m": [
+    250.0,
+    -1477.6,
+    455.2
+   ],
+   "target_m": [
+    -3.1,
+    114.9,
+    533.1
+   ],
+   "hit": "Senate_LOD0_glass",
+   "distance_m": 1614.4,
+   "heading_deg": 351.0,
+   "pitch_deg": -2.8,
+   "lens_mm": 60.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "ness",
+   "marker_id": "ness",
+   "camera": "CAM_Ness_Art",
+   "cameras": 9,
+   "cam_m": [
+    -5664.0,
+    -2521.8,
+    -1200.0
+   ],
+   "target_m": [
+    1261.6,
+    561.7,
+    -5235.0
+   ],
+   "hit": "Ness_LOD0_ground",
+   "distance_m": 8588.0,
+   "heading_deg": 66.0,
+   "pitch_deg": 28.0,
+   "lens_mm": 26.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "orangecourt",
+   "marker_id": "orange-court",
+   "camera": "CAM_OrangeCourt_Art",
+   "cameras": 8,
+   "cam_m": [
+    -1097.8,
+    -1910.3,
+    760.0
+   ],
+   "target_m": [
+    -448.6,
+    -720.1,
+    136.1
+   ],
+   "hit": "OrangeCourt_LOD0_paint",
+   "distance_m": 1492.4,
+   "heading_deg": 28.6,
+   "pitch_deg": 24.7,
+   "lens_mm": 34.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "ashe",
+   "marker_id": "ashe",
+   "camera": "CAM_Ashe_Art",
+   "cameras": 12,
+   "cam_m": [
+    2700.0,
+    -1050.0,
+    290.0
+   ],
+   "target_m": [
+    -2780.9,
+    168.0,
+    158.1
+   ],
+   "hit": "Ashe_LOD2_metal",
+   "distance_m": 5616.2,
+   "heading_deg": 282.5,
+   "pitch_deg": 1.3,
+   "lens_mm": 32.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "surma",
+   "marker_id": "surma",
+   "camera": "CAM_Surma_Art",
+   "cameras": 12,
+   "cam_m": [
+    4300.0,
+    3700.0,
+    2915.4
+   ],
+   "target_m": [
+    1891.3,
+    -2020.6,
+    1941.5
+   ],
+   "hit": "Surma_LOD2_core_ground",
+   "distance_m": 6283.0,
+   "heading_deg": 202.8,
+   "pitch_deg": 8.9,
+   "lens_mm": 26.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "properevening",
+   "marker_id": "proper-evening",
+   "camera": "CAM_PE_Art",
+   "cameras": 8,
+   "cam_m": [
+    -380.2,
+    -2153.3,
+    792.3
+   ],
+   "target_m": [
+    -1.6,
+    -9.0,
+    917.5
+   ],
+   "hit": "ProperEvening_LOD0_stone",
+   "distance_m": 2181.1,
+   "heading_deg": 10.0,
+   "pitch_deg": -3.3,
+   "lens_mm": 52.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "uba",
+   "marker_id": "euphoria-coliseum",
+   "camera": "CAM_Uba_Axis",
+   "cameras": 18,
+   "cam_m": [
+    424.3,
+    -1080.8,
+    871.0
+   ],
+   "target_m": [
+    -1446.3,
+    2567.1,
+    456.4
+   ],
+   "hit": "Uba_LOD0_yard",
+   "distance_m": 4120.4,
+   "heading_deg": 332.9,
+   "pitch_deg": 5.8,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "crypta",
+   "marker_id": "crypta",
+   "camera": "CAM_Crypta_Art",
+   "cameras": 8,
+   "cam_m": [
+    -428.6,
+    1460.8,
+    1780.0
+   ],
+   "target_m": [
+    90.0,
+    -203.8,
+    1917.1
+   ],
+   "hit": "Crypta_LOD0_paint",
+   "distance_m": 1748.9,
+   "heading_deg": 162.7,
+   "pitch_deg": -4.5,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "twilight",
+   "marker_id": "twilight-islands",
+   "camera": "CAM_Twi_Art1",
+   "cameras": 19,
+   "cam_m": [
+    -7468.5,
+    -1772.7,
+    1050.0
+   ],
+   "target_m": [
+    -5862.5,
+    -725.6,
+    -0.0
+   ],
+   "hit": "Twilight_ReviewSea",
+   "distance_m": 2185.9,
+   "heading_deg": 56.9,
+   "pitch_deg": 28.7,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "worldbank",
+   "marker_id": "the-world-bank",
+   "camera": "CAM_WB_Art1",
+   "cameras": 7,
+   "cam_m": [
+    0.0,
+    -1750.0,
+    185.0
+   ],
+   "target_m": [
+    0.0,
+    -196.1,
+    178.8
+   ],
+   "hit": "WorldBank_LOD1_paint",
+   "distance_m": 1553.9,
+   "heading_deg": 0.0,
+   "pitch_deg": 0.2,
+   "lens_mm": 72.0,
+   "sensor_mm": 36.0,
+   "display_mode": "uniform",
+   "display_scale": 1.0
+  },
+  {
+   "city": "tallcastle",
+   "marker_id": "tall-castle",
+   "camera": "CAM_TC_Front",
+   "cameras": 8,
+   "cam_m": [
+    420.0,
+    -1500.0,
+    1254.0
+   ],
+   "target_m": [
+    0.0,
+    -0.0,
+    974.0
+   ],
+   "hit": "TallCastle_LOD2_stone",
+   "distance_m": 1582.7,
+   "heading_deg": 344.4,
+   "pitch_deg": 10.2,
+   "lens_mm": 24.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "atlantis",
+   "marker_id": "atlantis-prison",
+   "camera": "CAM_Atlantis_Art",
+   "cameras": 8,
+   "cam_m": [
+    -700.0,
+    -700.0,
+    -14.0
+   ],
+   "target_m": [
+    -169.0,
+    -169.0,
+    -143.7
+   ],
+   "hit": "AtlantisPrison_LOD0_stone",
+   "distance_m": 762.1,
+   "heading_deg": 45.0,
+   "pitch_deg": 9.8,
+   "lens_mm": 24.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "deepwater",
+   "marker_id": "deep-water-temple",
+   "camera": "CAM_DWT_Art",
+   "cameras": 7,
+   "cam_m": [
+    -883.9,
+    -883.9,
+    -830.0
+   ],
+   "target_m": [
+    -4.0,
+    -4.0,
+    -900.2
+   ],
+   "hit": "DeepWaterTemple_LOD0_blueglow",
+   "distance_m": 1246.3,
+   "heading_deg": 45.0,
+   "pitch_deg": 3.2,
+   "lens_mm": 20.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "ember",
+   "marker_id": "ember-city",
+   "camera": "CAM_EMB_Art",
+   "cameras": 9,
+   "cam_m": [
+    1554.5,
+    946.4,
+    3339.3
+   ],
+   "target_m": [
+    -4292.8,
+    -1247.8,
+    3401.0
+   ],
+   "hit": "EmberCity_LOD0_ground",
+   "distance_m": 6245.8,
+   "heading_deg": 249.4,
+   "pitch_deg": -0.6,
+   "lens_mm": 22.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "gloria",
+   "marker_id": "gloria",
+   "camera": "CAM_GLO_Art",
+   "cameras": 11,
+   "cam_m": [
+    -85.0,
+    830.0,
+    4040.0
+   ],
+   "target_m": [
+    54.7,
+    -927.5,
+    4045.8
+   ],
+   "hit": "Gloria_LOD2_rock",
+   "distance_m": 1763.0,
+   "heading_deg": 175.5,
+   "pitch_deg": -0.2,
+   "lens_mm": 24.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "honeycomb",
+   "marker_id": "honeycomb-hall",
+   "camera": "CAM_HC_Facade",
+   "cameras": 8,
+   "cam_m": [
+    0.0,
+    -105.0,
+    391.0
+   ],
+   "target_m": [
+    0.0,
+    0.0,
+    393.0
+   ],
+   "hit": "HoneycombHall_LOD0_stone",
+   "distance_m": 105.0,
+   "heading_deg": 0.0,
+   "pitch_deg": -1.1,
+   "lens_mm": 22.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "portacarnage",
+   "marker_id": "porta-carnage",
+   "camera": "CAM_PC_Art",
+   "cameras": 7,
+   "cam_m": [
+    -377.7,
+    -352.4,
+    38.0
+   ],
+   "target_m": [
+    6.0,
+    33.7,
+    72.8
+   ],
+   "hit": "PortaCarnage_LOD2_stone",
+   "distance_m": 545.5,
+   "heading_deg": 44.8,
+   "pitch_deg": -3.7,
+   "lens_mm": 24.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "tarta",
+   "marker_id": "tarta-prison",
+   "camera": "CAM_TP_Art",
+   "cameras": 6,
+   "cam_m": [
+    0.0,
+    -900.0,
+    5619.0
+   ],
+   "target_m": [
+    0.0,
+    -160.3,
+    5044.5
+   ],
+   "hit": "TartaPrison_LOD0_metal",
+   "distance_m": 936.6,
+   "heading_deg": 0.0,
+   "pitch_deg": 37.8,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "tortuga",
+   "marker_id": "tortuga",
+   "camera": "CAM_TO_Art",
+   "cameras": 6,
+   "cam_m": [
+    -60.0,
+    -700.0,
+    932.9
+   ],
+   "target_m": [
+    -2.1,
+    -24.0,
+    817.0
+   ],
+   "hit": "Tortuga_LOD0_stone",
+   "distance_m": 688.3,
+   "heading_deg": 4.9,
+   "pitch_deg": 9.7,
+   "lens_mm": 30.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "toupti",
+   "marker_id": "toupti",
+   "camera": "CAM_TU_Art",
+   "cameras": 7,
+   "cam_m": [
+    980.0,
+    -1020.0,
+    320.0
+   ],
+   "target_m": [
+    293.2,
+    -104.3,
+    43.4
+   ],
+   "hit": "Toupti_LOD1_paint",
+   "distance_m": 1177.5,
+   "heading_deg": 323.1,
+   "pitch_deg": 13.6,
+   "lens_mm": 28.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "mda",
+   "marker_id": "moral-determination-authority",
+   "camera": "CAM_MD_Art",
+   "cameras": 5,
+   "cam_m": [
+    0.0,
+    -300.0,
+    2118.0
+   ],
+   "target_m": [
+    0.0,
+    265.0,
+    1956.5
+   ],
+   "hit": "MoralDetermination_LOD1_road",
+   "distance_m": 587.6,
+   "heading_deg": 0.0,
+   "pitch_deg": 15.9,
+   "lens_mm": 40.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "shiva",
+   "marker_id": "shiva-s-marsh",
+   "camera": "CAM_SM_Art",
+   "cameras": 5,
+   "cam_m": [
+    -40.0,
+    -470.0,
+    204.0
+   ],
+   "target_m": [
+    -8.3,
+    -97.7,
+    275.3
+   ],
+   "hit": "ShivasMarsh_LOD2_blossom",
+   "distance_m": 380.3,
+   "heading_deg": 4.9,
+   "pitch_deg": -10.8,
+   "lens_mm": 20.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "landbridge",
+   "marker_id": "atlas-land-bridge",
+   "camera": "CAM_LB_Side",
+   "cameras": 7,
+   "cam_m": [
+    -21671.7,
+    47780.1,
+    450.0
+   ],
+   "target_m": [
+    -5240.2,
+    42485.7,
+    723.4
+   ],
+   "hit": "AtlasLandBridge_LOD0_bridge_cliff",
+   "distance_m": 17265.5,
+   "heading_deg": 107.9,
+   "pitch_deg": -0.9,
+   "lens_mm": 24.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  },
+  {
+   "city": "littlelake",
+   "marker_id": "little-lake-national-park",
+   "camera": "CAM_LL_Hero",
+   "cameras": 7,
+   "cam_m": [
+    -434.6,
+    -3682.3,
+    372.0
+   ],
+   "target_m": [
+    -285.0,
+    -3602.7,
+    358.4
+   ],
+   "hit": "LittleLake_LOD0_hotel_wood",
+   "distance_m": 170.0,
+   "heading_deg": 62.0,
+   "pitch_deg": 4.6,
+   "lens_mm": 35.0,
+   "sensor_mm": 36.0,
+   "display_mode": "terrain",
+   "display_scale": 1.0
+  }
+ ]
+}

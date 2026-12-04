@@ -1,0 +1,208 @@
+{
+ "markers": [
+  {
+   "id": "port-troy",
+   "elevation_km": 0.251
+  },
+  {
+   "id": "orange-court",
+   "elevation_km": 0.029
+  },
+  {
+   "id": "tarkana",
+   "elevation_km": 0.417
+  },
+  {
+   "id": "seraphim-falls",
+   "elevation_km": 0.712
+  },
+  {
+   "id": "metallstadt",
+   "elevation_km": 0.072
+  },
+  {
+   "id": "musa",
+   "elevation_km": 1.982
+  },
+  {
+   "id": "alta",
+   "elevation_km": -0.416
+  },
+  {
+   "id": "marina",
+   "elevation_km": -0.547
+  },
+  {
+   "id": "twilight-islands",
+   "elevation_km": 0.216
+  },
+  {
+   "id": "proper-evening",
+   "elevation_km": 0.737
+  },
+  {
+   "id": "aldebaran-territory",
+   "elevation_km": 0.745
+  },
+  {
+   "id": "euphrates-territory",
+   "elevation_km": 2.322
+  },
+  {
+   "id": "mt-k-rm-n",
+   "elevation_km": 6.5
+  },
+  {
+   "id": "gloria",
+   "elevation_km": 3.998
+  },
+  {
+   "id": "lahkt",
+   "elevation_km": 0.914
+  },
+  {
+   "id": "green-corridor",
+   "elevation_km": 0.37
+  },
+  {
+   "id": "little-lake-national-park",
+   "elevation_km": 0.349
+  },
+  {
+   "id": "atlas-land-bridge",
+   "elevation_km": 0.311
+  },
+  {
+   "id": "ashe",
+   "elevation_km": 0.018
+  },
+  {
+   "id": "hellsmouth",
+   "elevation_km": 1.053
+  },
+  {
+   "id": "porta-carnage",
+   "elevation_km": 0.056
+  },
+  {
+   "id": "surma",
+   "elevation_km": 2.246
+  },
+  {
+   "id": "burne",
+   "elevation_km": 0.592
+  },
+  {
+   "id": "oko-forest",
+   "elevation_km": 0.461
+  },
+  {
+   "id": "oko-temple",
+   "elevation_km": 0.454
+  },
+  {
+   "id": "terrastinople",
+   "elevation_km": 1.642
+  },
+  {
+   "id": "shiva-s-marsh",
+   "elevation_km": 0.194
+  },
+  {
+   "id": "errongi",
+   "elevation_km": 1.744
+  },
+  {
+   "id": "deep-water-temple",
+   "elevation_km": -0.454
+  },
+  {
+   "id": "euphoria-coliseum",
+   "elevation_km": 0.451
+  },
+  {
+   "id": "euphorian-senate",
+   "elevation_km": 0.357
+  },
+  {
+   "id": "ness",
+   "elevation_km": -0.933
+  },
+  {
+   "id": "ember-city",
+   "elevation_km": 3.128
+  },
+  {
+   "id": "basalt-shelf",
+   "elevation_km": 0.986
+  },
+  {
+   "id": "toupti",
+   "elevation_km": 0.012
+  },
+  {
+   "id": "uba-grand-resort-and-casino",
+   "elevation_km": 0.461
+  },
+  {
+   "id": "battle-of-bloodfang",
+   "elevation_km": 0.83
+  },
+  {
+   "id": "tall-castle",
+   "elevation_km": 0.554
+  },
+  {
+   "id": "bullet-ridge",
+   "elevation_km": 1.283
+  },
+  {
+   "id": "the-world-bank",
+   "elevation_km": 0.325
+  },
+  {
+   "id": "tortuga",
+   "elevation_km": 0.793
+  },
+  {
+   "id": "tarta-prison",
+   "elevation_km": 4.75
+  },
+  {
+   "id": "atlantis-prison",
+   "elevation_km": -0.298
+  },
+  {
+   "id": "hu-qi-prison",
+   "elevation_km": 0.328
+  },
+  {
+   "id": "crypta",
+   "elevation_km": 1.796
+  },
+  {
+   "id": "moral-determination-authority",
+   "elevation_km": 1.959
+  },
+  {
+   "id": "zion",
+   "elevation_km": -1.153
+  },
+  {
+   "id": "honeycomb-hall",
+   "elevation_km": 0.36
+  },
+  {
+   "id": "church-of-the-herald-drumulaur",
+   "elevation_km": 0.295
+  },
+  {
+   "id": "pachakuti-orphanage",
+   "elevation_km": 0.739
+  },
+  {
+   "id": "terraville",
+   "elevation_km": 0.449
+  }
+ ]
+}

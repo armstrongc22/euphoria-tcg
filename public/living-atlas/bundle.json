@@ -1,0 +1,25 @@
+{
+ "source": "EUPHORIA_LivingAtlas",
+ "commit": "a32a99b",
+ "uncommitted_changes": false,
+ "made": "2026-12-04T17:10:43Z",
+ "files": 334,
+ "bytes": 184224437,
+ "largest": [
+  "assets/porttroy_lod0.glb",
+  9405780
+ ],
+ "assets_left_behind": [
+  "_terrain_albedo.png",
+  "_terrain_emit.png",
+  "hellsmouth_c10_lod0.glb",
+  "hellsmouth_c10_lod1.glb",
+  "hellsmouth_c10_lod2.glb",
+  "hellsmouth_c11_lod0.glb",
+  "hellsmouth_c11_lod1.glb",
+  "hellsmouth_c11_lod2.glb",
+  "hellsmouth_c12_lod0.glb",
+  "hellsmouth_c12_lod1.glb",
+  "hellsmouth_c12_lod2.glb"
+ ]
+}
