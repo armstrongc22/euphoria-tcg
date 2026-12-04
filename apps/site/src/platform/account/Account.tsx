@@ -162,7 +162,9 @@ function AccountPage() {
         {oneShot.welcome ? (
           <Notice kind="success">
             Welcome to EUPHORIA! Your account is ready, and it also works for the TCG beta.
-            {me && !me.emailVerified ? " Check your inbox for a verification email: you'll need it before subscribing." : ""}
+            {me && !me.emailVerified && me.emailVerificationAvailable !== false
+              ? " Check your inbox for a verification email: you'll need it before subscribing."
+              : ""}
           </Notice>
         ) : null}
         {checkout === "activating" ? <Notice kind="info">Payment received — activating your subscription…</Notice> : null}
@@ -205,30 +207,33 @@ function AccountPage() {
           <p className="pf-hint acct-gap">Signed in to the same account as the TCG beta.</p>
         </section>
 
-        <section className="pf-panel acct-panel" aria-labelledby="acct-verify">
-          <h2 id="acct-verify">Email verification</h2>
-          {me ? (
-            me.emailVerified ? (
-              <p className="acct-status">
-                <Badge tone="free">Verified</Badge> <span>{email}</span>
-              </p>
-            ) : (
-              <>
+        {/* Without an email sender there is nothing to verify with (it only gates subscribing): no panel. */}
+        {me && !me.emailVerified && me.emailVerificationAvailable === false ? null : (
+          <section className="pf-panel acct-panel" aria-labelledby="acct-verify">
+            <h2 id="acct-verify">Email verification</h2>
+            {me ? (
+              me.emailVerified ? (
                 <p className="acct-status">
-                  <Badge tone="neutral">Not verified</Badge>
+                  <Badge tone="free">Verified</Badge> <span>{email}</span>
                 </p>
-                <p className="pf-muted">
-                  Confirm that <strong>{email}</strong> is yours. Verification is required before subscribing.
-                </p>
-                <SendVerificationButton />
-              </>
-            )
-          ) : meLoadingView ? (
-            <Loading />
-          ) : (
-            <p className="pf-muted">Verification status is unavailable right now.</p>
-          )}
-        </section>
+              ) : (
+                <>
+                  <p className="acct-status">
+                    <Badge tone="neutral">Not verified</Badge>
+                  </p>
+                  <p className="pf-muted">
+                    Confirm that <strong>{email}</strong> is yours. Verification is required before subscribing.
+                  </p>
+                  <SendVerificationButton />
+                </>
+              )
+            ) : meLoadingView ? (
+              <Loading />
+            ) : (
+              <p className="pf-muted">Verification status is unavailable right now.</p>
+            )}
+          </section>
+        )}
 
         <section className="pf-panel acct-panel acct-panel--wide" aria-labelledby="acct-sub">
           <h2 id="acct-sub">Subscription</h2>

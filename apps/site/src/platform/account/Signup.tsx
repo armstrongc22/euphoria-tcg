@@ -15,6 +15,7 @@ import { getSupabaseClient } from "@euphoria/core/supabase-client";
 import { usePageTitle } from "../../usePageTitle";
 import { api } from "../api";
 import { safeNext, useAuth } from "../auth";
+import { usePublicSettings } from "../settings";
 import { track } from "../track";
 import { Loading, Notice } from "../ui";
 import { saveReaderAccount } from "./accountDb";
@@ -37,6 +38,8 @@ type Phase = "form" | "working" | "check_email" | "exists";
 export function AccountSignup() {
   usePageTitle("Create account");
   const { ready, user, configured, signOut } = useAuth();
+  // Verification only matters for subscribing: while Premium is off, don't promise an email.
+  const { settings } = usePublicSettings();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const next = safeNext(params.get("next"), "/account?welcome=1");
@@ -274,8 +277,10 @@ export function AccountSignup() {
             </button>
           </div>
           <p className="pf-hint">
-            We'll email you a link to verify your address. Verification is needed before subscribing. The Founder List
-            is separate: joining or leaving it doesn't affect your account.
+            {settings.premium_enabled === true
+              ? "We'll email you a link to verify your address. Verification is needed before subscribing. "
+              : ""}
+            The Founder List is separate: joining or leaving it doesn't affect your account.
           </p>
         </form>
         <p className="acct-alt">

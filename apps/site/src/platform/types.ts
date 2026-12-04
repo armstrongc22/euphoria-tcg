@@ -123,6 +123,8 @@ export interface PublicSettings {
 export interface Me {
   user: { id: string; email: string | null };
   emailVerified: boolean;
+  /** False while the site can't send verification email (no email sender configured). Absent means available. */
+  emailVerificationAvailable?: boolean;
   admin: { isAdmin: boolean; aal: "aal1" | "aal2" };
   premium: {
     active: boolean;

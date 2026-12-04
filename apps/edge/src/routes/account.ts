@@ -47,6 +47,8 @@ export async function me(ctx: RequestContext): Promise<Response> {
   return json({
     user: { id: user.id, email: user.email },
     emailVerified: isVerifiedFor(account, user.email),
+    /** False while the Worker has no email sender: the site then hides the verification prompts. */
+    emailVerificationAvailable: ctx.deps.mailer !== null,
     admin: { isAdmin, aal: user.aal },
     premium: {
       active: entitled,

@@ -14,6 +14,15 @@ describe("GET /api/me", () => {
     });
     const admin: any = await (await h.call("GET", "/api/me", { token: tok(ADMIN, "aal2") })).json();
     expect(admin.admin).toEqual({ isAdmin: true, aal: "aal2" });
+    expect(me.emailVerificationAvailable).toBe(true);
+  });
+
+  it("says when verification email can't be sent (no email sender configured)", async () => {
+    const h = harness();
+    h.deps.mailer = null;
+    const me: any = await (await h.call("GET", "/api/me", { token: tok(USER) })).json();
+    expect(me).toMatchObject({ emailVerified: false, emailVerificationAvailable: false });
+    expect((await h.call("POST", "/api/account/verification", { token: tok(USER) })).status).toBe(503);
   });
 });
 
