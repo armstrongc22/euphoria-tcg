@@ -33,6 +33,7 @@ import {
 } from "./adminDb";
 import { CharCount, Field, ImagePicker, LiveStatus, StateBadge, useBeforeUnload, type StatusValue } from "./kit";
 import { PagesManager } from "./PagesManager";
+import { loadPublicSettings } from "../settings";
 
 type Action = "create_draft" | "create_publish" | "create_schedule" | "save" | "schedule" | "publish" | "unpublish" | "archive" | "restore";
 
@@ -66,12 +67,23 @@ function Editor({ id }: { id: string | null }) {
   );
   const [busy, setBusy] = useState(false);
   const [pageCount, setPageCount] = useState(0);
+  // Premium (subscription checkout) on or off; null until the settings are read.
+  const [premiumOn, setPremiumOn] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
     setLoadError(null);
     try {
       const s = await loadSeries();
       const c = db();
+      const settings = await loadPublicSettings().catch(() => ({}) as Record<string, unknown>);
+      const premium = (settings as { premium_enabled?: unknown }).premium_enabled === true;
+      setPremiumOn(premium);
+      if (!id && !premium) {
+        // While Premium is off nobody can subscribe, so a new chapter starts free for everyone.
+        const f: ChapterForm = { ...emptyChapterForm(), access_level: "free" };
+        setForm(f);
+        setSavedForm(f);
+      }
       const [vols, arcList, chapter] = await Promise.all([
         run<VolumeRow[]>(c.from("manga_volumes").select("*").eq("series_id", s.id).order("number")),
         run<ArcRow[]>(c.from("manga_arcs").select("*").eq("series_id", s.id).order("sort").order("title")),
@@ -443,6 +455,12 @@ function Editor({ id }: { id: string | null }) {
                 <span>Free for everyone</span>
               </label>
             </div>
+            {premiumOn === false && form.access_level === "premium" ? (
+              <Notice kind="warn">
+                Premium is switched off, so nobody can subscribe yet: readers will see only this chapter&apos;s free
+                preview pages. Choose <strong>Free for everyone</strong> to let every reader read it all.
+              </Notice>
+            ) : null}
             <div className="adm-row-2">
               <Field label="Preview pages" hint="Free pages before the paywall (0–100)." error={errors.preview_pages}>
                 {(p) => (
