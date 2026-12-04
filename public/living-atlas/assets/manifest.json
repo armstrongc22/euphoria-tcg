@@ -576,15 +576,15 @@
    "triangles": 35024
   },
   "terraville_lod0.glb": {
-   "bytes": 1595148,
-   "triangles": 511681
+   "bytes": 1593692,
+   "triangles": 511249
   },
   "terraville_lod1.glb": {
-   "bytes": 90176,
+   "bytes": 90872,
    "triangles": 22546
   },
   "terraville_lod2.glb": {
-   "bytes": 22756,
+   "bytes": 23460,
    "triangles": 4900
   },
   "pachakuti_lod0.glb": {
@@ -2529,7 +2529,7 @@
    "relief_far": null,
    "fabric": null,
    "lod_triangles": {
-    "LOD0": 511681,
+    "LOD0": 511249,
     "LOD1": 22546,
     "LOD2": 4900
    }
