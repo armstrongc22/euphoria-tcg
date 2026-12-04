@@ -8,8 +8,15 @@
  * Adding a section later (the planned lore encyclopedia, for instance) means
  * adding a route family here: a matcher that returns PageMeta for its paths and
  * a list of its paths for the sitemap. Nothing else needs to change.
+ *
+ * The blog's part takes its post list as input: posts.ts with the manga
+ * platform off; with it on, the published posts the prerender read at build
+ * time, or (in the browser) the ones this page load has read. `null` means the
+ * list isn't known: /blog is then described without its entries, and a post
+ * path is left to its page.
  */
-import { BLOG_POSTS, findPost, type BlogPost } from "../blog/posts";
+import { knownBlogPosts } from "../blog/blogData";
+import type { BlogPost } from "../blog/posts";
 import { EXTERNAL_LINKS } from "../siteConfig";
 import { MANGA_PLATFORM_ENABLED } from "../platform/flags";
 
@@ -81,7 +88,10 @@ function page(path: string, title: string, description: string, extra: JsonLd[] 
 }
 
 /** Static public routes, in sitemap order. */
-const STATIC: ReadonlyArray<{ path: string; meta: () => PageMeta }> = [
+/** The blog's posts, or null when they aren't known (see the module comment). */
+export type BlogPostList = readonly BlogPost[] | null;
+
+const STATIC: ReadonlyArray<{ path: string; meta: (posts: BlogPostList) => PageMeta }> = [
   {
     path: "/",
     meta: () => ({
@@ -125,26 +135,7 @@ const STATIC: ReadonlyArray<{ path: string; meta: () => PageMeta }> = [
   },
   {
     path: "/blog",
-    meta: () =>
-      page(
-        "/blog",
-        `The ${BRAND} chronicle: lore and development · ${SITE_NAME}`,
-        "Founder's letters, faction files and development updates from the EUPHORIA universe.",
-        [
-          {
-            "@type": "Blog",
-            name: `The ${BRAND} chronicle`,
-            url: abs("/blog"),
-            publisher: { "@id": `${SITE_URL}/#organization` },
-            blogPost: BLOG_POSTS.filter((p) => p.kind === "article").map((p) => ({
-              "@type": "BlogPosting",
-              headline: p.title,
-              url: abs(`/blog/${p.slug}`),
-            })),
-          },
-        ],
-        "Blog",
-      ),
+    meta: (posts) => blogIndexMeta(posts),
   },
   {
     path: "/play",
@@ -203,7 +194,37 @@ const STATIC: ReadonlyArray<{ path: string; meta: () => PageMeta }> = [
   },
 ];
 
-function postMeta(post: BlogPost): PageMeta {
+/** /blog: the chronicle, listing its readable entries when the posts are known. */
+export function blogIndexMeta(posts: BlogPostList): PageMeta {
+  return page(
+    "/blog",
+    `The ${BRAND} chronicle: lore and development · ${SITE_NAME}`,
+    "Founder's letters, faction files and development updates from the EUPHORIA universe.",
+    [
+      {
+        "@type": "Blog",
+        name: `The ${BRAND} chronicle`,
+        url: abs("/blog"),
+        publisher: { "@id": `${SITE_URL}/#organization` },
+        ...(posts === null
+          ? {}
+          : {
+              blogPost: posts
+                .filter((p) => p.kind === "article")
+                .map((p) => ({
+                  "@type": "BlogPosting",
+                  headline: p.title,
+                  url: abs(`/blog/${p.slug}`),
+                })),
+            }),
+      },
+    ],
+    "Blog",
+  );
+}
+
+/** One entry's metadata (also used by the dashboard's preview of a post's search listing). */
+export function postMeta(post: BlogPost): PageMeta {
   const path = `/blog/${post.slug}`;
   const description = post.summary.length > 160 ? `${post.summary.slice(0, 157).trimEnd()}…` : post.summary;
   const restricted = post.kind === "restricted";
@@ -228,6 +249,7 @@ function postMeta(post: BlogPost): PageMeta {
           url: abs(path),
           mainEntityOfPage: abs(path),
           image: DEFAULT_IMAGE.url,
+          ...(post.publishedAt ? { datePublished: post.publishedAt } : {}),
           author: { "@id": `${SITE_URL}/#organization` },
           publisher: { "@id": `${SITE_URL}/#organization` },
           isPartOf: { "@type": "Blog", url: abs("/blog") },
@@ -308,26 +330,43 @@ export function normalizePath(pathname: string): string {
 
 /**
  * The metadata for a path: a PageMeta, NOT_FOUND_META for a path the site
- * doesn't have, or null for a path whose page sets its own (none yet on the
- * public site; the manga platform's chapter pages will).
+ * doesn't have, or null for a path whose page sets its own (a blog post while
+ * the post list isn't known; the manga platform's chapter pages later).
+ *
+ * `posts` is the blog's list (see the module comment); it defaults to the
+ * posts this page load knows: posts.ts with the platform off, the published
+ * posts read so far with it on.
  */
-export function metaFor(pathname: string): PageMeta | null {
+export function metaFor(pathname: string, posts: BlogPostList = knownBlogPosts()): PageMeta | null {
   const path = normalizePath(pathname);
   if (MANGA_PLATFORM_ENABLED) {
     const platform = platformMeta(path);
     if (platform !== undefined) return platform;
   }
   const entry = STATIC.find((r) => r.path === path);
-  if (entry !== undefined) return entry.meta();
+  if (entry !== undefined) return entry.meta(posts);
   const blog = /^\/blog\/([^/]+)$/.exec(path);
   if (blog !== null) {
-    const post = findPost(decodeURIComponent(blog[1] ?? ""));
+    if (posts === null) return null;
+    const slug = safeDecode(blog[1] ?? "");
+    const post = posts.find((p) => p.slug === slug);
     return post !== undefined ? postMeta(post) : NOT_FOUND_META;
   }
   return NOT_FOUND_META;
 }
 
-/** Every indexable public path, for the prerender step and the sitemap. */
-export function publicPaths(): string[] {
-  return [...STATIC.map((r) => r.path), ...BLOG_POSTS.map((p) => `/blog/${p.slug}`)];
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/**
+ * Every indexable public path, for the prerender step and the sitemap. Without
+ * a post list (null) the posts' own pages are left out.
+ */
+export function publicPaths(posts: BlogPostList = knownBlogPosts()): string[] {
+  return [...STATIC.map((r) => r.path), ...(posts ?? []).map((p) => `/blog/${p.slug}`)];
 }

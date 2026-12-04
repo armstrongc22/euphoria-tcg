@@ -719,8 +719,9 @@ function AccountFooter({ isAdminAccount }: { isAdminAccount: boolean }) {
       {isAdminAccount ? (
         <p>
           <Link to="/admin" className="eu-btn eu-btn--purple eu-btn--sm">
-            Admin dashboard
-          </Link>
+            Open the editor
+          </Link>{" "}
+          <span className="pf-hint">Manga chapters and pages, and the blog.</span>
         </p>
       ) : null}
       <p className="pf-muted">

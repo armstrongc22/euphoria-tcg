@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { AccountLink } from "./platform";
+import { AccountLink, EditorLink } from "./platform";
 import { BrandMark } from "./BrandMark";
 import { SiteSheet, useSiteMenu } from "./SiteMenu";
 import { MORE_LINKS, VERTICALS, verticalFor } from "./siteLinks";
@@ -56,6 +56,7 @@ export function Nav() {
           </ul>
         </nav>
         <div className="bw-nav__end">
+          <EditorLink className="bw-nav__account" />
           <AccountLink className="bw-nav__account" />
           <button
             ref={menu.buttonRef}
@@ -84,6 +85,7 @@ export function FountainChrome() {
   const menu = useSiteMenu();
   return (
     <div className="bwf-chrome">
+      <EditorLink className="bwf-chrome__link" />
       <AccountLink className="bwf-chrome__link" />
       <button
         ref={menu.buttonRef}

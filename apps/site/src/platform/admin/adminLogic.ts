@@ -127,6 +127,7 @@ export const MAX_UPLOAD_BYTES: Record<AssetKind, number> = {
   cover: 15 * 1024 * 1024,
   page: 25 * 1024 * 1024,
   artwork: 25 * 1024 * 1024,
+  blog: 15 * 1024 * 1024,
 };
 
 const EXT_TYPES: Record<string, (typeof ALLOWED_IMAGE_TYPES)[number]> = {

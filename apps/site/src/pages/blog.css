@@ -585,6 +585,43 @@
   background: var(--bw-hairline);
 }
 
+/* ---- images in the text (posts written in the dashboard) ----------------------------- */
+.bl-post__body > .bl-figure {
+  clear: both;
+  margin: 2.25rem 0;
+}
+.bl-figure img,
+.bl-figure__missing {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--bw-hairline);
+  box-shadow: var(--bw-shadow-2);
+}
+.bl-figure__missing {
+  aspect-ratio: 16 / 9;
+  background: var(--bw-basalt);
+}
+.bl-figure__caption {
+  margin-top: 0.75rem;
+  font-size: var(--bw-text-sm);
+  line-height: 1.5;
+  color: var(--bw-ash);
+}
+/* A post's cover sits in the emblem's plate, cropped to fill it. */
+.bl-emblem--cover img {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.bl-unreachable {
+  display: grid;
+  gap: var(--bw-space-4);
+  justify-items: start;
+}
+.bl-unreachable > p {
+  margin: 0;
+}
+
 /* ---- card callouts: plates beside the text ------------------------------------------- */
 .bl-callout {
   margin: var(--bw-space-5) 0 var(--bw-space-6);

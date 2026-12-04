@@ -18,14 +18,30 @@ function page(module: string, load: () => Promise<ComponentType>): Pick<RouteObj
   return { lazy: async () => ({ Component: await load() }), handle: { module } };
 }
 
+/**
+ * With the manga platform built in, the blog reads its published posts from
+ * the database before the page renders (src/blog/blogLoaders.ts); without it
+ * the blog has no loader and renders posts.ts, exactly as before.
+ */
+const BLOG_INDEX_LOADER: Pick<RouteObject, "loader"> = MANGA_PLATFORM_ENABLED
+  ? { loader: (args) => import("./blog/blogLoaders").then((m) => m.blogIndexLoader(args)) }
+  : {};
+const BLOG_POST_LOADER: Pick<RouteObject, "loader"> = MANGA_PLATFORM_ENABLED
+  ? { loader: (args) => import("./blog/blogLoaders").then((m) => m.blogPostLoader(args)) }
+  : {};
+
 /** The public pages, the same in both route trees. */
 const EXISTING: RouteObject[] = [
   { index: true, element: <Home /> },
   { path: "play", ...page("src/pages/Play.tsx", () => import("./pages/Play").then((m) => m.Play)) },
   { path: "cards", ...page("src/pages/Cards.tsx", () => import("./pages/Cards").then((m) => m.Cards)) },
   { path: "shop", ...page("src/pages/Shop.tsx", () => import("./pages/Shop").then((m) => m.Shop)) },
-  { path: "blog", ...page("src/pages/Blog.tsx", () => import("./pages/Blog").then((m) => m.Blog)) },
-  { path: "blog/:slug", ...page("src/pages/BlogPost.tsx", () => import("./pages/BlogPost").then((m) => m.BlogPost)) },
+  { path: "blog", ...BLOG_INDEX_LOADER, ...page("src/pages/Blog.tsx", () => import("./pages/Blog").then((m) => m.Blog)) },
+  {
+    path: "blog/:slug",
+    ...BLOG_POST_LOADER,
+    ...page("src/pages/BlogPost.tsx", () => import("./pages/BlogPost").then((m) => m.BlogPost)),
+  },
   { path: "atlas", ...page("src/pages/Atlas.tsx", () => import("./pages/Atlas").then((m) => m.Atlas3DPage)) },
   { path: "atlas/vintage", ...page("src/pages/Atlas.tsx", () => import("./pages/Atlas").then((m) => m.VintageMapPage)) },
   ...REDIRECTS.map(([from, to]) => ({ path: from.slice(1), element: <Navigate to={to} replace /> })),

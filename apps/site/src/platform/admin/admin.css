@@ -737,3 +737,162 @@
 .adm-radio input {
   margin-top: 0.25rem;
 }
+
+/* Blog editor (BlogEditor.tsx) */
+.adm-swatches,
+.adm-blog-kind {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.adm-blog-kind.adm-fieldset--plain {
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--c-line);
+}
+.adm-fieldset .adm-swatches legend,
+.adm-fieldset .adm-blog-kind legend {
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.adm-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.adm-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.adm-swatch:hover {
+  border-color: var(--c-ink-dim);
+}
+.adm-swatch.is-active {
+  border-color: var(--c-gold);
+  background: rgba(217, 164, 65, 0.08);
+}
+.adm-swatch:focus-within {
+  outline: 2px solid var(--c-gold);
+  outline-offset: 2px;
+}
+.adm-swatch__dot {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5) inset;
+}
+.adm-blog-blocks,
+.adm-blog-cards,
+.adm-blog-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.adm-blog-block,
+.adm-blog-card,
+.adm-blog-link {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--c-line);
+  border-left: 3px solid var(--c-line);
+  border-radius: 8px;
+  background: var(--c-bg-2);
+}
+.adm-blog-block--h2 {
+  border-left-color: var(--c-gold);
+}
+.adm-blog-block--pull {
+  border-left-color: var(--c-purple);
+}
+.adm-blog-block--img {
+  border-left-color: var(--c-blue, var(--c-ink-dim));
+}
+.adm-blog-block__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.adm-blog-block__kind {
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-ink-dim);
+}
+.adm-blog-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+.adm-blog-tools .pf-link-btn {
+  min-height: 32px;
+}
+.adm-blog-tools .pf-link-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.adm-blog-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.adm-blog-preview {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.adm-blog-preview__frame {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: var(--bw-obsidian);
+}
+/* The restricted file is full-bleed on the site; in the preview it fills the frame. */
+.adm-blog-preview__frame .bl-restricted.eu-restricted {
+  width: 100%;
+  margin: 0;
+  min-height: 36rem;
+}
+.adm-blog-leave {
+  border-color: var(--c-red, var(--c-gold));
+}
+
+/* Overview: the two things to publish, first. */
+.adm-publish-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.5rem 0 1.5rem;
+}
+.adm-publish-link {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: var(--c-panel);
+}
+.adm-publish-link h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.adm-publish-link p {
+  margin: 0;
+}

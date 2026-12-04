@@ -217,6 +217,7 @@ describe("AdminLayout", () => {
     expect(links).toEqual([
       ["Overview", "/admin"],
       ["Chapters", "/admin/chapters"],
+      ["Blog", "/admin/blog"],
       ["Structure", "/admin/structure"],
       ["Subscribers", "/admin/subscribers"],
       ["Roadmap", "/admin/roadmap"],

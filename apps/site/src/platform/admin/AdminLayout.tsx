@@ -73,6 +73,7 @@ function Gate() {
 const SECTIONS: Array<{ to: string; label: string; end?: boolean }> = [
   { to: "/admin", label: "Overview", end: true },
   { to: "/admin/chapters", label: "Chapters" },
+  { to: "/admin/blog", label: "Blog" },
   { to: "/admin/structure", label: "Structure" },
   { to: "/admin/subscribers", label: "Subscribers" },
   { to: "/admin/roadmap", label: "Roadmap" },

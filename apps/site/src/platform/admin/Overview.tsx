@@ -130,6 +130,38 @@ function MoneyTile({ label, value, note }: { label: string; value: unknown; note
   );
 }
 
+/** The dashboard's first job, ahead of the numbers: upload manga pages, write blog posts. */
+function PublishShortcuts() {
+  return (
+    <nav className="adm-publish-links" aria-label="Publish">
+      <div className="adm-publish-link">
+        <h3>Manga chapters</h3>
+        <p className="pf-hint">Create a chapter, upload its pages and release it in the reader.</p>
+        <p className="pf-actions">
+          <Link to="/admin/chapters" className="eu-btn eu-btn--blue eu-btn--sm">
+            Chapters
+          </Link>
+          <Link to="/admin/chapters/new" className="eu-btn eu-btn--plain eu-btn--sm">
+            New chapter
+          </Link>
+        </p>
+      </div>
+      <div className="adm-publish-link">
+        <h3>Blog</h3>
+        <p className="pf-hint">Write, preview and publish posts on the Euphorian Archive.</p>
+        <p className="pf-actions">
+          <Link to="/admin/blog" className="eu-btn eu-btn--blue eu-btn--sm">
+            Blog posts
+          </Link>
+          <Link to="/admin/blog/new" className="eu-btn eu-btn--plain eu-btn--sm">
+            New post
+          </Link>
+        </p>
+      </div>
+    </nav>
+  );
+}
+
 export function AdminOverview() {
   const { livemode, known, ready } = useBillingMode();
   const [days, setDays] = useState<(typeof PRESETS)[number]>(30);
@@ -173,6 +205,7 @@ export function AdminOverview() {
 
   return (
     <section aria-labelledby="adm-overview-h">
+      <PublishShortcuts />
       <div className="adm-toolbar">
         <h2 id="adm-overview-h" className="adm-h2">
           Overview

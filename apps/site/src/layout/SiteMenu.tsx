@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { AccountLink, PLATFORM_ENABLED } from "./platform";
+import { AccountLink, EditorLink, PLATFORM_ENABLED } from "./platform";
 import { track } from "../analytics";
 import { requestReplay } from "../fountain/replay";
 import { EXTERNAL_LINKS } from "../siteConfig";
@@ -114,6 +114,7 @@ export function SiteSheet({ id, onClose }: { id: string; onClose: () => void }) 
                 <AccountLink className="bw-sheet__minor" />
               </li>
             ) : null}
+            <EditorLink className="bw-sheet__minor" item />
           </ul>
           {EXTERNAL_LINKS.length > 0 ? (
             <ul className="bw-sheet__elsewhere" aria-label="Elsewhere">

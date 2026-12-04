@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { Link, useParams } from "react-router-dom";
-import { adjacentPosts, findPost, type BlogPost as Post } from "../blog/posts";
+import { Link, useParams, useRevalidator } from "react-router-dom";
+import type { BlogPost as Post } from "../blog/posts";
 import { BlogCta, BlogDispatch } from "../blog/BlogCta";
 import { LoreCardAside } from "../blog/LoreCardAside";
 import { resolveFeaturedCards } from "../blog/featured";
+import { useBlogPostData } from "../blog/blogData";
+import { blogImageUrl } from "../blog/blogLogic";
 import { CardDetailModal } from "../cards/CardDetailModal";
 import type { Card } from "../cards/types";
 import { usePageTitle } from "../usePageTitle";
@@ -13,9 +15,12 @@ import "./blog.css";
 /** "Entry 03": the docket number, two digits. */
 export const entryNo = (post: Post): string => String(post.number).padStart(2, "0");
 
-/** Whole minutes at an unhurried 230 words a minute (never less than one). */
+/** Whole minutes at an unhurried 230 words a minute (never less than one). Images aren't counted. */
 export function readingMinutes(post: Post): number {
-  const words = (post.blocks ?? []).reduce((n, b) => n + b.text.split(/\s+/).filter(Boolean).length, 0);
+  const words = (post.blocks ?? []).reduce(
+    (n, b) => (b.kind === "img" ? n : n + b.text.split(/\s+/).filter(Boolean).length),
+    0,
+  );
   return Math.max(1, Math.ceil(words / 230));
 }
 
@@ -40,6 +45,28 @@ export const FACTION_BANNERS: Record<string, { src: string; alt: string }> = {
 };
 
 /**
+ * The archive couldn't be read (manga platform builds, in the browser): say so
+ * plainly, with a way to try again. Shared with /blog.
+ */
+export function ArchiveUnreachable() {
+  const revalidator = useRevalidator();
+  const busy = revalidator.state === "loading";
+  return (
+    <div className="bl-unreachable" role="alert">
+      <p className="bw-lede">The archive couldn't be reached just now.</p>
+      <button type="button" className="eu-btn eu-btn--ghost" disabled={busy} onClick={() => void revalidator.revalidate()}>
+        {busy ? "Trying again…" : "Try again"}
+      </button>
+    </div>
+  );
+}
+
+/** Where a post's images come from: the public media route, or (the dashboard's preview) signed admin URLs. */
+export type ImageUrlFor = (assetId: string) => string | undefined;
+
+const publicImage: ImageUrlFor = (assetId) => blogImageUrl(assetId);
+
+/**
  * Single blog post page (/blog/:slug). Articles render as a long-form reading
  * page filed like an official record; the Shaman entry renders as a
  * restricted/corrupted archive file, deliberately with NO lore body: the
@@ -48,10 +75,31 @@ export const FACTION_BANNERS: Record<string, { src: string; alt: string }> = {
  */
 export function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
-  const post = slug !== undefined ? findPost(slug) : undefined;
-  usePageTitle(post === undefined ? "Post not found" : post.title);
+  const { post, prev, next, state } = useBlogPostData(slug);
+  usePageTitle(post !== undefined ? post.title : state === "ready" ? "Post not found" : "Blog");
 
   if (post === undefined) {
+    if (state === "pending") {
+      return (
+        <div className="bl bl-missing">
+          <p className="bw-eyebrow">Euphorian Archive</p>
+          <p className="bw-meta" role="status">
+            Opening the archive…
+          </p>
+        </div>
+      );
+    }
+    if (state === "unavailable") {
+      return (
+        <div className="bl bl-missing">
+          <p className="bw-eyebrow">Euphorian Archive</p>
+          <ArchiveUnreachable />
+          <Link className="eu-btn eu-btn--ghost" to="/blog">
+            ← Back to the blog
+          </Link>
+        </div>
+      );
+    }
     return (
       <div className="bl bl-missing">
         <p className="bw-eyebrow">Euphorian Archive</p>
@@ -64,19 +112,31 @@ export function BlogPost() {
     );
   }
 
-  if (post.kind === "restricted") return <RestrictedArchive post={post} />;
+  if (post.kind === "restricted") return <RestrictedArchive post={post} prev={prev} next={next} />;
 
-  return <ArticlePost post={post} />;
+  return <ArticlePost post={post} prev={prev} next={next} />;
+}
+
+export interface PostViewProps {
+  readonly post: Post;
+  /** The docket neighbours (prev/next navigation); none in the dashboard's preview. */
+  readonly prev?: Post | undefined;
+  readonly next?: Post | undefined;
+  /** URLs for the cover and body images (default: the public media route). */
+  readonly imageUrl?: ImageUrlFor;
+  /** The dashboard's preview: the page as published, without the Dispatch signup. */
+  readonly preview?: boolean;
 }
 
 /**
  * Normal article layout: a record header (the faction emblem on faction files,
- * the filing details beneath the title), then the text at a reading measure.
- * Featured cards render as editorial callouts woven into the body: anchored
- * cards follow their h2, unanchored ones follow the lead paragraph. One shared
- * detail modal serves every callout.
+ * or the post's cover, with the filing details beneath the title), then the
+ * text at a reading measure. Featured cards render as editorial callouts woven
+ * into the body: anchored cards follow their h2, unanchored ones follow the
+ * lead paragraph. One shared detail modal serves every callout. Exported for
+ * the publishing dashboard's preview.
  */
-function ArticlePost({ post }: { readonly post: Post }) {
+export function ArticlePost({ post, prev, next, imageUrl = publicImage, preview = false }: PostViewProps) {
   const [selected, setSelected] = useState<Card | null>(null);
   const featured = resolveFeaturedCards(post.featuredCards ?? []);
   const leadCards = featured.filter((f) => f.anchor === undefined);
@@ -84,11 +144,14 @@ function ArticlePost({ post }: { readonly post: Post }) {
 
   let firstParagraphSeen = false;
   const banner = FACTION_BANNERS[post.slug];
+  const cover = banner === undefined && post.coverAssetId ? imageUrl(post.coverAssetId) : undefined;
   const { kind, subject } = eyebrowParts(post);
   const figures = post.featuredCards?.length ?? 0;
 
   return (
-    <article className={`bl-post bl-tone--${post.tone}${banner !== undefined ? " bl-post--emblem" : ""}`}>
+    <article
+      className={`bl-post bl-tone--${post.tone}${banner !== undefined || cover !== undefined ? " bl-post--emblem" : ""}`}
+    >
       <Link to="/blog" className="bl-back">
         The archive
       </Link>
@@ -108,6 +171,11 @@ function ArticlePost({ post }: { readonly post: Post }) {
               height={507}
               decoding="async"
             />
+          </figure>
+        )}
+        {cover !== undefined && (
+          <figure className="bl-emblem bl-emblem--cover">
+            <img src={cover} alt="" decoding="async" />
           </figure>
         )}
         <dl className="bl-record">
@@ -152,6 +220,21 @@ function ArticlePost({ post }: { readonly post: Post }) {
                   {block.text}
                 </p>,
               ];
+            case "img": {
+              const src = imageUrl(block.asset);
+              return [
+                <figure key={i} className="bl-figure">
+                  {src !== undefined ? (
+                    <img src={src} alt={block.alt} loading="lazy" decoding="async" />
+                  ) : (
+                    <span className="bl-figure__missing" role="img" aria-label={block.alt} />
+                  )}
+                  {block.caption !== undefined && block.caption !== "" && (
+                    <figcaption className="bl-figure__caption">{block.caption}</figcaption>
+                  )}
+                </figure>,
+              ];
+            }
             default: {
               if (firstParagraphSeen) return [<p key={i}>{block.text}</p>];
               firstParagraphSeen = true;
@@ -170,11 +253,11 @@ function ArticlePost({ post }: { readonly post: Post }) {
       <p className="bl-post__end">End of entry {entryNo(post)}</p>
 
       {post.cta !== undefined && <BlogCta cta={post.cta} tone={post.tone} />}
-      <BlogDispatch />
+      {!preview && <BlogDispatch />}
 
       {selected !== null && <CardDetailModal card={selected} onClose={() => setSelected(null)} />}
       <footer className="bl-post__foot">
-        <DocketNav slug={post.slug} />
+        <DocketNav prev={prev} next={next} />
         <Link className="bw-more bl-post__all" to="/blog">
           All entries
         </Link>
@@ -184,8 +267,7 @@ function ArticlePost({ post }: { readonly post: Post }) {
 }
 
 /** Prev/next pagination between docket entries, shown on every post page. */
-function DocketNav({ slug }: { readonly slug: string }) {
-  const { prev, next } = adjacentPosts(slug);
+function DocketNav({ prev, next }: { readonly prev: Post | undefined; readonly next: Post | undefined }) {
   if (prev === undefined && next === undefined) return null;
   return (
     <nav className="bl-docket" aria-label="Blog entries">
@@ -236,9 +318,9 @@ function useClientWidthVar(ref: RefObject<HTMLDivElement | null>) {
  * fuzz + scanlines + a violet distortion bloom, a distressed RESTRICTED
  * ARCHIVE stamp, and a terse intelligence-style notice. Polished and
  * intentional: never a normal faction primer, never a marketing block.
+ * Exported for the publishing dashboard's preview.
  */
-function RestrictedArchive({ post }: { readonly post: Post }) {
-  const { prev, next } = adjacentPosts(post.slug);
+export function RestrictedArchive({ post, prev, next }: PostViewProps) {
   const stage = useRef<HTMLDivElement>(null);
   useClientWidthVar(stage);
   return (

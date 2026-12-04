@@ -1,18 +1,15 @@
 import { Link } from "react-router-dom";
 import { cardThumbUrl } from "@euphoria/core/cards";
-import { BLOG_POSTS, type BlogPost as Post } from "../blog/posts";
+import type { BlogPost as Post } from "../blog/posts";
 import { BlogDispatch } from "../blog/BlogCta";
 import { resolveFeaturedCards } from "../blog/featured";
+import { useBlogIndexData, type BlogLoadState } from "../blog/blogData";
+import { blogImageUrl, leadPost } from "../blog/blogLogic";
 import { usePageTitle } from "../usePageTitle";
-import { FACTION_BANNERS, entryNo, readingMinutes } from "./BlogPost";
+import { ArchiveUnreachable, FACTION_BANNERS, entryNo, readingMinutes } from "./BlogPost";
 import "./blog.css";
 
 const BASE = import.meta.env.BASE_URL;
-
-/** The newest entry that can be read: it leads the page (never the restricted file). */
-const LEAD: Post | undefined = [...BLOG_POSTS]
-  .filter((post) => post.kind === "article")
-  .sort((a, b) => b.number - a.number)[0];
 
 /** "4 min read · 4 known figures" (an article's; the restricted file has none). */
 function metaLine(post: Post): string {
@@ -28,9 +25,14 @@ function metaLine(post: Post): string {
  * (number, filing mark, title, dek), with a card from the entry where it has
  * one. The restricted Shaman file keeps its classified mark. The Dispatch
  * signup closes the page.
+ *
+ * The entries are posts.ts, or with the manga platform built in, the published
+ * posts from the database (blog/blogData.ts).
  */
 export function Blog() {
   usePageTitle("Blog");
+  const { posts, state } = useBlogIndexData();
+  const lead = leadPost(posts);
   return (
     <div className="bl">
       <header className="bl-mast">
@@ -43,37 +45,66 @@ export function Blog() {
         </p>
       </header>
 
-      {LEAD !== undefined && <LeadEntry post={LEAD} />}
+      {/* Two slots, as before the archive could be pending, so the page's markup (and its ids) stay the same. */}
+      {state !== "ready" ? <ArchiveStatus state={state} /> : lead !== undefined && <LeadEntry post={lead} />}
 
-      <section className="bl-archive" aria-labelledby="bl-archive-title">
-        <div className="bl-archive__head">
-          <h2 className="bw-heading" id="bl-archive-title">
-            Every entry
-          </h2>
-          <p className="bw-meta">{BLOG_POSTS.length} entries, in the order they were filed</p>
-        </div>
-        <ol className="bl-index">
-          {BLOG_POSTS.map((post) => (
-            <li key={post.slug}>
-              <ArchiveRow post={post} />
-            </li>
-          ))}
-        </ol>
-      </section>
+      {state === "ready" && (
+        <section className="bl-archive" aria-labelledby="bl-archive-title">
+          <div className="bl-archive__head">
+            <h2 className="bw-heading" id="bl-archive-title">
+              Every entry
+            </h2>
+            <p className="bw-meta">{posts.length} entries, in the order they were filed</p>
+          </div>
+          <ol className="bl-index">
+            {posts.map((post) => (
+              <li key={post.slug}>
+                <ArchiveRow post={post} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <BlogDispatch />
     </div>
   );
 }
 
-/** The newest entry, set large: its emblem when it has one, else its number cut into a plate. */
+/**
+ * The archive while its entries aren't known: still being read (a prerendered
+ * page whose build couldn't read them), or unreachable just now.
+ */
+function ArchiveStatus({ state }: { readonly state: Exclude<BlogLoadState, "ready"> }) {
+  return (
+    <section className="bl-archive bl-archive--status" aria-labelledby="bl-archive-title">
+      <div className="bl-archive__head">
+        <h2 className="bw-heading" id="bl-archive-title">
+          Every entry
+        </h2>
+      </div>
+      {state === "pending" ? (
+        <p className="bw-meta" role="status">
+          Opening the archive…
+        </p>
+      ) : (
+        <ArchiveUnreachable />
+      )}
+    </section>
+  );
+}
+
+/** The newest entry, set large: its emblem or cover when it has one, else its number cut into a plate. */
 function LeadEntry({ post }: { readonly post: Post }) {
   const banner = FACTION_BANNERS[post.slug];
+  const cover = banner === undefined && post.coverAssetId ? blogImageUrl(post.coverAssetId) : undefined;
   return (
     <section className={`bl-lead bl-tone--${post.tone}`} aria-labelledby="bl-lead-title">
-      <div className={`bl-plate${banner === undefined ? " bl-plate--inscribed" : ""}`}>
+      <div className={`bl-plate${banner === undefined && cover === undefined ? " bl-plate--inscribed" : ""}`}>
         {banner !== undefined ? (
           <img src={`${BASE}${banner.src}`} alt={banner.alt} width={900} height={507} decoding="async" />
+        ) : cover !== undefined ? (
+          <img src={cover} alt="" decoding="async" />
         ) : (
           <div className="bl-plate__inscription" aria-hidden="true">
             <span className="bl-plate__word">Entry</span>

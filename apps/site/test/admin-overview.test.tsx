@@ -114,6 +114,18 @@ describe("AdminOverview", () => {
     expect(rowsOf(host, "Per-chapter reader stats")[0]).toContain("75.0%");
   });
 
+  it("leads with the two things to publish: manga chapters and the blog", async () => {
+    h.metrics = { active_at_start: 0, ended_subscriptions: 0, funnel: { readers: 0 } };
+    const host = await mount();
+    const nav = host.querySelector("nav[aria-label='Publish']")!;
+    expect([...nav.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Chapters", "/admin/chapters"],
+      ["New chapter", "/admin/chapters/new"],
+      ["Blog posts", "/admin/blog"],
+      ["New post", "/admin/blog/new"],
+    ]);
+  });
+
   it("shows a dash, not 0%, when a rate has no denominator", async () => {
     h.metrics = { active_at_start: 0, ended_subscriptions: 0, funnel: { readers: 0 } };
     const host = await mount();

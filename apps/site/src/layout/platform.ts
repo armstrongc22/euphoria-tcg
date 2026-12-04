@@ -6,7 +6,7 @@
  */
 import { createElement, type ReactNode } from "react";
 import { MANGA_PLATFORM_ENABLED } from "../platform/flags";
-import { NavAccount } from "../platform/NavAccount";
+import { NavAccount, NavEditor } from "../platform/NavAccount";
 
 export interface ChromeLink {
   readonly to: string;
@@ -19,6 +19,14 @@ export const PLATFORM_ENABLED = MANGA_PLATFORM_ENABLED;
 /** The account link (Sign in / Account), once auth is configured. */
 export function AccountLink({ className }: { className?: string }): ReactNode {
   return PLATFORM_ENABLED ? createElement(NavAccount, { className: className ?? "" }) : null;
+}
+
+/**
+ * "Editor" (the publishing dashboard), beside the account link for an admin
+ * account; nothing for anyone else. `item` renders it as its own <li>.
+ */
+export function EditorLink({ className, item }: { className?: string; item?: boolean }): ReactNode {
+  return PLATFORM_ENABLED ? createElement(NavEditor, { className: className ?? "", item: item === true }) : null;
 }
 
 /** Extra quiet destinations for the nav and menu. */

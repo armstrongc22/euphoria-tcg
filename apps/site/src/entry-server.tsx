@@ -14,6 +14,9 @@ export { metaFor, publicPaths, NOT_FOUND_META, SITE_URL } from "./seo/meta";
 export { headHtml } from "./seo/head";
 export { sitemapXml } from "./seo/sitemap";
 export { redirectsFile } from "./seo/redirects";
+/** The blog posts to prerender (posts.ts, or the published rows read now), then handed to the pages. */
+export { loadBlogForPrerender as loadBlog } from "./blog/blogBuild";
+export { primeBlogForPrerender as primeBlog } from "./blog/blogData";
 
 const handler = createStaticHandler(routes);
 

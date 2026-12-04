@@ -13,10 +13,25 @@
 
 export type BlogTone = "red" | "blue" | "white" | "green" | "purple" | "gold";
 
-export type BlogBlock =
+/** A block of text: a paragraph, a section heading or a pull quote. */
+export type BlogTextBlock =
   | { readonly kind: "p"; readonly text: string }
   | { readonly kind: "h2"; readonly text: string }
   | { readonly kind: "pull"; readonly text: string };
+
+/**
+ * An image in the body (posts written in the publishing dashboard): `asset` is
+ * a media_assets id, served publicly by the Worker (/media/p/<id>) once a
+ * published post uses it. `alt` is required; `caption` is optional.
+ */
+export interface BlogImageBlock {
+  readonly kind: "img";
+  readonly asset: string;
+  readonly alt: string;
+  readonly caption?: string;
+}
+
+export type BlogBlock = BlogTextBlock | BlogImageBlock;
 
 /**
  * A CTA button on a post page. `to: "beta"` is special-cased to the bundled
@@ -54,6 +69,8 @@ export interface FeaturedCard {
 }
 
 export interface BlogPost {
+  /** public.blog_posts id (posts read from the database only). */
+  readonly id?: string;
   readonly slug: string;
   readonly number: number;
   readonly title: string;
@@ -67,6 +84,10 @@ export interface BlogPost {
   readonly cta?: BlogCta;
   /** Editorial card callouts shown beside the article body. */
   readonly featuredCards?: readonly FeaturedCard[];
+  /** Optional cover image, a media_assets id (database posts only). */
+  readonly coverAssetId?: string | null;
+  /** When the post was first published (database posts only). */
+  readonly publishedAt?: string | null;
 }
 
 const p = (text: string): BlogBlock => ({ kind: "p", text });

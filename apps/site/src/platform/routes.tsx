@@ -48,6 +48,8 @@ function platformPages() {
     AdminSettings: page(() => import("./admin/Settings"), "AdminSettings"),
     AdminSubscribers: page(() => import("./admin/Subscribers"), "AdminSubscribers"),
     AdminRoadmap: page(() => import("./admin/RoadmapAdmin"), "AdminRoadmap"),
+    AdminBlog: page(() => import("./admin/BlogAdmin"), "AdminBlog"),
+    AdminBlogEditor: page(() => import("./admin/BlogEditor"), "AdminBlogEditor"),
   };
 }
 
@@ -101,6 +103,8 @@ export function buildPlatformRoutes(shared: {
     AdminSettings,
     AdminSubscribers,
     AdminRoadmap,
+    AdminBlog,
+    AdminBlogEditor,
   } = platformPages();
   const l = (node: ReactNode) => <Lazy>{node}</Lazy>;
   return [
@@ -133,6 +137,9 @@ export function buildPlatformRoutes(shared: {
                 { path: "chapters", element: l(<AdminChapters />) },
                 { path: "chapters/new", element: l(<AdminChapterEditor />) },
                 { path: "chapters/:id", element: l(<AdminChapterEditor />) },
+                { path: "blog", element: l(<AdminBlog />) },
+                { path: "blog/new", element: l(<AdminBlogEditor />) },
+                { path: "blog/:id", element: l(<AdminBlogEditor />) },
                 { path: "structure", element: l(<AdminStructure />) },
                 { path: "settings", element: l(<AdminSettings />) },
                 { path: "subscribers", element: l(<AdminSubscribers />) },

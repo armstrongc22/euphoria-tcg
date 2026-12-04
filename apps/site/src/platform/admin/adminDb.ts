@@ -140,7 +140,8 @@ export async function deleteAssetQuietly(assetId: string): Promise<string | null
 
 /**
  * Removes a replaced cover/artwork only when nothing else points at it
- * (a chapter, volume, roadmap item or page). Best-effort.
+ * (a chapter, volume, roadmap item, page, or a blog post's cover or body
+ * image). Best-effort: if any check fails, the image is left alone.
  */
 export async function deleteAssetIfUnreferenced(assetId: string | null | undefined): Promise<void> {
   if (!assetId) return;
@@ -151,6 +152,9 @@ export async function deleteAssetIfUnreferenced(assetId: string | null | undefin
       run<unknown[]>(c.from("manga_volumes").select("id").eq("cover_asset_id", assetId).limit(1)),
       run<unknown[]>(c.from("roadmap_items").select("id").eq("image_asset_id", assetId).limit(1)),
       run<unknown[]>(c.from("manga_chapter_pages").select("id").eq("asset_id", assetId).limit(1)),
+      run<unknown[]>(c.from("blog_posts").select("id").eq("cover_asset_id", assetId).limit(1)),
+      // jsonb containment: any body block {"asset": "<id>"}.
+      run<unknown[]>(c.from("blog_posts").select("id").contains("blocks", JSON.stringify([{ asset: assetId }])).limit(1)),
     ]);
     if (checks.some((rows) => rows.length > 0)) return;
     await deleteAssetQuietly(assetId);

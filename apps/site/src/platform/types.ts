@@ -204,7 +204,8 @@ export interface Manifest {
 
 export interface MediaAsset {
   id: string;
-  kind: "cover" | "page" | "artwork";
+  /** blog: a blog post's cover or body image (public once a published post uses it). */
+  kind: "cover" | "page" | "artwork" | "blog";
   r2_key: string;
   content_type: string;
   bytes: number;
