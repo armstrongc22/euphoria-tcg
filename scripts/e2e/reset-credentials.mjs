@@ -9,8 +9,7 @@
 // Same guards as the suites: staging only, synthetic accounts only. Prints counts, never a credential.
 import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
-import { ADMIN_EMAIL, READERS, REPO, adminSecret, assertSyntheticProject, authAdmin, authAs, check, signIn, state, summary, vars } from "./lib/env.mjs";
+import { ADMIN_EMAIL, DEV_VARS, READERS, adminSecret, assertSyntheticProject, authAdmin, authAs, check, signIn, state, summary, vars } from "./lib/env.mjs";
 
 await assertSyntheticProject();
 const users = [];
@@ -27,7 +26,8 @@ const before = await signIn(READERS.free, vars.STAGING_SEED_PASSWORD);
 
 // 1. New seed password, in .dev.vars and on the seed accounts.
 const seedPw = randomBytes(24).toString("base64url");
-const file = path.join(REPO, "apps/edge/.dev.vars");
+// The file the suites read (E2E_DEV_VARS, or apps/edge/.dev.vars).
+const file = DEV_VARS;
 const text = readFileSync(file, "utf8");
 if (!/^STAGING_SEED_PASSWORD=.*$/m.test(text)) throw new Error("STAGING_SEED_PASSWORD not found in .dev.vars");
 let seeded = 0;

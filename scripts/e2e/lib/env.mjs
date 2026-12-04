@@ -24,7 +24,7 @@ export const SITE = (process.env.E2E_SITE ?? "http://127.0.0.1:5173").replace(/\
 export const EDGE = (process.env.E2E_EDGE ?? "http://127.0.0.1:8787").replace(/\/+$/, "");
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const DEV_VARS = path.resolve(process.env.E2E_DEV_VARS ?? path.join(REPO, "apps/edge/.dev.vars"));
+export const DEV_VARS = path.resolve(process.env.E2E_DEV_VARS ?? path.join(REPO, "apps/edge/.dev.vars"));
 if (!existsSync(DEV_VARS)) throw new Error(`Missing ${path.relative(REPO, DEV_VARS)} (docs/staging.md step 7).`);
 export const vars = Object.fromEntries(readFileSync(DEV_VARS, "utf8").split(/\r?\n/)
   .map((l) => /^([A-Z0-9_]+)=(.*)$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2].trim().replace(/^"(.*)"$/, "$1")]));

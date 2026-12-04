@@ -70,12 +70,13 @@ function Editor({ id }: { id: string | null }) {
   // Premium (subscription checkout) on or off; null until the settings are read.
   const [premiumOn, setPremiumOn] = useState<boolean | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (alive: () => boolean = () => true) => {
     setLoadError(null);
     try {
       const s = await loadSeries();
       const c = db();
       const settings = await loadPublicSettings().catch(() => ({}) as Record<string, unknown>);
+      if (!alive()) return;
       const premium = (settings as { premium_enabled?: unknown }).premium_enabled === true;
       setPremiumOn(premium);
       if (!id && !premium) {
@@ -91,6 +92,7 @@ function Editor({ id }: { id: string | null }) {
           ? run<ChapterRow | null>(c.from("manga_chapters").select("*").eq("id", id).maybeSingle())
           : Promise.resolve(null),
       ]);
+      if (!alive()) return;
       setSeries(s);
       setVolumes(vols ?? []);
       setArcs(arcList ?? []);
@@ -103,7 +105,7 @@ function Editor({ id }: { id: string | null }) {
       }
       setLoaded(true);
     } catch (e) {
-      setLoadError(errorText(e));
+      if (alive()) setLoadError(errorText(e));
     }
   }, [id]);
 
@@ -119,7 +121,13 @@ function Editor({ id }: { id: string | null }) {
   }
 
   useEffect(() => {
-    void load();
+    // A superseded load (React runs effects twice in development, or the id
+    // changed) must not overwrite a form that is already being edited.
+    let alive = true;
+    void load(() => alive);
+    return () => {
+      alive = false;
+    };
   }, [load]);
 
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(savedForm), [form, savedForm]);

@@ -105,10 +105,11 @@ function Editor({ id }: { id: string | null }) {
     setSlugTouched(true);
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (alive: () => boolean = () => true) => {
     setLoadError(null);
     try {
       const [list, current] = await Promise.all([listBlogPosts(), id ? loadBlogPost(id) : Promise.resolve(null)]);
+      if (!alive()) return;
       setOthers((list ?? []).filter((r) => r.id !== id));
       if (id) {
         if (!current) {
@@ -123,12 +124,18 @@ function Editor({ id }: { id: string | null }) {
       }
       setLoaded(true);
     } catch (e) {
-      setLoadError(errorText(e));
+      if (alive()) setLoadError(errorText(e));
     }
   }, [id, apply]);
 
   useEffect(() => {
-    void load();
+    // A superseded load (React runs effects twice in development, or the id
+    // changed) must not overwrite a form that is already being edited.
+    let alive = true;
+    void load(() => alive);
+    return () => {
+      alive = false;
+    };
   }, [load]);
 
   // ── Unsaved changes: the tab (beforeunload) and in-app navigation (useBlocker) ──

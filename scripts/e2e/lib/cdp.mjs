@@ -114,10 +114,19 @@ export async function launch({ port = Number(process.env.E2E_CHROME_PORT ?? 9333
         await page.eval(`${sel}.click()`);
       },
       async setFiles(selector, files) {
-        await page.waitFor(`document.querySelector(${JSON.stringify(selector)})`);
-        const { root } = await s("DOM.getDocument", { depth: -1, pierce: true });
-        const { nodeId } = await s("DOM.querySelector", { nodeId: root.nodeId, selector });
-        await s("DOM.setFileInputFiles", { nodeId, files });
+        // A re-render between finding the input and setting its files invalidates the node id: look it up again.
+        for (let attempt = 1; ; attempt++) {
+          await page.waitFor(`document.querySelector(${JSON.stringify(selector)})`);
+          try {
+            const { root } = await s("DOM.getDocument", { depth: -1, pierce: true });
+            const { nodeId } = await s("DOM.querySelector", { nodeId: root.nodeId, selector });
+            await s("DOM.setFileInputFiles", { nodeId, files });
+            return;
+          } catch (e) {
+            if (attempt >= 5 || !/node with given id|No node/i.test(String(e?.message ?? e))) throw e;
+            await sleep(300);
+          }
+        }
       },
       // Focuses the element and types like a keyboard (Input.insertText), for third-party forms such as Stripe Checkout.
       async type(selector, text) {
