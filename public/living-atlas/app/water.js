@@ -79,7 +79,7 @@ ${NOISE}
         .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
   roughnessFactor = mix(0.05, 0.22, slick) + foam * 0.6;
   // far off, a broad sheen: the slicks' mirror-smooth patches would throw the sun's (or moon's) glint back as blotches
-  roughnessFactor = mix(roughnessFactor, 0.38, smoothstep(30.0, 250.0, length(cameraPosition - vWp) / uS));`)
+  roughnessFactor = mix(roughnessFactor, 0.62, smoothstep(30.0, 250.0, length(cameraPosition - vWp) / uS));`)
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
   vec2 sl = wSlope(pk, 0.12, uT, 0.3) * 0.06 * (1.0 - smoothstep(10.0, 40.0, camKm));
   sl += wSlope(pk, 0.9, uT, 1.1) * 0.07 * (1.0 - smoothstep(60.0, 240.0, camKm));
